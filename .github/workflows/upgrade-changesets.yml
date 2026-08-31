@@ -1,0 +1,19 @@
+name: Add changeset to Renovate updates
+
+on:
+  pull_request:
+    types: [opened, synchronize, labeled]
+
+jobs:
+  renovate:
+    name: Update Renovate PR
+    runs-on: ubuntu-latest
+    if: contains(github.event.pull_request.labels.*.name, 'dependencies')
+
+    steps:
+      - name: Update PR
+        uses: mscharley/dependency-changesets-action@874dac2372a085cb94f750e8bdf5b1173a838a75 # v1.2.5
+        with:
+          token: ${{ secrets.DEPENDENCY_UPDATE_GITHUB_TOKEN }}
+          use-conventional-commits: false
+          sign-commits: true
