@@ -5,6 +5,7 @@
   "private": true,
   "packageManager": "pnpm@11.24.0",
   "description": "Playable instructions",
+  "license": "AGPL-3.0-or-later",
   "keywords": [
     "nuxt",
     "vue",
