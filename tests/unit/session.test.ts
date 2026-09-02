@@ -1,0 +1,139 @@
+import type { PlaybackSession } from '~/lib/playback/session';
+import { describe, expect, it } from 'vitest';
+import { isSessionComplete, sessionReducer } from '~/lib/playback/session';
+
+const STEP_IDS = ['s1', 's2', 's3'];
+
+function createTestSession(stepIds: string[] = STEP_IDS): PlaybackSession {
+  return sessionReducer(undefined, { type: 'start', instructionId: 'inst-1', stepIds });
+}
+
+describe('session reducer', () => {
+  describe('start', () => {
+    it('creates a session with the first step as current', () => {
+      const session = createTestSession();
+
+      expect(session.instructionId).toBe('inst-1');
+      expect(session.currentStepIndex).toBe(0);
+      expect(session.stepIds).toEqual(['s1', 's2', 's3']);
+      expect(session.completedSteps).toEqual([]);
+      expect(session.skippedSteps).toEqual([]);
+      expect(session.timer).toEqual({ stepTimers: {}, currentStepId: 's1', totalElapsed: 0 });
+      expect(session.paused).toBe(false);
+    });
+  });
+
+  describe('completeStep', () => {
+    it('marks the step as completed and advances to the next', () => {
+      const next = sessionReducer(createTestSession(), { type: 'completeStep', stepId: 's1' });
+
+      expect(next.completedSteps).toEqual(['s1']);
+      expect(next.currentStepIndex).toBe(1);
+    });
+
+    it('marks the session complete when finishing the last step', () => {
+      let session = createTestSession();
+      session = sessionReducer(session, { type: 'completeStep', stepId: 's1' });
+      session = sessionReducer(session, { type: 'completeStep', stepId: 's2' });
+      const final = sessionReducer(session, { type: 'completeStep', stepId: 's3' });
+
+      expect(final.completedSteps).toEqual(['s1', 's2', 's3']);
+      expect(final.currentStepIndex).toBe(3);
+    });
+
+    it('skips over already-completed steps when advancing', () => {
+      let session = createTestSession();
+      session = sessionReducer(session, { type: 'completeStep', stepId: 's1' });
+      session = sessionReducer(session, { type: 'completeStep', stepId: 's2' });
+      session = sessionReducer(session, { type: 'completeStep', stepId: 's3' });
+      // Session is complete at index 3; going back and re-completing s1 should not change index
+      session = { ...session, currentStepIndex: 0 };
+      const next = sessionReducer(session, { type: 'completeStep', stepId: 's1' });
+
+      expect(next.currentStepIndex).toBe(3);
+      expect(next.completedSteps).toEqual(['s1', 's2', 's3']);
+    });
+  });
+
+  describe('skipStep', () => {
+    it('adds the optional step to skipped and advances', () => {
+      const session = sessionReducer(createTestSession(), { type: 'skipStep', stepId: 's2' });
+
+      expect(session.skippedSteps).toEqual(['s2']);
+      expect(session.currentStepIndex).toBe(1);
+    });
+
+    it('marks the session complete when skipping the last uncompleted step', () => {
+      let session = createTestSession();
+      session = sessionReducer(session, { type: 'completeStep', stepId: 's1' });
+      session = sessionReducer(session, { type: 'skipStep', stepId: 's2' });
+      const final = sessionReducer(session, { type: 'skipStep', stepId: 's3' });
+
+      expect(final.skippedSteps).toEqual(['s2', 's3']);
+      expect(final.currentStepIndex).toBe(3);
+    });
+  });
+
+  describe('pause / resume', () => {
+    it('pauses the session', () => {
+      const session = sessionReducer(createTestSession(), { type: 'pause' });
+
+      expect(session.paused).toBe(true);
+    });
+
+    it('resumes a paused session', () => {
+      let session = createTestSession();
+      session = sessionReducer(session, { type: 'pause' });
+      session = sessionReducer(session, { type: 'resume' });
+
+      expect(session.paused).toBe(false);
+    });
+  });
+
+  describe('navigateToStep', () => {
+    it('changes the current step', () => {
+      const session = sessionReducer(createTestSession(), { type: 'navigateToStep', stepId: 's3' });
+
+      expect(session.currentStepIndex).toBe(2);
+      expect(session.stepIds[session.currentStepIndex]).toBe('s3');
+    });
+
+    it('is a no-op when navigating to the current step', () => {
+      const session = createTestSession();
+      const next = sessionReducer(session, { type: 'navigateToStep', stepId: 's1' });
+
+      expect(next).toBe(session);
+    });
+  });
+
+  describe('isSessionComplete', () => {
+    it('returns false for a fresh session', () => {
+      expect(isSessionComplete(createTestSession())).toBe(false);
+    });
+
+    it('returns true when all steps are completed', () => {
+      let session = createTestSession();
+      session = sessionReducer(session, { type: 'completeStep', stepId: 's1' });
+      session = sessionReducer(session, { type: 'completeStep', stepId: 's2' });
+      session = sessionReducer(session, { type: 'completeStep', stepId: 's3' });
+
+      expect(isSessionComplete(session)).toBe(true);
+    });
+
+    it('returns true when all steps are either completed or skipped', () => {
+      let session = createTestSession();
+      session = sessionReducer(session, { type: 'completeStep', stepId: 's1' });
+      session = sessionReducer(session, { type: 'skipStep', stepId: 's2' });
+      session = sessionReducer(session, { type: 'skipStep', stepId: 's3' });
+
+      expect(isSessionComplete(session)).toBe(true);
+    });
+
+    it('returns false when some steps remain', () => {
+      let session = createTestSession();
+      session = sessionReducer(session, { type: 'completeStep', stepId: 's1' });
+
+      expect(isSessionComplete(session)).toBe(false);
+    });
+  });
+});

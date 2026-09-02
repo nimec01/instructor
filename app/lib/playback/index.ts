@@ -1,6 +1,12 @@
 export { buildConcurrentGroups } from './concurrent';
 export { flattenSteps } from './flatten';
 export { buildPlaybackPlan } from './plan';
+export { createPreCheckItems, initialPreCheckState, isPreCheckSatisfied } from './precheck';
+export type { PreCheckItem, PreCheckState } from './precheck';
+export { isSessionComplete, sessionReducer } from './session';
+export type { PlaybackSession, SessionAction } from './session';
+export { createMemoryStorage } from './storage';
+export type { StorageAdapter } from './storage';
 export { createTimerState, isStepComplete, navigateToStep, tickTimer } from './timer';
 export type {
   ConcurrentGroup,
