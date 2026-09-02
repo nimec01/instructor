@@ -39,3 +39,16 @@ export type FlattenResult
 export type PlaybackPlanResult
   = | { ok: true; kind: 'plan'; data: PlaybackPlan }
     | { ok: false; kind: 'flatten_error'; error: FlattenError };
+
+export interface StepTimer {
+  duration?: number;
+  countdownRemaining?: number;
+  elapsed: number;
+  complete: boolean;
+}
+
+export interface TimerState {
+  stepTimers: Record<string, StepTimer>;
+  currentStepId: string;
+  totalElapsed: number;
+}
