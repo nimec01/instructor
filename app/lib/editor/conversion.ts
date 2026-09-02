@@ -1,0 +1,167 @@
+import type { WizardState, WizardStep } from './types';
+import { dump as dumpYaml } from 'js-yaml';
+import { parseInstruction } from '~/lib/instruction/yaml';
+
+function emptyStep(): WizardStep {
+  return {
+    id: '',
+    text: '',
+    duration: '',
+    image: '',
+    video: '',
+    instruction: '',
+    sync_end: false,
+    group: '',
+    optional: false,
+  };
+}
+
+export function createEmptyWizardState(): WizardState {
+  return {
+    id: '',
+    name: '',
+    type: '',
+    tags: '',
+    tools: '',
+    estimated_duration: '',
+    steps: [emptyStep()],
+    ingredients: '',
+    media: {},
+  };
+}
+
+export function applyTemplate(template: 'recipe' | 'chore'): WizardState {
+  const state = createEmptyWizardState();
+
+  if (template === 'recipe') {
+    state.type = 'recipe';
+    state.steps = [emptyStep(), emptyStep()];
+  }
+
+  return state;
+}
+
+function cleanStepForYaml(step: WizardStep): Record<string, unknown> {
+  const out: Record<string, unknown> = {};
+
+  out.id = step.id;
+  out.text = step.text;
+
+  if (step.duration)
+    out.duration = step.duration;
+  if (step.image)
+    out.image = step.image;
+  if (step.video)
+    out.video = step.video;
+  if (step.instruction)
+    out.instruction = step.instruction;
+  if (step.sync_end)
+    out.sync_end = true;
+  if (step.group)
+    out.group = step.group;
+  if (step.optional)
+    out.optional = true;
+
+  return out;
+}
+
+function parseCommaSeparated(value: string): string[] | undefined {
+  const items = value
+    .split(',')
+    .map(s => s.trim())
+    .filter(s => s.length > 0);
+
+  return items.length > 0 ? items : undefined;
+}
+
+export function wizardToYaml(state: WizardState): string {
+  const doc: Record<string, unknown> = {};
+
+  doc.id = state.id;
+  doc.name = state.name;
+
+  if (state.type)
+    doc.type = state.type;
+
+  const tags = parseCommaSeparated(state.tags);
+  if (tags)
+    doc.tags = tags;
+
+  const tools = parseCommaSeparated(state.tools);
+  if (tools)
+    doc.tools = tools;
+
+  if (state.estimated_duration)
+    doc.estimated_duration = state.estimated_duration;
+
+  doc.steps = state.steps.map(cleanStepForYaml);
+
+  if (state.type === 'recipe') {
+    const ingredients = parseCommaSeparated(state.ingredients);
+    if (ingredients)
+      doc.ingredients = ingredients;
+  }
+
+  if (Object.keys(state.media).length > 0)
+    doc.media = state.media;
+
+  return dumpYaml(doc, { lineWidth: -1, noRefs: true });
+}
+
+export type WizardResult
+  = | { ok: true; data: WizardState }
+    | { ok: false; errors: string[] };
+
+export function yamlToWizard(yamlText: string): WizardResult {
+  const result = parseInstruction(yamlText);
+
+  if (!result.ok) {
+    return { ok: false, errors: result.errors.map(e => `${e.path}: ${e.message}`) };
+  }
+
+  const inst = result.data;
+  const state = createEmptyWizardState();
+
+  state.id = inst.id;
+  state.name = inst.name;
+  state.type = inst.type ?? '';
+  state.tags = inst.tags?.join(', ') ?? '';
+  state.tools = inst.tools?.join(', ') ?? '';
+  state.estimated_duration = inst.estimated_duration ?? '';
+
+  state.steps = inst.steps.map(step => ({
+    id: step.id,
+    text: step.text,
+    duration: step.duration ?? '',
+    image: step.image ?? '',
+    video: step.video ?? '',
+    instruction: step.instruction ?? '',
+    sync_end: step.sync_end ?? false,
+    group: step.group ?? '',
+    optional: step.optional ?? false,
+  }));
+
+  if (state.steps.length === 0)
+    state.steps.push(emptyStep());
+
+  if (inst.type === 'recipe' && 'ingredients' in inst) {
+    state.ingredients = inst.ingredients.join(', ');
+  }
+
+  if (inst.media)
+    state.media = inst.media;
+
+  return { ok: true, data: state };
+}
+
+export function addStep(state: WizardState): WizardState {
+  return {
+    ...state,
+    steps: [...state.steps, emptyStep()],
+  };
+}
+
+export function removeStep(state: WizardState, index: number): WizardState {
+  const steps = state.steps.filter((_, i) => i !== index);
+  return { ...state, steps: steps.length > 0 ? steps : [emptyStep()] };
+}

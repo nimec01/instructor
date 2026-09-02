@@ -1,0 +1,210 @@
+import type { EditorMode, EditorSaveResult, WizardState } from '~/lib/editor/types';
+import { computed, ref } from 'vue';
+import { addStep, applyTemplate, createEmptyWizardState, removeStep, wizardToYaml, yamlToWizard } from '~/lib/editor/conversion';
+import { parseInstruction } from '~/lib/instruction/yaml';
+
+export function useEditor(existingYaml?: string) {
+  const mode = ref<EditorMode>('wizard');
+  const wizardState = ref<WizardState>(createEmptyWizardState());
+  const yamlText = ref('');
+  const errors = ref<string[]>([]);
+  const saving = ref(false);
+  const saved = ref(false);
+
+  if (existingYaml) {
+    const result = yamlToWizard(existingYaml);
+    if (result.ok) {
+      wizardState.value = result.data;
+      yamlText.value = existingYaml;
+    }
+  }
+
+  const hasErrors = computed(() => errors.value.length > 0);
+
+  function applyWizardTemplate(template: 'recipe' | 'chore') {
+    wizardState.value = applyTemplate(template);
+    errors.value = [];
+  }
+
+  function switchToYaml() {
+    const generated = wizardToYaml(wizardState.value);
+    const result = parseInstructionForValidation(generated);
+
+    if (!result.ok) {
+      errors.value = result.errors;
+      return false;
+    }
+
+    yamlText.value = generated;
+    errors.value = [];
+    mode.value = 'yaml';
+    return true;
+  }
+
+  function switchToWizard() {
+    const result = yamlToWizard(yamlText.value);
+
+    if (!result.ok) {
+      errors.value = result.errors;
+      return false;
+    }
+
+    wizardState.value = result.data;
+    errors.value = [];
+    mode.value = 'wizard';
+    return true;
+  }
+
+  function updateWizardState(updater: (state: WizardState) => void): void;
+  function updateWizardState(nextState: WizardState): void;
+  function updateWizardState(input: WizardState | ((state: WizardState) => void)): void {
+    if (typeof input === 'function') {
+      const copy = { ...wizardState.value, steps: wizardState.value.steps.map(s => ({ ...s })) };
+      input(copy);
+      wizardState.value = copy;
+    } else {
+      wizardState.value = input;
+    }
+    errors.value = [];
+  }
+
+  function addWizardStep() {
+    updateWizardState((state) => {
+      const updated = addStep(state);
+      state.steps = updated.steps;
+    });
+  }
+
+  function removeWizardStep(index: number) {
+    updateWizardState((state) => {
+      const updated = removeStep(state, index);
+      state.steps = updated.steps;
+    });
+  }
+
+  function updateYamlText(text: string) {
+    yamlText.value = text;
+    errors.value = [];
+  }
+
+  function validateYaml() {
+    const result = parseInstructionForValidation(yamlText.value);
+
+    if (!result.ok) {
+      errors.value = result.errors;
+      return false;
+    }
+
+    errors.value = [];
+    return true;
+  }
+
+  function clearErrors() {
+    errors.value = [];
+  }
+
+  function getCurrentYaml(): string {
+    if (mode.value === 'yaml')
+      return yamlText.value;
+    return wizardToYaml(wizardState.value);
+  }
+
+  async function save(instructionId: string | null): Promise<EditorSaveResult> {
+    const yaml = getCurrentYaml();
+    const validation = parseInstructionForValidation(yaml);
+
+    if (!validation.ok) {
+      errors.value = validation.errors;
+      return { ok: false, error: { code: 'validation_failed' } };
+    }
+
+    saving.value = true;
+    saved.value = false;
+
+    try {
+      let result: EditorSaveResult;
+
+      if (instructionId) {
+        result = await updateInstructionApi(instructionId, yaml);
+      } else {
+        result = await createInstructionApi(wizardState.value.id, yaml);
+      }
+
+      if (result.ok)
+        saved.value = true;
+
+      return result;
+    } finally {
+      saving.value = false;
+    }
+  }
+
+  return {
+    mode,
+    wizardState,
+    yamlText,
+    errors,
+    saving,
+    saved,
+    hasErrors,
+    applyWizardTemplate,
+    switchToYaml,
+    switchToWizard,
+    updateWizardState,
+    addWizardStep,
+    removeWizardStep,
+    updateYamlText,
+    validateYaml,
+    clearErrors,
+    getCurrentYaml,
+    save,
+  };
+}
+
+function formatValidationErrors(errors: { path: string; message: string }[]): string[] {
+  return errors.map(e => `${e.path}: ${e.message}`);
+}
+
+function parseInstructionForValidation(yamlText: string): { ok: true } | { ok: false; errors: string[] } {
+  const result = parseInstruction(yamlText);
+  if (result.ok)
+    return { ok: true };
+  return { ok: false, errors: formatValidationErrors(result.errors) };
+}
+
+function errorCodeFromStatus(error: unknown): string {
+  const status = (error as { status?: number })?.status;
+
+  switch (status) {
+    case 409:
+      return 'conflict';
+    case 404:
+      return 'not_found';
+    default:
+      return 'unknown';
+  }
+}
+
+async function createInstructionApi(id: string, yaml: string): Promise<EditorSaveResult> {
+  try {
+    await $fetch('/api/instructions', {
+      method: 'POST',
+      body: { id, yaml },
+    });
+    return { ok: true, data: { id } };
+  } catch (e: unknown) {
+    return { ok: false, error: { code: errorCodeFromStatus(e) } };
+  }
+}
+
+async function updateInstructionApi(id: string, yaml: string): Promise<EditorSaveResult> {
+  try {
+    await $fetch(`/api/instructions/${id}`, {
+      method: 'PUT',
+      body: { yaml },
+    });
+    return { ok: true, data: { id } };
+  } catch (e: unknown) {
+    return { ok: false, error: { code: errorCodeFromStatus(e) } };
+  }
+}
