@@ -1,0 +1,269 @@
+import type { ComputedRef, Ref } from 'vue';
+import type { InstructionBase } from '~/lib/instruction/schema';
+import type { PreCheckState } from '~/lib/playback/precheck';
+import type { PlaybackSession } from '~/lib/playback/session';
+import type { StorageAdapter } from '~/lib/playback/storage';
+import type { FlatStep, PlaybackPlan } from '~/lib/playback/types';
+import { computed, onUnmounted, ref, watch } from 'vue';
+import { createPreCheckItems, initialPreCheckState, isPreCheckSatisfied } from '~/lib/playback/precheck';
+import { isSessionComplete, sessionReducer } from '~/lib/playback/session';
+import { tickTimer } from '~/lib/playback/timer';
+
+const STORAGE_KEY_SESSION = 'session';
+
+export type PlaybackPhase = 'precheck' | 'resume' | 'playing' | 'complete';
+
+export interface UsePlaybackReturn {
+  phase: Ref<PlaybackPhase>;
+  session: Ref<PlaybackSession | undefined>;
+  precheck: Ref<PreCheckState>;
+  currentStep: ComputedRef<FlatStep | undefined>;
+  isComplete: ComputedRef<boolean>;
+  elapsedFormatted: ComputedRef<string>;
+  hasSavedSession: ComputedRef<boolean>;
+  completeStep: (stepId: string) => void;
+  skipStep: (stepId: string) => void;
+  navigateToStep: (stepId: string) => void;
+  pause: () => void;
+  resume: () => void;
+  startPlayback: (restart?: boolean) => void;
+  confirmPreCheckItem: (name: string) => void;
+  acknowledgeMissing: (name: string) => void;
+  unconfirmPreCheckItem: (name: string) => void;
+  unacknowledgeMissing: (name: string) => void;
+}
+
+function formatElapsed(seconds: number): string {
+  const mins = Math.floor(seconds / 60);
+  const secs = Math.floor(seconds % 60);
+  return `${mins}:${secs.toString().padStart(2, '0')}`;
+}
+
+export function usePlayback(
+  instructionRef: Ref<InstructionBase | null>,
+  planRef: Ref<PlaybackPlan | null>,
+  storage?: StorageAdapter,
+): UsePlaybackReturn {
+  const instruction = computed(() => instructionRef.value);
+  const plan = computed(() => planRef.value);
+
+  const precheckItems = computed(() => {
+    return instruction.value ? createPreCheckItems(instruction.value) : [];
+  });
+  const precheckState = ref<PreCheckState>(
+    initialPreCheckState(precheckItems.value),
+  );
+
+  function resetPrecheckState() {
+    precheckState.value = initialPreCheckState(precheckItems.value);
+  }
+
+  watch(precheckItems, resetPrecheckState);
+
+  const instructionId = computed(() => instruction.value?.id ?? '');
+  const stepIds = computed(() => plan.value?.flatSteps.map(s => s.id) ?? []);
+  const stepDurations = computed<Record<string, number>>(() => {
+    const result: Record<string, number> = {};
+    if (!plan.value) {
+      return result;
+    }
+    for (const step of plan.value.flatSteps) {
+      if (step.duration !== undefined) {
+        result[step.id] = step.duration;
+      }
+    }
+    return result;
+  });
+
+  const savedSession = storage?.get(STORAGE_KEY_SESSION);
+  const hasSaved = !!savedSession
+    && typeof savedSession === 'object'
+    && 'instructionId' in savedSession
+    && (savedSession as { instructionId: string }).instructionId === instructionId.value;
+
+  const session = ref<PlaybackSession | undefined>(hasSaved ? (savedSession as PlaybackSession) : undefined);
+  const phase = ref<PlaybackPhase>(hasSaved ? 'resume' : 'precheck');
+  const timerOffset = ref(0);
+  let timerInterval: ReturnType<typeof setInterval> | null = null;
+
+  function startTimer() {
+    if (timerInterval) {
+      return;
+    }
+    timerOffset.value = Date.now();
+    timerInterval = setInterval(() => {
+      if (!session.value || session.value.paused) {
+        return;
+      }
+      const now = Date.now();
+      const elapsed = (now - timerOffset.value) / 1000 + session.value.timer.totalElapsed;
+      const nextTimer = tickTimer(session.value.timer, elapsed);
+      session.value = { ...session.value, timer: nextTimer };
+    }, 100);
+  }
+
+  function stopTimer() {
+    if (timerInterval) {
+      clearInterval(timerInterval);
+      timerInterval = null;
+    }
+  }
+
+  function persistSession() {
+    if (session.value && storage) {
+      storage.set(STORAGE_KEY_SESSION, session.value);
+    }
+  }
+
+  watch(session, persistSession, { deep: true });
+
+  function completeStep(stepId: string) {
+    if (!session.value) {
+      return;
+    }
+    session.value = sessionReducer(session.value, { type: 'completeStep', stepId });
+    timerOffset.value = Date.now();
+    if (isSessionComplete(session.value)) {
+      phase.value = 'complete';
+      stopTimer();
+    }
+  }
+
+  function skipStep(stepId: string) {
+    if (!session.value) {
+      return;
+    }
+    session.value = sessionReducer(session.value, { type: 'skipStep', stepId });
+    timerOffset.value = Date.now();
+    if (isSessionComplete(session.value)) {
+      phase.value = 'complete';
+      stopTimer();
+    }
+  }
+
+  function navigateToStep(stepId: string) {
+    if (!session.value) {
+      return;
+    }
+    session.value = sessionReducer(session.value, { type: 'navigateToStep', stepId });
+    timerOffset.value = Date.now();
+  }
+
+  function pause() {
+    if (!session.value) {
+      return;
+    }
+    session.value = sessionReducer(session.value, { type: 'pause' });
+  }
+
+  function resume() {
+    if (!session.value) {
+      return;
+    }
+    session.value = sessionReducer(session.value, { type: 'resume' });
+    timerOffset.value = Date.now();
+  }
+
+  function startPlayback(restart = false) {
+    if (!plan.value) {
+      return;
+    }
+    if (restart || !hasSaved) {
+      if (storage) {
+        storage.remove(STORAGE_KEY_SESSION);
+      }
+      session.value = sessionReducer(undefined, {
+        type: 'start',
+        instructionId: instructionId.value,
+        stepIds: stepIds.value,
+        durations: stepDurations.value,
+      });
+    }
+    phase.value = 'playing';
+    timerOffset.value = Date.now();
+    startTimer();
+  }
+
+  const currentStep = computed(() => {
+    if (!session.value || !plan.value) {
+      return undefined;
+    }
+    const stepId = session.value.stepIds[session.value.currentStepIndex];
+    return plan.value.flatSteps.find(s => s.id === stepId);
+  });
+
+  const isComplete = computed(() => {
+    return session.value ? isSessionComplete(session.value) : false;
+  });
+
+  const elapsedFormatted = computed(() => {
+    if (!session.value) {
+      return '0:00';
+    }
+    return formatElapsed(session.value.timer.totalElapsed);
+  });
+
+  const hasSavedSession = computed(() => hasSaved);
+
+  function confirmPreCheckItem(name: string) {
+    const state = precheckState.value;
+    if (state.confirmedItems.includes(name)) {
+      return;
+    }
+    precheckState.value = {
+      ...state,
+      confirmedItems: [...state.confirmedItems, name],
+    };
+  }
+
+  function acknowledgeMissing(name: string) {
+    const state = precheckState.value;
+    if (state.acknowledgedMissing.includes(name)) {
+      return;
+    }
+    precheckState.value = {
+      ...state,
+      acknowledgedMissing: [...state.acknowledgedMissing, name],
+    };
+  }
+
+  function unconfirmPreCheckItem(name: string) {
+    const state = precheckState.value;
+    precheckState.value = {
+      ...state,
+      confirmedItems: state.confirmedItems.filter(n => n !== name),
+    };
+  }
+
+  function unacknowledgeMissing(name: string) {
+    const state = precheckState.value;
+    precheckState.value = {
+      ...state,
+      acknowledgedMissing: state.acknowledgedMissing.filter(n => n !== name),
+    };
+  }
+
+  onUnmounted(stopTimer);
+
+  return {
+    phase,
+    session,
+    precheck: precheckState,
+    currentStep,
+    isComplete,
+    elapsedFormatted,
+    hasSavedSession,
+    completeStep,
+    skipStep,
+    navigateToStep,
+    pause,
+    resume,
+    startPlayback,
+    confirmPreCheckItem,
+    acknowledgeMissing,
+    unconfirmPreCheckItem,
+    unacknowledgeMissing,
+  };
+}
+
+export { isPreCheckSatisfied };

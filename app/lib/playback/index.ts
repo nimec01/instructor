@@ -1,5 +1,6 @@
 export { buildConcurrentGroups } from './concurrent';
 export { flattenSteps } from './flatten';
+export { createLocalStorage } from './local-storage';
 export { buildPlaybackPlan } from './plan';
 export { createPreCheckItems, initialPreCheckState, isPreCheckSatisfied } from './precheck';
 export type { PreCheckItem, PreCheckState } from './precheck';

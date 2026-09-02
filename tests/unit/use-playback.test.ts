@@ -1,0 +1,254 @@
+import type { DurationString, Instruction } from '~/lib/instruction/schema';
+import type { PlaybackPlan } from '~/lib/playback/types';
+import { describe, expect, it } from 'vitest';
+import { nextTick, ref } from 'vue';
+import { usePlayback } from '~/composables/use-playback';
+import { createMemoryStorage } from '~/lib/playback/storage';
+
+const roughGuide: PlaybackPlan = {
+  flatSteps: [
+    {
+      id: 's1',
+      text: 'Boil water',
+      duration: 600,
+      originInstructionId: 'pasta',
+    },
+    {
+      id: 's2',
+      text: 'Add pasta',
+      duration: 600,
+      originInstructionId: 'pasta',
+    },
+    {
+      id: 's3',
+      text: 'Strain',
+      duration: 120,
+      originInstructionId: 'pasta',
+    },
+  ],
+  concurrentGroups: [],
+};
+
+function makeInstruction(overrides: Partial<Instruction> = {}): Instruction {
+  return {
+    id: 'pasta',
+    name: 'Pasta Dinner',
+    type: 'recipe',
+    tools: ['Large pot'],
+    ingredients: ['Spaghetti'],
+    steps: [
+      { id: 's1', text: 'Boil water', duration: '10m' as DurationString },
+    ],
+    ...overrides,
+  };
+}
+
+describe('usePlayback', () => {
+  it('starts in precheck phase with a fresh session', () => {
+    const instruction = ref(makeInstruction());
+    const plan = ref(roughGuide);
+    const storage = createMemoryStorage();
+    const pb = usePlayback(instruction, plan, storage);
+
+    expect(pb.phase.value).toBe('precheck');
+    expect(pb.session.value).toBeUndefined();
+    expect(pb.precheck.value.items.length).toBe(2);
+    expect(pb.currentStep.value).toBeUndefined();
+  });
+
+  it('populates a precheck item for each tool and ingredient', () => {
+    const instruction = ref(makeInstruction());
+    const plan = ref(roughGuide);
+    const pb = usePlayback(instruction, plan, createMemoryStorage());
+
+    const names = pb.precheck.value.items.map(i => i.name);
+    expect(names).toContain('Large pot');
+    expect(names).toContain('Spaghetti');
+  });
+
+  it('starting playback creates a session at the first step', () => {
+    const instruction = ref(makeInstruction());
+    const plan = ref(roughGuide);
+    const storage = createMemoryStorage();
+    const pb = usePlayback(instruction, plan, storage);
+
+    pb.startPlayback();
+
+    expect(pb.phase.value).toBe('playing');
+    expect(pb.session.value?.instructionId).toBe('pasta');
+    expect(pb.session.value?.stepIds).toEqual(['s1', 's2', 's3']);
+    expect(pb.currentStep.value?.id).toBe('s1');
+    expect(pb.currentStep.value?.text).toBe('Boil water');
+  });
+
+  it('enters resume phase when a saved session exists for the same instruction', () => {
+    const instruction = ref(makeInstruction());
+    const plan = ref(roughGuide);
+    const storage = createMemoryStorage();
+    storage.set('session', {
+      instructionId: 'pasta',
+      stepIds: ['s1', 's2', 's3'],
+      durations: {},
+      currentStepIndex: 1,
+      completedSteps: ['s1'],
+      skippedSteps: [],
+      timer: { stepTimers: {}, currentStepId: 's2', totalElapsed: 12 },
+      paused: false,
+    });
+
+    const pb = usePlayback(instruction, plan, storage);
+
+    expect(pb.phase.value).toBe('resume');
+    expect(pb.session.value?.currentStepIndex).toBe(1);
+    expect(pb.currentStep.value?.id).toBe('s2');
+  });
+
+  it('enters precheck for a saved session belonging to a different instruction', () => {
+    const instruction = ref(makeInstruction());
+    const plan = ref(roughGuide);
+    const storage = createMemoryStorage();
+    storage.set('session', {
+      instructionId: 'other',
+      stepIds: ['a'],
+      durations: {},
+      currentStepIndex: 0,
+      completedSteps: [],
+      skippedSteps: [],
+      timer: { stepTimers: {}, currentStepId: 'a', totalElapsed: 0 },
+      paused: false,
+    });
+
+    const pb = usePlayback(instruction, plan, storage);
+
+    expect(pb.phase.value).toBe('precheck');
+  });
+
+  it('resuming keeps the saved session and starts playing', () => {
+    const instruction = ref(makeInstruction());
+    const plan = ref(roughGuide);
+    const storage = createMemoryStorage();
+    storage.set('session', {
+      instructionId: 'pasta',
+      stepIds: ['s1', 's2', 's3'],
+      durations: {},
+      currentStepIndex: 2,
+      completedSteps: ['s1', 's2'],
+      skippedSteps: [],
+      timer: { stepTimers: {}, currentStepId: 's3', totalElapsed: 30 },
+      paused: false,
+    });
+
+    const pb = usePlayback(instruction, plan, storage);
+    expect(pb.phase.value).toBe('resume');
+
+    pb.startPlayback(false);
+
+    expect(pb.phase.value).toBe('playing');
+    expect(pb.session.value?.completedSteps).toEqual(['s1', 's2']);
+    expect(pb.currentStep.value?.id).toBe('s3');
+  });
+
+  it('restarting from resume clears the saved session and starts fresh', () => {
+    const instruction = ref(makeInstruction());
+    const plan = ref(roughGuide);
+    const storage = createMemoryStorage();
+    storage.set('session', {
+      instructionId: 'pasta',
+      stepIds: ['s1', 's2', 's3'],
+      durations: {},
+      currentStepIndex: 2,
+      completedSteps: ['s1', 's2'],
+      skippedSteps: [],
+      timer: { stepTimers: {}, currentStepId: 's3', totalElapsed: 30 },
+      paused: false,
+    });
+
+    const pb = usePlayback(instruction, plan, storage);
+    pb.startPlayback(true);
+
+    expect(pb.phase.value).toBe('playing');
+    expect(pb.session.value?.completedSteps).toEqual([]);
+    expect(pb.currentStep.value?.id).toBe('s1');
+  });
+
+  it('completing the final step transitions to complete phase', () => {
+    const instruction = ref(makeInstruction());
+    const plan = ref(roughGuide);
+    const pb = usePlayback(instruction, plan, createMemoryStorage());
+
+    pb.startPlayback();
+    pb.completeStep('s1');
+    pb.completeStep('s2');
+    pb.completeStep('s3');
+
+    expect(pb.phase.value).toBe('complete');
+  });
+
+  it('persists the session to storage', async () => {
+    const instruction = ref(makeInstruction());
+    const plan = ref(roughGuide);
+    const storage = createMemoryStorage();
+    const pb = usePlayback(instruction, plan, storage);
+
+    pb.startPlayback();
+    pb.completeStep('s1');
+    await nextTick();
+
+    const saved = storage.get('session') as { completedSteps: string[] } | undefined;
+    expect(saved).toBeDefined();
+    expect(saved?.completedSteps).toContain('s1');
+  });
+
+  it('navigates to a step and updates the current step', () => {
+    const instruction = ref(makeInstruction());
+    const plan = ref(roughGuide);
+    const pb = usePlayback(instruction, plan, createMemoryStorage());
+
+    pb.startPlayback();
+    pb.navigateToStep('s3');
+
+    expect(pb.currentStep.value?.id).toBe('s3');
+  });
+
+  it('restarting removes the saved session and starts fresh', () => {
+    const instruction = ref(makeInstruction());
+    const plan = ref(roughGuide);
+    const storage = createMemoryStorage();
+    const pb = usePlayback(instruction, plan, storage);
+
+    pb.startPlayback();
+    pb.completeStep('s1');
+    expect(pb.session.value?.completedSteps).toContain('s1');
+
+    pb.startPlayback(true);
+
+    expect(pb.session.value?.completedSteps).toEqual([]);
+  });
+
+  it('confirms and acknowledges precheck items', () => {
+    const instruction = ref(makeInstruction());
+    const plan = ref(roughGuide);
+    const pb = usePlayback(instruction, plan, createMemoryStorage());
+
+    pb.confirmPreCheckItem('Large pot');
+    pb.acknowledgeMissing('Spaghetti');
+
+    expect(pb.precheck.value.confirmedItems).toContain('Large pot');
+    expect(pb.precheck.value.acknowledgedMissing).toContain('Spaghetti');
+  });
+
+  it('pauses and resumes the session', () => {
+    const instruction = ref(makeInstruction());
+    const plan = ref(roughGuide);
+    const pb = usePlayback(instruction, plan, createMemoryStorage());
+
+    pb.startPlayback();
+    expect(pb.session.value?.paused).toBe(false);
+
+    pb.pause();
+    expect(pb.session.value?.paused).toBe(true);
+
+    pb.resume();
+    expect(pb.session.value?.paused).toBe(false);
+  });
+});

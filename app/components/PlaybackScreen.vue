@@ -1,0 +1,226 @@
+<script setup lang="ts">
+import type { Instruction } from '~/lib/instruction/schema';
+import type { StorageAdapter } from '~/lib/playback/storage';
+import type { FlatStep, PlaybackPlan } from '~/lib/playback/types';
+import { computed, ref, toRef } from 'vue';
+import { formatDuration } from '~/lib/instruction/duration';
+import { createLocalStorage } from '~/lib/playback/local-storage';
+
+const props = defineProps<{
+  instruction: Instruction;
+  plan: PlaybackPlan;
+}>();
+
+const emit = defineEmits<{
+  exit: [];
+}>();
+
+const storage: StorageAdapter | undefined = import.meta.client
+  ? createLocalStorage('instructor:', window.localStorage)
+  : undefined;
+
+const {
+  phase,
+  session,
+  precheck,
+  currentStep,
+  elapsedFormatted,
+  completeStep,
+  skipStep,
+  navigateToStep,
+  pause,
+  resume,
+  startPlayback,
+  confirmPreCheckItem,
+  acknowledgeMissing,
+  unconfirmPreCheckItem,
+  unacknowledgeMissing,
+} = usePlayback(toRef(props, 'instruction'), toRef(props, 'plan'), storage);
+
+const showSidebar = ref(false);
+
+const NESTED_COLORS = [
+  'border-l-primary',
+  'border-l-secondary',
+  'border-l-accent',
+  'border-l-info',
+  'border-l-success',
+  'border-l-warning',
+  'border-l-error',
+];
+
+const stepOriginMap = computed(() => {
+  const map = new Map<string, string>();
+  let colorIndex = 0;
+  for (const step of props.plan.flatSteps) {
+    if (!map.has(step.originInstructionId)) {
+      map.set(step.originInstructionId, NESTED_COLORS[colorIndex % NESTED_COLORS.length]!);
+      colorIndex++;
+    }
+  }
+  return map;
+});
+
+function originColorClass(originInstructionId: string): string {
+  return stepOriginMap.value.get(originInstructionId) ?? '';
+}
+
+function getGroupSteps(groupId: string): FlatStep[] {
+  const group = props.plan.concurrentGroups.find(g => g.group === groupId);
+  return group?.steps ?? [];
+}
+
+const groupSteps = computed<FlatStep[]>(() => {
+  if (!currentStep.value?.group) {
+    return [];
+  }
+  return getGroupSteps(currentStep.value.group);
+});
+
+const estimatedRemainingLabel = computed(() => {
+  if (!props.plan.estimatedDuration || !session.value) {
+    return undefined;
+  }
+  const remaining = Math.max(0, props.plan.estimatedDuration - session.value.timer.totalElapsed);
+  return formatDuration(Math.ceil(remaining));
+});
+
+function togglePause() {
+  if (session.value?.paused) {
+    resume();
+  } else {
+    pause();
+  }
+}
+</script>
+
+<template>
+  <div class="flex h-screen flex-col overflow-hidden bg-base-100">
+    <!-- Pre-check -->
+    <div
+      v-if="phase === 'precheck'"
+      class="flex flex-1 items-center justify-center"
+    >
+      <PreCheckScreen
+        :instruction-name="props.instruction.name"
+        :state="precheck"
+        :can-proceed="true"
+        @confirm="confirmPreCheckItem"
+        @acknowledge="acknowledgeMissing"
+        @unconfirm="unconfirmPreCheckItem"
+        @unacknowledge="unacknowledgeMissing"
+        @start="startPlayback"
+      />
+    </div>
+
+    <!-- Resume -->
+    <div
+      v-else-if="phase === 'resume'"
+      class="flex flex-1 flex-col items-center justify-center gap-6 p-6"
+    >
+      <h2 class="text-2xl font-bold">
+        {{ props.instruction.name }}
+      </h2>
+      <p class="text-base-content/70">
+        You have an interrupted session. Resume where you left off or restart.
+      </p>
+      <div class="flex gap-3">
+        <button class="btn btn-primary" @click="startPlayback(false)">
+          Resume
+        </button>
+        <button class="btn btn-ghost" @click="startPlayback(true)">
+          Restart
+        </button>
+      </div>
+    </div>
+
+    <!-- Complete -->
+    <div
+      v-else-if="phase === 'complete'"
+      class="flex flex-1 flex-col items-center justify-center gap-4 p-6"
+    >
+      <div class="text-6xl">
+        ✓
+      </div>
+      <h2 class="text-2xl font-bold">
+        {{ props.instruction.name }}
+      </h2>
+      <p class="text-base-content/70">
+        All steps completed in {{ elapsedFormatted }}.
+      </p>
+      <button class="btn btn-primary" @click="emit('exit')">
+        Back to instructions
+      </button>
+    </div>
+
+    <!-- Playing -->
+    <template v-else>
+      <!-- Top bar -->
+      <div class="flex items-center justify-between border-b border-base-300 px-4 py-2">
+        <button class="btn btn-ghost btn-sm" @click="emit('exit')">
+          ✕ Exit
+        </button>
+        <span class="font-medium">{{ props.instruction.name }}</span>
+        <button
+          class="btn btn-ghost btn-sm sm:hidden"
+          @click="showSidebar = !showSidebar"
+        >
+          ☰
+        </button>
+      </div>
+
+      <div class="flex flex-1 overflow-hidden">
+        <!-- Sidebar (desktop) -->
+        <StepSidebar
+          :steps="props.plan.flatSteps"
+          :session="session"
+          :origin-color-class="originColorClass"
+          :mobile="false"
+          @navigate="navigateToStep"
+        />
+
+        <!-- Sidebar (mobile overlay) -->
+        <div
+          v-if="showSidebar"
+          class="fixed inset-0 z-40 bg-black/50 sm:hidden"
+          @click="showSidebar = false"
+        >
+          <StepSidebar
+            :steps="props.plan.flatSteps"
+            :session="session"
+            :origin-color-class="originColorClass"
+            :mobile="true"
+            @navigate="navigateToStep"
+            @close="showSidebar = false"
+          />
+        </div>
+
+        <!-- Main area -->
+        <main class="flex flex-1 flex-col overflow-y-auto p-4 sm:p-6">
+          <div v-if="currentStep" class="flex flex-1 flex-col items-center gap-4">
+            <ConcurrentTabs
+              v-if="currentStep.group"
+              :steps="groupSteps"
+              :active-step-id="currentStep.id"
+              :session="session"
+              @navigate="navigateToStep"
+            />
+            <StepCard
+              :step="currentStep"
+              :session="session"
+              :instruction="props.instruction"
+              @complete="completeStep"
+              @skip="skipStep"
+              @toggle-pause="togglePause"
+            />
+          </div>
+        </main>
+      </div>
+
+      <ProgressBar
+        :session="session"
+        :estimated-remaining-label="estimatedRemainingLabel"
+      />
+    </template>
+  </div>
+</template>

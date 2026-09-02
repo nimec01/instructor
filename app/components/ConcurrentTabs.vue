@@ -1,0 +1,35 @@
+<script setup lang="ts">
+import type { PlaybackSession } from '~/lib/playback/session';
+import type { FlatStep } from '~/lib/playback/types';
+
+const props = defineProps<{
+  steps: FlatStep[];
+  activeStepId: string;
+  session: PlaybackSession | undefined;
+}>();
+
+const emit = defineEmits<{
+  navigate: [stepId: string];
+}>();
+</script>
+
+<template>
+  <div v-if="props.steps.length > 1" class="w-full max-w-xl">
+    <div role="tablist" class="tabs tabs-border">
+      <button
+        v-for="(branchStep, index) in props.steps"
+        :key="branchStep.id"
+        role="tab"
+        class="tab"
+        :class="{
+          'tab-active': branchStep.id === props.activeStepId,
+          'text-success': props.session?.completedSteps.includes(branchStep.id),
+        }"
+        @click="emit('navigate', branchStep.id)"
+      >
+        Branch {{ index + 1 }}
+        <span v-if="props.session?.completedSteps.includes(branchStep.id)" class="ml-1 text-xs">✓</span>
+      </button>
+    </div>
+  </div>
+</template>
