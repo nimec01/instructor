@@ -24,6 +24,7 @@ export interface UsePlaybackReturn {
   completeStep: (stepId: string) => void;
   skipStep: (stepId: string) => void;
   navigateToStep: (stepId: string) => void;
+  previousStep: () => void;
   pause: () => void;
   resume: () => void;
   startPlayback: (restart?: boolean) => void;
@@ -163,6 +164,20 @@ export function usePlayback(
     timerOffset.value = Date.now();
   }
 
+  function previousStep() {
+    if (!session.value) {
+      return;
+    }
+    const prevIndex = session.value.currentStepIndex - 1;
+    if (prevIndex < 0) {
+      return;
+    }
+    const prevStepId = session.value.stepIds[prevIndex];
+    if (prevStepId) {
+      navigateToStep(prevStepId);
+    }
+  }
+
   function pause() {
     if (!session.value) {
       return;
@@ -270,6 +285,7 @@ export function usePlayback(
     completeStep,
     skipStep,
     navigateToStep,
+    previousStep,
     pause,
     resume,
     startPlayback,

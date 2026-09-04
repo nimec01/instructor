@@ -28,6 +28,7 @@ const {
   completeStep,
   skipStep,
   navigateToStep,
+  previousStep,
   pause,
   resume,
   startPlayback,
@@ -38,6 +39,27 @@ const {
 } = usePlayback(toRef(props, 'instruction'), toRef(props, 'plan'), storage);
 
 const showSidebar = ref(false);
+const helpModal = ref<{ showModal: () => void; closeModal: () => void } | null>(null);
+
+function completeCurrentStep() {
+  if (currentStep.value) {
+    completeStep(currentStep.value.id);
+  }
+}
+
+function togglePause() {
+  if (session.value?.paused) {
+    resume();
+  } else {
+    pause();
+  }
+}
+
+usePlaybackKeys(phase, {
+  completeCurrentStep,
+  previousStep,
+  togglePause,
+});
 
 const NESTED_COLORS = [
   'border-l-primary',
@@ -87,14 +109,6 @@ const totalTimeLabel = computed(() => {
   }
   return formatDuration(Math.ceil(elapsed));
 });
-
-function togglePause() {
-  if (session.value?.paused) {
-    resume();
-  } else {
-    pause();
-  }
-}
 </script>
 
 <template>
@@ -164,12 +178,21 @@ function togglePause() {
           ✕ Exit
         </button>
         <span class="font-medium">{{ props.instruction.name }}</span>
-        <button
-          class="btn btn-ghost btn-sm sm:hidden"
-          @click="showSidebar = !showSidebar"
-        >
-          ☰
-        </button>
+        <div class="flex items-center gap-1">
+          <button
+            class="btn btn-ghost btn-sm"
+            title="Keyboard shortcuts (?)"
+            @click="helpModal?.showModal()"
+          >
+            ?
+          </button>
+          <button
+            class="btn btn-ghost btn-sm sm:hidden"
+            @click="showSidebar = !showSidebar"
+          >
+            ☰
+          </button>
+        </div>
       </div>
 
       <div class="flex flex-1 overflow-hidden">
@@ -225,5 +248,7 @@ function togglePause() {
         :estimated-remaining-label="totalTimeLabel"
       />
     </template>
+
+    <HelpModal ref="helpModal" />
   </div>
 </template>
