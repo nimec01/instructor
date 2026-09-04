@@ -1,38 +1,110 @@
 <script setup lang="ts">
-useHead({ title: 'Nuxt App' });
+import { buildSummaries } from '~/composables/use-instructions';
 
-const tech = ['Nuxt 4', 'Vue 3', 'TypeScript', 'Tailwind CSS v4', 'daisyUI 5'];
+useHead({ title: 'Instructions' });
+
+const { data: records, status, error } = await useFetch('/api/instructions');
+
+const summaries = computed(() => {
+  if (!records.value) {
+    return [];
+  }
+  return buildSummaries(records.value);
+});
 </script>
 
 <template>
-  <div class="min-h-screen bg-base-100 text-base-content">
+  <div class="min-h-screen bg-base-100">
     <div class="navbar bg-base-200">
       <div class="navbar-start">
-        <a class="btn btn-ghost text-xl">Nuxt Template</a>
+        <span class="text-xl font-bold">Instructions</span>
+      </div>
+      <div class="navbar-end">
+        <NuxtLink to="/instruction/new" class="btn btn-primary btn-sm">
+          New Instruction
+        </NuxtLink>
       </div>
     </div>
 
-    <section class="hero flex-1">
-      <div class="hero-content text-center">
-        <div class="max-w-md">
-          <h1 class="text-5xl font-bold">
-            Your Nuxt 4 starter
-          </h1>
-          <p class="py-6">
-            A production-ready foundation with TypeScript, Tailwind CSS v4, daisyUI 5,
-            Vitest, Playwright, and CI/CD already wired up. Replace this page with your app.
-          </p>
-          <div class="flex flex-wrap justify-center gap-2 py-4">
-            <span
-              v-for="item in tech"
-              :key="item"
-              class="badge badge-neutral"
-            >
-              {{ item }}
-            </span>
+    <div class="p-6">
+      <!-- Loading -->
+      <div v-if="status === 'pending'" class="flex justify-center py-12">
+        <span class="loading loading-spinner loading-lg" />
+      </div>
+
+      <!-- Error -->
+      <div v-else-if="error" class="flex justify-center py-12">
+        <div class="alert alert-error max-w-md">
+          <span>{{ error.message }}</span>
+        </div>
+      </div>
+
+      <!-- Empty state -->
+      <div v-else-if="summaries.length === 0" class="hero py-12">
+        <div class="hero-content text-center">
+          <div class="max-w-md">
+            <h2 class="text-2xl font-bold">
+              No instructions yet
+            </h2>
+            <p class="py-4 text-base-content/70">
+              Create your first instruction to get started.
+            </p>
+            <NuxtLink to="/instruction/new" class="btn btn-primary">
+              Create Instruction
+            </NuxtLink>
           </div>
         </div>
       </div>
-    </section>
+
+      <!-- Instruction list -->
+      <div v-else class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        <div
+          v-for="summary in summaries"
+          :key="summary.id"
+          class="card card-border bg-base-200"
+        >
+          <div class="card-body">
+            <h2 class="card-title">
+              {{ summary.name }}
+            </h2>
+
+            <div class="flex flex-wrap gap-1">
+              <span v-if="summary.type" class="badge badge-primary badge-sm">
+                {{ summary.type }}
+              </span>
+              <span
+                v-for="tag in summary.tags"
+                :key="tag"
+                class="badge badge-soft badge-sm"
+              >
+                {{ tag }}
+              </span>
+            </div>
+
+            <p class="text-sm text-base-content/60">
+              {{ summary.stepCount }} step{{ summary.stepCount !== 1 ? 's' : '' }}
+              <template v-if="summary.estimatedDuration">
+                &middot; {{ summary.estimatedDuration }}
+              </template>
+            </p>
+
+            <div class="card-actions justify-end mt-2">
+              <NuxtLink
+                :to="`/instruction/${summary.id}`"
+                class="btn btn-primary btn-sm"
+              >
+                Play
+              </NuxtLink>
+              <NuxtLink
+                :to="`/instruction/${summary.id}/edit`"
+                class="btn btn-ghost btn-sm"
+              >
+                Edit
+              </NuxtLink>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
   </div>
 </template>
