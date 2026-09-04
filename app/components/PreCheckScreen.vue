@@ -13,6 +13,7 @@ const emit = defineEmits<{
   unconfirm: [name: string];
   unacknowledge: [name: string];
   start: [restart: boolean];
+  exit: [];
 }>();
 </script>
 
@@ -64,6 +65,9 @@ const emit = defineEmits<{
     </div>
 
     <div class="flex gap-3">
+      <button class="btn btn-ghost" @click="emit('exit')">
+        ← Back
+      </button>
       <button class="btn btn-primary" :disabled="!props.canProceed" @click="emit('start', false)">
         Start
       </button>

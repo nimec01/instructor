@@ -127,6 +127,7 @@ const totalTimeLabel = computed(() => {
         @unconfirm="unconfirmPreCheckItem"
         @unacknowledge="unacknowledgeMissing"
         @start="startPlayback"
+        @exit="emit('exit')"
       />
     </div>
 
