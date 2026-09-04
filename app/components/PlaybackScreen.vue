@@ -3,6 +3,9 @@ import type { Instruction } from '~/lib/instruction/schema';
 import type { StorageAdapter } from '~/lib/playback/storage';
 import type { FlatStep, PlaybackPlan } from '~/lib/playback/types';
 import { computed, ref, toRef } from 'vue';
+import IconCheck from '~icons/tabler/check';
+import IconMenu2 from '~icons/tabler/menu-2';
+import IconX from '~icons/tabler/x';
 import { formatDuration } from '~/lib/instruction/duration';
 import { createLocalStorage } from '~/lib/playback/local-storage';
 
@@ -158,7 +161,7 @@ const totalTimeLabel = computed(() => {
       class="flex flex-1 flex-col items-center justify-center gap-4 p-6"
     >
       <div class="text-6xl">
-        ✓
+        <IconCheck class="h-16 w-16" />
       </div>
       <h2 class="text-2xl font-bold">
         {{ props.instruction.name }}
@@ -176,7 +179,8 @@ const totalTimeLabel = computed(() => {
       <!-- Top bar -->
       <div class="flex items-center justify-between border-b border-base-300 px-4 py-2">
         <button class="btn btn-ghost btn-sm" @click="emit('exit')">
-          ✕ Exit
+          <IconX class="h-4 w-4" />
+          Exit
         </button>
         <span class="font-medium">{{ props.instruction.name }}</span>
         <div class="flex items-center gap-1">
@@ -191,7 +195,7 @@ const totalTimeLabel = computed(() => {
             class="btn btn-ghost btn-sm sm:hidden"
             @click="showSidebar = !showSidebar"
           >
-            ☰
+            <IconMenu2 class="h-4 w-4" />
           </button>
         </div>
       </div>

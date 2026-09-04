@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import type { PreCheckState } from '~/lib/playback/precheck';
+import IconArrowLeft from '~icons/tabler/arrow-left';
 
 const props = defineProps<{
   instructionName: string;
@@ -66,7 +67,8 @@ const emit = defineEmits<{
 
     <div class="flex gap-3">
       <button class="btn btn-ghost" @click="emit('exit')">
-        ← Back
+        <IconArrowLeft class="h-4 w-4" />
+        Back
       </button>
       <button class="btn btn-primary" :disabled="!props.canProceed" @click="emit('start', false)">
         Start

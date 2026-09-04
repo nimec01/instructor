@@ -1,4 +1,7 @@
 <script setup lang="ts">
+import IconPencil from '~icons/tabler/pencil';
+import IconPlayerPlay from '~icons/tabler/player-play';
+import IconPlus from '~icons/tabler/plus';
 import { buildSummaries } from '~/composables/use-instructions';
 
 useHead({ title: 'Instructions' });
@@ -21,6 +24,7 @@ const summaries = computed(() => {
       </div>
       <div class="navbar-end">
         <NuxtLink to="/instruction/new" class="btn btn-primary btn-sm">
+          <IconPlus class="h-4 w-4" />
           New Instruction
         </NuxtLink>
       </div>
@@ -93,12 +97,14 @@ const summaries = computed(() => {
                 :to="`/instruction/${summary.id}`"
                 class="btn btn-primary btn-sm"
               >
+                <IconPlayerPlay class="h-4 w-4" />
                 Play
               </NuxtLink>
               <NuxtLink
                 :to="`/instruction/${summary.id}/edit`"
                 class="btn btn-ghost btn-sm"
               >
+                <IconPencil class="h-4 w-4" />
                 Edit
               </NuxtLink>
             </div>

@@ -1,5 +1,7 @@
 <script setup lang="ts">
 import { ref } from 'vue';
+import IconArrowLeft from '~icons/tabler/arrow-left';
+import IconArrowRight from '~icons/tabler/arrow-right';
 
 const dialogRef = ref<HTMLDialogElement | null>(null);
 
@@ -34,13 +36,13 @@ defineExpose({ showModal, closeModal });
           </tr>
           <tr>
             <td class="flex gap-1">
-              <kbd class="kbd kbd-sm">&rarr;</kbd>
+              <kbd class="kbd kbd-sm"><IconArrowRight class="h-3 w-3" /></kbd>
             </td>
             <td>Complete current step</td>
           </tr>
           <tr>
             <td class="flex gap-1">
-              <kbd class="kbd kbd-sm">&larr;</kbd>
+              <kbd class="kbd kbd-sm"><IconArrowLeft class="h-3 w-3" /></kbd>
             </td>
             <td>Previous step</td>
           </tr>

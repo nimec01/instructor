@@ -1,5 +1,10 @@
 <script setup lang="ts">
 import type { WizardState, WizardStep } from '~/lib/editor/types';
+import IconBrush from '~icons/tabler/brush';
+import IconChefHat from '~icons/tabler/chef-hat';
+import IconPlus from '~icons/tabler/plus';
+import IconTrash from '~icons/tabler/trash';
+import IconX from '~icons/tabler/x';
 
 const props = defineProps<{
   state: WizardState;
@@ -54,9 +59,11 @@ function removeStepMedia(index: number, field: 'image' | 'video') {
     <!-- Template selector (new instructions only) -->
     <div v-if="props.isNew" class="flex gap-3">
       <button class="btn btn-sm btn-outline" @click="emit('applyTemplate', 'recipe')">
+        <IconChefHat class="h-4 w-4" />
         Recipe template
       </button>
       <button class="btn btn-sm btn-outline" @click="emit('applyTemplate', 'chore')">
+        <IconBrush class="h-4 w-4" />
         Chore template
       </button>
     </div>
@@ -172,6 +179,7 @@ function removeStepMedia(index: number, field: 'image' | 'video') {
             class="btn btn-xs btn-ghost btn-error"
             @click="emit('removeStep', index)"
           >
+            <IconTrash class="h-4 w-4" />
             Remove
           </button>
         </div>
@@ -263,7 +271,7 @@ function removeStepMedia(index: number, field: 'image' | 'video') {
               class="btn btn-xs btn-circle btn-error absolute -top-2 -right-2"
               @click="removeStepMedia(index, 'image')"
             >
-              X
+              <IconX class="h-3 w-3" />
             </button>
           </div>
 
@@ -273,7 +281,7 @@ function removeStepMedia(index: number, field: 'image' | 'video') {
               class="btn btn-xs btn-circle btn-error absolute -top-2 -right-2"
               @click="removeStepMedia(index, 'video')"
             >
-              X
+              <IconX class="h-3 w-3" />
             </button>
           </div>
 
@@ -287,6 +295,7 @@ function removeStepMedia(index: number, field: 'image' | 'video') {
       </div>
 
       <button class="btn btn-sm btn-outline" @click="emit('addStep')">
+        <IconPlus class="h-4 w-4" />
         Add step
       </button>
     </fieldset>

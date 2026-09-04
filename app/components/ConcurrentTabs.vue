@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import type { PlaybackSession } from '~/lib/playback/session';
 import type { FlatStep } from '~/lib/playback/types';
+import IconCheck from '~icons/tabler/check';
 
 const props = defineProps<{
   steps: FlatStep[];
@@ -28,7 +29,10 @@ const emit = defineEmits<{
         @click="emit('navigate', branchStep.id)"
       >
         Branch {{ index + 1 }}
-        <span v-if="props.session?.completedSteps.includes(branchStep.id)" class="ml-1 text-xs">✓</span>
+        <IconCheck
+          v-if="props.session?.completedSteps.includes(branchStep.id)"
+          class="ml-1 h-3.5 w-3.5 inline-block"
+        />
       </button>
     </div>
   </div>

@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import IconCheck from '~icons/tabler/check';
+
 defineProps<{
   modelValue: string;
   errors: string[];
@@ -20,6 +22,7 @@ const emit = defineEmits<{
     />
 
     <button class="btn btn-sm btn-outline" @click="emit('validate')">
+      <IconCheck class="h-4 w-4" />
       Validate
     </button>
 

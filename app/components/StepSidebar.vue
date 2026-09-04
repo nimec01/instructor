@@ -1,6 +1,11 @@
 <script setup lang="ts">
 import type { PlaybackSession } from '~/lib/playback/session';
 import type { FlatStep } from '~/lib/playback/types';
+import IconBan from '~icons/tabler/ban';
+import IconCheck from '~icons/tabler/check';
+import IconCircle from '~icons/tabler/circle';
+import IconPlayerPlay from '~icons/tabler/player-play';
+import IconX from '~icons/tabler/x';
 
 const props = defineProps<{
   steps: FlatStep[];
@@ -34,20 +39,16 @@ function getStatusClasses(stepId: string): string {
   return 'border-l-4 border-l-transparent';
 }
 
-function getStepIcon(stepId: string): string {
-  if (!props.session) {
-    return '○';
-  }
-  if (props.session.completedSteps.includes(stepId)) {
-    return '✓';
-  }
-  if (props.session.skippedSteps.includes(stepId)) {
-    return '–';
-  }
-  if (props.session.stepIds[props.session.currentStepIndex] === stepId) {
-    return '►';
-  }
-  return '○';
+function isDone(stepId: string): boolean {
+  return !!props.session?.completedSteps.includes(stepId);
+}
+
+function isSkipped(stepId: string): boolean {
+  return !!props.session?.skippedSteps.includes(stepId);
+}
+
+function isCurrent(stepId: string): boolean {
+  return props.session?.stepIds[props.session.currentStepIndex] === stepId;
 }
 </script>
 
@@ -64,7 +65,7 @@ function getStepIcon(stepId: string): string {
     >
       <span class="text-xs font-semibold uppercase text-base-content/50">Steps</span>
       <button class="btn btn-ghost btn-xs" @click="emit('close')">
-        ✕
+        <IconX class="h-4 w-4" />
       </button>
     </div>
     <div
@@ -84,7 +85,12 @@ function getStepIcon(stepId: string): string {
       ]"
       @click="emit('navigate', step.id); emit('close')"
     >
-      <span class="w-5 text-center text-xs">{{ getStepIcon(step.id) }}</span>
+      <span class="w-5 text-center text-xs">
+        <IconCircle v-if="!props.session || (!isDone(step.id) && !isSkipped(step.id) && !isCurrent(step.id))" class="h-3.5 w-3.5 inline-block" />
+        <IconCheck v-else-if="isDone(step.id)" class="h-3.5 w-3.5 inline-block" />
+        <IconBan v-else-if="isSkipped(step.id)" class="h-3.5 w-3.5 inline-block" />
+        <IconPlayerPlay v-else-if="isCurrent(step.id)" class="h-3.5 w-3.5 inline-block" />
+      </span>
       <span class="flex-1 truncate">{{ index + 1 }}. {{ step.text }}</span>
       <span v-if="step.optional" class="badge badge-xs badge-ghost">opt</span>
     </div>

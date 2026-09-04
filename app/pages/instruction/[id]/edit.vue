@@ -1,5 +1,9 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue';
+import IconArrowLeft from '~icons/tabler/arrow-left';
+import IconDeviceFloppy from '~icons/tabler/device-floppy';
+import IconFileText from '~icons/tabler/file-text';
+import IconWand from '~icons/tabler/wand';
 import { useEditor } from '~/composables/use-editor';
 
 definePageMeta({ layout: false });
@@ -39,6 +43,7 @@ useHead({ title: computed(() => `Edit: ${id.value}`) });
     <div class="navbar bg-base-200">
       <div class="navbar-start">
         <button class="btn btn-ghost" @click="router.back()">
+          <IconArrowLeft class="h-4 w-4" />
           Back
         </button>
       </div>
@@ -54,6 +59,7 @@ useHead({ title: computed(() => `Edit: ${id.value}`) });
           @click="handleSave"
         >
           <span v-if="editor.saving.value" class="loading loading-spinner loading-xs" />
+          <IconDeviceFloppy v-else class="h-4 w-4" />
           Save
         </button>
       </div>
@@ -82,6 +88,7 @@ useHead({ title: computed(() => `Edit: ${id.value}`) });
             :class="{ 'tab-active': editor.mode.value === 'wizard' }"
             @click="editor.switchToWizard()"
           >
+            <IconWand class="h-4 w-4" />
             Wizard
           </button>
           <button
@@ -90,6 +97,7 @@ useHead({ title: computed(() => `Edit: ${id.value}`) });
             :class="{ 'tab-active': editor.mode.value === 'yaml' }"
             @click="editor.switchToYaml()"
           >
+            <IconFileText class="h-4 w-4" />
             YAML
           </button>
         </div>

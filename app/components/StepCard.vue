@@ -3,6 +3,10 @@ import type { Instruction } from '~/lib/instruction/schema';
 import type { PlaybackSession } from '~/lib/playback/session';
 import type { FlatStep } from '~/lib/playback/types';
 import { computed } from 'vue';
+import IconCheck from '~icons/tabler/check';
+import IconChevronRight from '~icons/tabler/chevron-right';
+import IconPlayerPause from '~icons/tabler/player-pause';
+import IconPlayerPlay from '~icons/tabler/player-play';
 import { formatDuration } from '~/lib/instruction/duration';
 
 const props = defineProps<{
@@ -119,6 +123,7 @@ function resolveMediaUrl(key: string | undefined): string | undefined {
         class="btn btn-primary btn-wide"
         @click="emit('complete', props.step.id)"
       >
+        <IconCheck class="h-4 w-4" />
         Complete step
       </button>
       <button
@@ -126,13 +131,16 @@ function resolveMediaUrl(key: string | undefined): string | undefined {
         class="btn btn-ghost"
         @click="emit('skip', props.step.id)"
       >
+        <IconChevronRight class="h-4 w-4" />
         Skip
       </button>
       <button
         class="btn btn-ghost"
         @click="emit('togglePause')"
       >
-        {{ props.session?.paused ? '▶ Resume' : '⏸ Pause' }}
+        <IconPlayerPause v-if="!props.session?.paused" class="h-4 w-4" />
+        <IconPlayerPlay v-else class="h-4 w-4" />
+        {{ props.session?.paused ? 'Resume' : 'Pause' }}
       </button>
     </div>
   </div>
