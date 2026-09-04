@@ -53,17 +53,10 @@ jobs:
           converted=$(echo '${{ needs.release.outputs.publishedPackages }}' | jq -c 'reduce .[] as $item ({}; .[$item.name] = $item.version)')
           echo "result=$converted" >> $GITHUB_OUTPUT
 
-  deploy:
-    name: Deploy to Production
-    needs: convert-to-object
-    if: fromJSON(needs.convert-to-object.outputs.packagesRecord)['instructor']
-    uses: ./.github/workflows/deploy-production.yml
-    secrets: inherit
-
   docker:
     name: Build and Push Docker Image
     needs: convert-to-object
-    if: fromJSON(needs.convert-to-object.outputs.packagesRecord)['instructor']
+    if: fromJSON(needs.convert-to-object.outputs.packagesRecord || '{}')['instructor']
     uses: docker/github-builder/.github/workflows/build.yml@c4a1b216d96a8c85b45a9974b37857828274c808 # v1
     permissions:
       contents: write
