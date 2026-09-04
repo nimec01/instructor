@@ -111,7 +111,7 @@ function resolveMediaUrl(key: string | undefined): string | undefined {
           {{ formatDuration(countdownRemaining) }}
         </span>
       </div>
-      <div class="flex flex-col">
+      <div v-if="hasDuration" class="flex flex-col">
         <span class="text-base-content/50">Elapsed</span>
         <span class="font-mono text-lg">{{ formatDuration(elapsed) }}</span>
       </div>
