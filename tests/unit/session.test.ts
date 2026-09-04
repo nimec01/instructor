@@ -18,7 +18,15 @@ describe('session reducer', () => {
       expect(session.stepIds).toEqual(['s1', 's2', 's3']);
       expect(session.completedSteps).toEqual([]);
       expect(session.skippedSteps).toEqual([]);
-      expect(session.timer).toEqual({ stepTimers: {}, currentStepId: 's1', totalElapsed: 0 });
+      expect(session.timer).toEqual({
+        stepTimers: {
+          s1: { duration: undefined, countdownRemaining: undefined, elapsed: 0, complete: false },
+          s2: { duration: undefined, countdownRemaining: undefined, elapsed: 0, complete: false },
+          s3: { duration: undefined, countdownRemaining: undefined, elapsed: 0, complete: false },
+        },
+        currentStepId: 's1',
+        totalElapsed: 0,
+      });
       expect(session.paused).toBe(false);
     });
   });

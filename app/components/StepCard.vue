@@ -27,6 +27,16 @@ const elapsed = computed(() => {
   return Math.ceil(timer?.elapsed ?? 0);
 });
 
+const hasDuration = computed(() => props.step.duration !== undefined);
+
+const clockProgress = computed(() => {
+  if (!hasDuration.value || !props.step.duration) {
+    return 0;
+  }
+  const remaining = countdownRemaining.value;
+  return ((props.step.duration - remaining) / props.step.duration) * 100;
+});
+
 function resolveMediaUrl(key: string | undefined): string | undefined {
   if (!key || !props.instruction?.media) {
     return undefined;
@@ -70,18 +80,36 @@ function resolveMediaUrl(key: string | undefined): string | undefined {
     </div>
 
     <!-- Timers -->
-    <div class="flex items-center gap-6 text-sm">
-      <div v-if="props.step.duration !== undefined" class="flex items-center gap-2">
-        <span class="text-base-content/50">Countdown:</span>
-        <span class="font-mono text-lg font-semibold">
+    <div class="flex items-center gap-4 text-sm">
+      <div v-if="hasDuration" class="relative h-16 w-16">
+        <svg class="h-full w-full -rotate-90" viewBox="0 0 36 36">
+          <circle
+            cx="18"
+            cy="18"
+            r="15.91549430918954"
+            fill="none"
+            class="stroke-base-300"
+            stroke-width="2"
+          />
+          <circle
+            cx="18"
+            cy="18"
+            r="15.91549430918954"
+            fill="none"
+            class="stroke-primary"
+            stroke-width="2"
+            stroke-dasharray="100"
+            :stroke-dashoffset="100 - clockProgress"
+            stroke-linecap="round"
+          />
+        </svg>
+        <span class="absolute inset-0 flex items-center justify-center font-mono text-xs font-semibold">
           {{ formatDuration(countdownRemaining) }}
         </span>
       </div>
-      <div class="flex items-center gap-2">
-        <span class="text-base-content/50">Elapsed:</span>
-        <span class="font-mono text-lg">
-          {{ formatDuration(elapsed) }}
-        </span>
+      <div class="flex flex-col">
+        <span class="text-base-content/50">Elapsed</span>
+        <span class="font-mono text-lg">{{ formatDuration(elapsed) }}</span>
       </div>
     </div>
 

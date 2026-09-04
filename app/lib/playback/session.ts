@@ -1,5 +1,5 @@
 import type { TimerState } from './types';
-import { navigateToStep as timerNavigateToStep } from './timer';
+import { createTimerState, navigateToStep as timerNavigateToStep } from './timer';
 
 export interface PlaybackSession {
   instructionId: string;
@@ -47,11 +47,7 @@ function startSession(
     currentStepIndex: 0,
     completedSteps: [],
     skippedSteps: [],
-    timer: {
-      stepTimers: {},
-      currentStepId: stepIds[0] ?? '',
-      totalElapsed: 0,
-    },
+    timer: createTimerState(stepIds, stepIds[0] ?? '', durations),
     paused: false,
   };
 }

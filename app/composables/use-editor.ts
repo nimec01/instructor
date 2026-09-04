@@ -111,12 +111,17 @@ export function useEditor(existingYaml?: string) {
 
   async function save(instructionId: string | null): Promise<EditorSaveResult> {
     const yaml = getCurrentYaml();
-    const validation = parseInstructionForValidation(yaml);
+    const parsed = parseInstruction(yaml);
 
-    if (!validation.ok) {
-      errors.value = validation.errors;
+    if (!parsed.ok) {
+      errors.value = formatValidationErrors(parsed.errors);
       return { ok: false, error: { code: 'validation_failed' } };
     }
+
+    // For a new instruction the id comes from the YAML (the single source of
+    // truth in both modes), not from the wizard state, which is only populated
+    // once the YAML is parsed into the wizard.
+    const id = instructionId ?? parsed.data.id;
 
     saving.value = true;
     saved.value = false;
@@ -127,7 +132,8 @@ export function useEditor(existingYaml?: string) {
       if (instructionId) {
         result = await updateInstructionApi(instructionId, yaml);
       } else {
-        result = await createInstructionApi(wizardState.value.id, yaml);
+        wizardState.value = { ...wizardState.value, id };
+        result = await createInstructionApi(id, yaml);
       }
 
       if (result.ok)

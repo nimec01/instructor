@@ -20,7 +20,7 @@ const progressPercent = computed(() => {
   <div class="border-t border-base-300 px-4 py-3">
     <div class="mb-1 flex items-center justify-between text-xs text-base-content/60">
       <span>{{ props.session?.completedSteps.length ?? 0 }} / {{ props.session?.stepIds.length ?? 0 }} steps</span>
-      <span v-if="props.estimatedRemainingLabel">Est. remaining: {{ props.estimatedRemainingLabel }}</span>
+      <span v-if="props.estimatedRemainingLabel">{{ props.estimatedRemainingLabel }}</span>
     </div>
     <progress
       class="progress progress-primary w-full"

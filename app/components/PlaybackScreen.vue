@@ -77,12 +77,15 @@ const groupSteps = computed<FlatStep[]>(() => {
   return getGroupSteps(currentStep.value.group);
 });
 
-const estimatedRemainingLabel = computed(() => {
-  if (!props.plan.estimatedDuration || !session.value) {
+const totalTimeLabel = computed(() => {
+  if (!session.value) {
     return undefined;
   }
-  const remaining = Math.max(0, props.plan.estimatedDuration - session.value.timer.totalElapsed);
-  return formatDuration(Math.ceil(remaining));
+  const elapsed = session.value.timer.totalElapsed;
+  if (props.plan.estimatedDuration) {
+    return `${formatDuration(Math.ceil(elapsed))} / ${formatDuration(props.plan.estimatedDuration)}`;
+  }
+  return formatDuration(Math.ceil(elapsed));
 });
 
 function togglePause() {
@@ -219,7 +222,7 @@ function togglePause() {
 
       <ProgressBar
         :session="session"
-        :estimated-remaining-label="estimatedRemainingLabel"
+        :estimated-remaining-label="totalTimeLabel"
       />
     </template>
   </div>

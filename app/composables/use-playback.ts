@@ -95,10 +95,16 @@ export function usePlayback(
       if (!session.value || session.value.paused) {
         return;
       }
-      const now = Date.now();
-      const elapsed = (now - timerOffset.value) / 1000 + session.value.timer.totalElapsed;
-      const nextTimer = tickTimer(session.value.timer, elapsed);
+      // Measure the wall-clock time since the last tick (or since the last
+      // resume/step change, which resets the offset) and add only that
+      // increment. tickTimer treats its argument as the new cumulative total
+      // and derives the delta itself; passing a value that already includes
+      // totalElapsed would add the accumulated time back on every tick.
+      const previousTimer = session.value.timer;
+      const increment = (Date.now() - timerOffset.value) / 1000;
+      const nextTimer = tickTimer(previousTimer, previousTimer.totalElapsed + increment);
       session.value = { ...session.value, timer: nextTimer };
+      timerOffset.value = Date.now();
     }, 100);
   }
 
