@@ -1,5 +1,11 @@
 # nuxt-app
 
+## 0.0.1
+
+### Patch Changes
+
+- f64db56: Initial implementation
+
 ## 0.0.0
 
 ### Major Changes
