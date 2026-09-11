@@ -1,5 +1,11 @@
 # nuxt-app
 
+## 0.0.2
+
+### Patch Changes
+
+- 6cfcee7: Fix docker build
+
 ## 0.0.1
 
 ### Patch Changes
