@@ -2,17 +2,25 @@
 import IconPencil from '~icons/tabler/pencil';
 import IconPlayerPlay from '~icons/tabler/player-play';
 import IconPlus from '~icons/tabler/plus';
+import IconSearch from '~icons/tabler/search';
 import { buildSummaries } from '~/composables/use-instructions';
 
 useHead({ title: 'Instructions' });
 
 const { data: records, status, error } = await useFetch('/api/instructions');
 
+const searchQuery = ref('');
+
 const summaries = computed(() => {
   if (!records.value) {
     return [];
   }
-  return buildSummaries(records.value);
+  const query = searchQuery.value.trim().toLowerCase();
+  const all = buildSummaries(records.value);
+  if (!query) {
+    return all;
+  }
+  return all.filter(s => s.name.toLowerCase().includes(query));
 });
 </script>
 
@@ -31,6 +39,17 @@ const summaries = computed(() => {
     </div>
 
     <div class="p-6">
+      <!-- Search -->
+      <div v-if="records && records.length > 0" class="relative mb-4">
+        <IconSearch class="absolute left-2.5 top-1/2 h-4 w-4 -translate-y-1/2 opacity-50" />
+        <input
+          v-model="searchQuery"
+          type="text"
+          placeholder="Search by name…"
+          class="input input-sm input-bordered pl-8 w-full"
+        >
+      </div>
+
       <!-- Loading -->
       <div v-if="status === 'pending'" class="flex justify-center py-12">
         <span class="loading loading-spinner loading-lg" />
