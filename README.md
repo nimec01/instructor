@@ -26,6 +26,25 @@ pnpm db:seed    # insert sample instructions
 pnpm dev        # start the dev server on :3000
 ```
 
+## Hosting with Docker Compose
+
+```yaml
+services:
+  instructor:
+    container_name: instructor
+    image: ghcr.io/nimec01/instructor
+    user: '1000:1000'
+    restart: unless-stopped
+    ports:
+      - 3000:3000
+    volumes:
+      - ./data:/app/.data
+```
+
+Make sure the `./data` folder has correct permissions.
+
+The app is then reachable at <http://localhost:3000>.
+
 ## Commands
 
 | Command | Description |
