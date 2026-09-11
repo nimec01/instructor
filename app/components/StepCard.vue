@@ -135,6 +135,7 @@ function resolveMediaUrl(key: string | undefined): string | undefined {
         Skip
       </button>
       <button
+        v-if="hasDuration"
         class="btn btn-ghost"
         @click="emit('togglePause')"
       >
