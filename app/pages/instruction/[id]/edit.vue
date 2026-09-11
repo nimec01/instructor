@@ -3,6 +3,7 @@ import { computed, onMounted, ref } from 'vue';
 import IconArrowLeft from '~icons/tabler/arrow-left';
 import IconDeviceFloppy from '~icons/tabler/device-floppy';
 import IconFileText from '~icons/tabler/file-text';
+import IconTrash from '~icons/tabler/trash';
 import IconWand from '~icons/tabler/wand';
 import { useEditor } from '~/composables/use-editor';
 
@@ -35,6 +36,30 @@ async function handleSave() {
     router.push(`/instruction/${id.value}`);
 }
 
+const deleteModal = ref<HTMLDialogElement | null>(null);
+const deleting = ref(false);
+const deleteError = ref<string | null>(null);
+
+function openDeleteModal() {
+  deleteError.value = null;
+  deleteModal.value?.showModal();
+}
+
+async function handleDelete() {
+  deleting.value = true;
+  deleteError.value = null;
+
+  try {
+    await $fetch(`/api/instructions/${id.value}`, { method: 'DELETE' });
+    deleteModal.value?.close();
+    router.push('/');
+  } catch (e) {
+    deleteError.value = e instanceof Error ? e.message : 'Failed to delete instruction';
+  } finally {
+    deleting.value = false;
+  }
+}
+
 useHead({ title: computed(() => `Edit: ${id.value}`) });
 </script>
 
@@ -53,6 +78,13 @@ useHead({ title: computed(() => `Edit: ${id.value}`) });
         </h1>
       </div>
       <div class="navbar-end">
+        <button
+          class="btn btn-ghost btn-sm mr-2"
+          @click="openDeleteModal"
+        >
+          <IconTrash class="h-4 w-4" />
+          Delete
+        </button>
         <button
           class="btn btn-primary btn-sm"
           :disabled="editor.saving.value"
@@ -132,5 +164,41 @@ useHead({ title: computed(() => `Edit: ${id.value}`) });
         />
       </div>
     </div>
+
+    <!-- Delete confirmation -->
+    <dialog ref="deleteModal" class="modal">
+      <div class="modal-box">
+        <h3 class="text-lg font-bold">
+          Delete instruction
+        </h3>
+        <p class="py-4">
+          Are you sure you want to delete this instruction? This cannot be undone.
+        </p>
+
+        <div v-if="deleteError" class="alert alert-error mb-4">
+          <span>{{ deleteError }}</span>
+        </div>
+
+        <div class="modal-action">
+          <form method="dialog">
+            <button class="btn" :disabled="deleting">
+              Cancel
+            </button>
+          </form>
+          <button
+            class="btn btn-error"
+            :disabled="deleting"
+            @click="handleDelete"
+          >
+            <span v-if="deleting" class="loading loading-spinner loading-xs" />
+            <IconTrash v-else class="h-4 w-4" />
+            Delete
+          </button>
+        </div>
+      </div>
+      <form method="dialog" class="modal-backdrop">
+        <button>close</button>
+      </form>
+    </dialog>
   </div>
 </template>
