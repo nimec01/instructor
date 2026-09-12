@@ -8,6 +8,7 @@ import IconChevronRight from '~icons/tabler/chevron-right';
 import IconPlayerPause from '~icons/tabler/player-pause';
 import IconPlayerPlay from '~icons/tabler/player-play';
 import { formatDuration } from '~/lib/instruction/duration';
+import { resolveStepMedia } from '~/lib/playback';
 
 const props = defineProps<{
   step: FlatStep;
@@ -40,14 +41,6 @@ const clockProgress = computed(() => {
   const remaining = countdownRemaining.value;
   return ((props.step.duration - remaining) / props.step.duration) * 100;
 });
-
-function resolveMediaUrl(key: string | undefined): string | undefined {
-  if (!key || !props.instruction?.media) {
-    return undefined;
-  }
-  const asset = props.instruction.media[key];
-  return asset?.image ?? asset?.video;
-}
 </script>
 
 <template>
@@ -66,18 +59,18 @@ function resolveMediaUrl(key: string | undefined): string | undefined {
 
     <!-- Media -->
     <div
-      v-if="resolveMediaUrl(props.step.image) || resolveMediaUrl(props.step.video)"
+      v-if="resolveStepMedia(props.step.image, props.instruction?.media) || resolveStepMedia(props.step.video, props.instruction?.media)"
       class="mb-4"
     >
       <img
-        v-if="props.step.image && resolveMediaUrl(props.step.image)"
-        :src="resolveMediaUrl(props.step.image)"
+        v-if="props.step.image && resolveStepMedia(props.step.image, props.instruction?.media)"
+        :src="resolveStepMedia(props.step.image, props.instruction?.media)"
         :alt="props.step.text"
         class="w-full rounded-box object-cover max-h-64"
       >
       <video
-        v-else-if="props.step.video && resolveMediaUrl(props.step.video)"
-        :src="resolveMediaUrl(props.step.video)"
+        v-else-if="props.step.video && resolveStepMedia(props.step.video, props.instruction?.media)"
+        :src="resolveStepMedia(props.step.video, props.instruction?.media)"
         controls
         class="w-full rounded-box max-h-64"
       />
