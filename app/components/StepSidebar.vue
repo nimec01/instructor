@@ -54,9 +54,9 @@ function isCurrent(stepId: string): boolean {
 
 <template>
   <aside
-    class="w-64 shrink-0 overflow-y-auto p-3 space-y-1"
+    class="shrink-0 overflow-y-auto p-3 space-y-1"
     :class="[
-      mobile ? 'border-r-0' : 'hidden border-r border-base-300 sm:block',
+      mobile ? 'h-full w-full bg-base-100 border-r-0' : 'w-64 hidden border-r border-base-300 sm:block',
     ]"
   >
     <div
