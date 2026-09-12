@@ -142,7 +142,7 @@ const totalTimeLabel = computed(() => {
       <h2 class="text-2xl font-bold">
         {{ props.instruction.name }}
       </h2>
-      <p class="text-base-content/70">
+      <p class="text-base-content/70 text-center">
         You have an interrupted session. Resume where you left off or restart.
       </p>
       <div class="flex gap-3">
