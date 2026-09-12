@@ -10,15 +10,20 @@
       "resolved": "ghcr.io/devcontainers/features/common-utils@sha256:cb0c4d3c276f157eed17935747e364178d75fee17f55c4e129966f64633deb3a",
       "integrity": "sha256:cb0c4d3c276f157eed17935747e364178d75fee17f55c4e129966f64633deb3a"
     },
-    "ghcr.io/nimec01/dev/devcontainer-features/firewall:latest": {
-      "version": "0.0.2",
-      "resolved": "ghcr.io/nimec01/dev/devcontainer-features/firewall@sha256:6bb09ab6bac1abad2a6f113c3bb1f5874ee54a2aa4d55b8c0621a64f59f2050c",
-      "integrity": "sha256:6bb09ab6bac1abad2a6f113c3bb1f5874ee54a2aa4d55b8c0621a64f59f2050c",
+    "ghcr.io/devcontainers/features/docker-in-docker:4": {
+      "version": "4.1.0",
+      "resolved": "ghcr.io/devcontainers/features/docker-in-docker@sha256:7d979c4a36d595eb4ab79909caa3f396daf3b6152dcf38e8328ea4eff42206c7",
+      "integrity": "sha256:7d979c4a36d595eb4ab79909caa3f396daf3b6152dcf38e8328ea4eff42206c7"
+    },
+    "ghcr.io/nimec01/dev/devcontainer-features/firewall:0.1.2": {
+      "version": "0.1.2",
+      "resolved": "ghcr.io/nimec01/dev/devcontainer-features/firewall@sha256:a5ac276fe6bab09148aa203acc472fe1d9e12683b625bdcc554fbf85e51d93f2",
+      "integrity": "sha256:a5ac276fe6bab09148aa203acc472fe1d9e12683b625bdcc554fbf85e51d93f2",
       "dependsOn": [
         "ghcr.io/devcontainers-extra/features/apt-get-packages:1"
       ]
     },
-    "ghcr.io/nimec01/dev/devcontainer-features/zsh-aliases:latest": {
+    "ghcr.io/nimec01/dev/devcontainer-features/zsh-aliases:0.1.0": {
       "version": "0.1.0",
       "resolved": "ghcr.io/nimec01/dev/devcontainer-features/zsh-aliases@sha256:18e02582fca6c64f49c5483d72aaa9c283200195e6aee7a400c13165b38acb60",
       "integrity": "sha256:18e02582fca6c64f49c5483d72aaa9c283200195e6aee7a400c13165b38acb60"
