@@ -197,7 +197,16 @@ export function usePlayback(
     if (!plan.value) {
       return;
     }
-    if (restart || !hasSaved) {
+    if (restart) {
+      if (storage) {
+        storage.remove(STORAGE_KEY_SESSION);
+      }
+      session.value = undefined;
+      resetPrecheckState();
+      phase.value = 'precheck';
+      return;
+    }
+    if (phase.value === 'precheck') {
       if (storage) {
         storage.remove(STORAGE_KEY_SESSION);
       }

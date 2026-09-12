@@ -148,7 +148,32 @@ describe('usePlayback', () => {
     expect(pb.currentStep.value?.id).toBe('s3');
   });
 
-  it('restarting from resume clears the saved session and starts fresh', () => {
+  it('restarting from resume goes back to the pre-check screen', () => {
+    const instruction = ref(makeInstruction());
+    const plan = ref(roughGuide);
+    const storage = createMemoryStorage();
+    storage.set('session', {
+      instructionId: 'pasta',
+      stepIds: ['s1', 's2', 's3'],
+      durations: {},
+      currentStepIndex: 2,
+      completedSteps: ['s1', 's2'],
+      skippedSteps: [],
+      timer: { stepTimers: {}, currentStepId: 's3', totalElapsed: 30 },
+      paused: false,
+    });
+
+    const pb = usePlayback(instruction, plan, storage);
+    expect(pb.phase.value).toBe('resume');
+
+    pb.startPlayback(true);
+
+    expect(pb.phase.value).toBe('precheck');
+    expect(pb.session.value).toBeUndefined();
+    expect(storage.get('session')).toBeUndefined();
+  });
+
+  it('starting from the pre-check after a restart starts a fresh session', () => {
     const instruction = ref(makeInstruction());
     const plan = ref(roughGuide);
     const storage = createMemoryStorage();
@@ -165,6 +190,9 @@ describe('usePlayback', () => {
 
     const pb = usePlayback(instruction, plan, storage);
     pb.startPlayback(true);
+    expect(pb.phase.value).toBe('precheck');
+
+    pb.startPlayback(false);
 
     expect(pb.phase.value).toBe('playing');
     expect(pb.session.value?.completedSteps).toEqual([]);
@@ -210,7 +238,7 @@ describe('usePlayback', () => {
     expect(pb.currentStep.value?.id).toBe('s3');
   });
 
-  it('restarting removes the saved session and starts fresh', () => {
+  it('restarting clears the saved session', () => {
     const instruction = ref(makeInstruction());
     const plan = ref(roughGuide);
     const storage = createMemoryStorage();
@@ -222,7 +250,8 @@ describe('usePlayback', () => {
 
     pb.startPlayback(true);
 
-    expect(pb.session.value?.completedSteps).toEqual([]);
+    expect(pb.session.value).toBeUndefined();
+    expect(storage.get('session')).toBeUndefined();
   });
 
   it('confirms and acknowledges precheck items', () => {
