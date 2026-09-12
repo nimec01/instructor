@@ -58,6 +58,11 @@ export const InstructionBaseSchema = z.object({
 
 export type InstructionBase = z.infer<typeof InstructionBaseSchema>;
 
+// A generic instruction carries no `type` key. The parser rejects any
+// non-`recipe` type value, so the schema forbids the key outright instead of
+// mirroring the permissive `type: z.string().optional()` of the base schema.
+export const GenericInstructionSchema = InstructionBaseSchema.omit({ type: true }).strict();
+
 export type GenericInstruction = InstructionBase & { type?: undefined };
 
 export const RecipeInstructionSchema = InstructionBaseSchema.extend({
@@ -68,5 +73,11 @@ export const RecipeInstructionSchema = InstructionBaseSchema.extend({
 export type RecipeInstruction = z.infer<typeof RecipeInstructionSchema>;
 
 export type Instruction = GenericInstruction | RecipeInstruction;
+
+// The set of documents that `parseInstruction` accepts as an instruction YAML
+// file. The recipe branch and the generic branch are mutually exclusive.
+export const InstructionYamlSchema = z.union([RecipeInstructionSchema, GenericInstructionSchema]);
+
+export type InstructionYaml = z.infer<typeof InstructionYamlSchema>;
 
 export const InstructionMapSchema = z.record(z.string(), InstructionBaseSchema);

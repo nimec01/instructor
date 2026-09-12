@@ -1,9 +1,13 @@
 export { formatDuration, parseDuration } from './duration';
 
+export { getInstructionYamlJsonSchema } from './json-schema';
+
 export {
   DurationString,
+  GenericInstructionSchema,
   InstructionBaseSchema,
   InstructionMapSchema,
+  InstructionYamlSchema,
   MediaAssetSchema,
   NestedInstructionRefSchema,
   RecipeInstructionSchema,
@@ -15,6 +19,7 @@ export type {
   GenericInstruction,
   Instruction,
   InstructionBase,
+  InstructionYaml,
   MediaAsset,
   NestedInstructionRef,
   RecipeInstruction,
