@@ -10,6 +10,8 @@ definePageMeta({ layout: false });
 
 const router = useRouter();
 const editor = useEditor();
+const { t } = useI18n();
+const localePath = useLocalePath();
 
 const saveError = ref<string | null>(null);
 
@@ -17,14 +19,14 @@ async function handleSave() {
   saveError.value = null;
   const result = await editor.save(null);
   if (result.ok)
-    router.push(`/instruction/${editor.wizardState.value.id}`);
+    router.push(localePath(`/instruction/${editor.wizardState.value.id}`));
   else if (result.error.code === 'conflict')
-    saveError.value = 'An instruction with this ID already exists.';
+    saveError.value = t('editor.saveErrorDuplicateId');
   else
-    saveError.value = 'Failed to save instruction.';
+    saveError.value = t('editor.saveErrorUnexpected');
 }
 
-useHead({ title: computed(() => 'New Instruction') });
+useHead({ title: computed(() => t('app.newInstruction')) });
 </script>
 
 <template>
@@ -33,15 +35,16 @@ useHead({ title: computed(() => 'New Instruction') });
       <div class="navbar-start">
         <button class="btn btn-ghost" @click="router.back()">
           <IconArrowLeft class="h-4 w-4" />
-          Back
+          {{ t('app.back') }}
         </button>
       </div>
       <div class="navbar-center">
         <h1 class="text-xl font-bold">
-          New Instruction
+          {{ t('app.newInstruction') }}
         </h1>
       </div>
-      <div class="navbar-end">
+      <div class="navbar-end gap-2">
+        <LocaleSwitcher />
         <button
           class="btn btn-primary btn-sm"
           :disabled="editor.saving.value"
@@ -49,7 +52,7 @@ useHead({ title: computed(() => 'New Instruction') });
         >
           <span v-if="editor.saving.value" class="loading loading-spinner loading-xs" />
           <IconDeviceFloppy v-else class="h-4 w-4" />
-          Save
+          {{ t('app.save') }}
         </button>
       </div>
     </div>
@@ -65,7 +68,7 @@ useHead({ title: computed(() => 'New Instruction') });
             @click="editor.switchToWizard()"
           >
             <IconWand class="h-4 w-4" />
-            Wizard
+            {{ t('editor.wizard') }}
           </button>
           <button
             role="tab"
@@ -74,7 +77,7 @@ useHead({ title: computed(() => 'New Instruction') });
             @click="editor.switchToYaml()"
           >
             <IconFileText class="h-4 w-4" />
-            YAML
+            {{ t('editor.yaml') }}
           </button>
         </div>
 

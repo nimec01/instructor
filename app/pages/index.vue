@@ -5,7 +5,10 @@ import IconPlus from '~icons/tabler/plus';
 import IconSearch from '~icons/tabler/search';
 import { buildSummaries } from '~/composables/use-instructions';
 
-useHead({ title: 'Instructions' });
+const { t } = useI18n();
+const localePath = useLocalePath();
+
+useHead({ title: t('app.instructions') });
 
 const { data: records, status, error } = await useFetch('/api/instructions');
 
@@ -28,12 +31,13 @@ const summaries = computed(() => {
   <div class="min-h-screen bg-base-100">
     <div class="navbar bg-base-200">
       <div class="navbar-start">
-        <span class="text-xl font-bold">Instructions</span>
+        <span class="text-xl font-bold">{{ t('app.instructions') }}</span>
       </div>
-      <div class="navbar-end">
-        <NuxtLink to="/instruction/new" class="btn btn-primary btn-sm">
+      <div class="navbar-end gap-2">
+        <LocaleSwitcher />
+        <NuxtLink :to="localePath('/instruction/new')" class="btn btn-primary btn-sm">
           <IconPlus class="h-4 w-4" />
-          New Instruction
+          {{ t('app.newInstruction') }}
         </NuxtLink>
       </div>
     </div>
@@ -45,7 +49,7 @@ const summaries = computed(() => {
         <input
           v-model="searchQuery"
           type="text"
-          placeholder="Search by name…"
+          :placeholder="t('home.searchPlaceholder')"
           class="input input-sm input-bordered pl-8 w-full"
         >
       </div>
@@ -67,13 +71,13 @@ const summaries = computed(() => {
         <div class="hero-content text-center">
           <div class="max-w-md">
             <h2 class="text-2xl font-bold">
-              No instructions yet
+              {{ t('home.noInstructionsTitle') }}
             </h2>
             <p class="py-4 text-base-content/70">
-              Create your first instruction to get started.
+              {{ t('home.noInstructionsDescription') }}
             </p>
-            <NuxtLink to="/instruction/new" class="btn btn-primary">
-              Create Instruction
+            <NuxtLink :to="localePath('/instruction/new')" class="btn btn-primary">
+              {{ t('app.createInstruction') }}
             </NuxtLink>
           </div>
         </div>
@@ -105,26 +109,26 @@ const summaries = computed(() => {
             </div>
 
             <p class="text-sm text-base-content/60">
-              {{ summary.stepCount }} step{{ summary.stepCount !== 1 ? 's' : '' }}
+              {{ t('home.stepCount', summary.stepCount) }}
               <template v-if="summary.estimatedDuration">
-                &middot; {{ summary.estimatedDuration }}
+                {{ t('home.durationSeparator', { duration: summary.estimatedDuration }) }}
               </template>
             </p>
 
             <div class="card-actions justify-end mt-2">
               <NuxtLink
-                :to="`/instruction/${summary.id}`"
+                :to="localePath(`/instruction/${summary.id}`)"
                 class="btn btn-primary btn-sm"
               >
                 <IconPlayerPlay class="h-4 w-4" />
-                Play
+                {{ t('app.play') }}
               </NuxtLink>
               <NuxtLink
-                :to="`/instruction/${summary.id}/edit`"
+                :to="localePath(`/instruction/${summary.id}/edit`)"
                 class="btn btn-ghost btn-sm"
               >
                 <IconPencil class="h-4 w-4" />
-                Edit
+                {{ t('app.edit') }}
               </NuxtLink>
             </div>
           </div>

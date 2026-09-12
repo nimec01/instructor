@@ -16,19 +16,21 @@ const emit = defineEmits<{
   start: [restart: boolean];
   exit: [];
 }>();
+
+const { t } = useI18n();
 </script>
 
 <template>
   <div class="flex flex-col items-center justify-center gap-6 p-6">
     <h2 class="text-2xl font-bold">
-      Pre-check: {{ props.instructionName }}
+      {{ t('precheck.screenTitle', { name: props.instructionName }) }}
     </h2>
     <p class="text-base-content/70">
-      Confirm you have the required items before starting.
+      {{ t('precheck.screenDescription') }}
     </p>
 
     <div v-if="props.state.items.length === 0" class="text-base-content/50">
-      No tools or ingredients required.
+      {{ t('precheck.noItemsRequired') }}
     </div>
 
     <div class="w-full max-w-md space-y-2">
@@ -49,7 +51,7 @@ const emit = defineEmits<{
         >
         <div class="flex-1">
           <span class="font-medium">{{ item.name }}</span>
-          <span class="badge badge-sm badge-ghost ml-2">{{ item.type }}</span>
+          <span class="badge badge-sm badge-ghost ml-2">{{ item.type === 'tool' ? t('precheck.toolsLabel') : t('precheck.ingredientsLabel') }}</span>
         </div>
         <button
           class="btn btn-xs btn-ghost"
@@ -60,7 +62,7 @@ const emit = defineEmits<{
               : emit('acknowledge', item.name)
           "
         >
-          {{ props.state.acknowledgedMissing.includes(item.name) ? 'Missing (acknowledged)' : 'Mark missing' }}
+          {{ props.state.acknowledgedMissing.includes(item.name) ? t('precheck.missingAcknowledged') : t('precheck.markMissing') }}
         </button>
       </div>
     </div>
@@ -68,10 +70,10 @@ const emit = defineEmits<{
     <div class="flex gap-3">
       <button class="btn btn-ghost" @click="emit('exit')">
         <IconArrowLeft class="h-4 w-4" />
-        Back
+        {{ t('app.back') }}
       </button>
       <button class="btn btn-primary" :disabled="!props.canProceed" @click="emit('start', false)">
-        Start
+        {{ t('app.start') }}
       </button>
     </div>
   </div>

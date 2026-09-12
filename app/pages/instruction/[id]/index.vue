@@ -8,6 +8,8 @@ import { buildPlaybackPlan } from '~/lib/playback/plan';
 definePageMeta({ layout: false });
 
 const route = useRoute();
+const { t } = useI18n();
+const localePath = useLocalePath();
 const id = computed(() => route.params.id as string);
 
 const instruction = ref<Instruction | null>(null);
@@ -26,7 +28,7 @@ async function fetchInstruction() {
 
     const result = parseInstruction(record.yaml);
     if (!result.ok) {
-      error.value = `Invalid instruction: ${result.errors.map(e => e.message).join(', ')}`;
+      error.value = t('playback.invalidInstruction', { errors: result.errors.map(e => e.message).join(', ') });
       return;
     }
 
@@ -56,7 +58,7 @@ async function fetchInstruction() {
 
     plan.value = planResult.data;
   } catch (e) {
-    error.value = e instanceof Error ? e.message : 'Failed to load instruction';
+    error.value = e instanceof Error ? e.message : t('editor.loadErrorUnexpected');
   } finally {
     loading.value = false;
   }
@@ -64,7 +66,7 @@ async function fetchInstruction() {
 
 onMounted(fetchInstruction);
 
-useHead({ title: computed(() => instruction.value?.name ?? 'Playback') });
+useHead({ title: computed(() => instruction.value?.name ?? t('playback.pageTitle')) });
 </script>
 
 <template>
@@ -84,7 +86,7 @@ useHead({ title: computed(() => instruction.value?.name ?? 'Playback') });
     <!-- Not found -->
     <div v-else-if="!instruction || !plan" class="flex flex-1 items-center justify-center p-6">
       <div class="alert alert-warning max-w-md">
-        <span>Instruction not found.</span>
+        <span>{{ t('playback.instructionNotFound') }}</span>
       </div>
     </div>
 
@@ -93,7 +95,7 @@ useHead({ title: computed(() => instruction.value?.name ?? 'Playback') });
       v-else
       :instruction="instruction"
       :plan="plan"
-      @exit="$router.push('/')"
+      @exit="$router.push(localePath('/'))"
     />
   </div>
 </template>

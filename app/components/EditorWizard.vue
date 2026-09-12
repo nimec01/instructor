@@ -18,6 +18,8 @@ const emit = defineEmits<{
   'applyTemplate': [template: 'recipe' | 'chore'];
 }>();
 
+const { t } = useI18n();
+
 function updateField<K extends keyof WizardState>(field: K, value: WizardState[K]) {
   emit('update:state', { ...props.state, [field]: value });
 }
@@ -60,41 +62,41 @@ function removeStepMedia(index: number, field: 'image' | 'video') {
     <div v-if="props.isNew" class="flex gap-3">
       <button class="btn btn-sm btn-outline" @click="emit('applyTemplate', 'recipe')">
         <IconChefHat class="h-4 w-4" />
-        Recipe template
+        {{ t('editor.templateRecipe') }}
       </button>
       <button class="btn btn-sm btn-outline" @click="emit('applyTemplate', 'chore')">
         <IconBrush class="h-4 w-4" />
-        Chore template
+        {{ t('editor.templateChore') }}
       </button>
     </div>
 
     <!-- Basic fields -->
     <fieldset class="fieldset">
       <legend class="fieldset-legend">
-        Basic information
+        {{ t('editor.basicInformation') }}
       </legend>
 
       <label class="floating-label">
         <input
           type="text"
-          placeholder="Instruction ID"
+          :placeholder="t('editor.idPlaceholder')"
           class="input w-full"
           :value="props.state.id"
           :disabled="!props.isNew"
           @input="updateField('id', ($event.target as HTMLInputElement).value)"
         >
-        <span>ID</span>
+        <span>{{ t('editor.idLabel') }}</span>
       </label>
 
       <label class="floating-label mt-3">
         <input
           type="text"
-          placeholder="Instruction name"
+          :placeholder="t('editor.namePlaceholder')"
           class="input w-full"
           :value="props.state.name"
           @input="updateField('name', ($event.target as HTMLInputElement).value)"
         >
-        <span>Name</span>
+        <span>{{ t('editor.nameLabel') }}</span>
       </label>
 
       <label class="floating-label mt-3">
@@ -103,68 +105,68 @@ function removeStepMedia(index: number, field: 'image' | 'video') {
           :value="props.state.type"
           @change="updateField('type', ($event.target as HTMLSelectElement).value)"
         >
-          <option value="">Generic (no type)</option>
-          <option value="recipe">Recipe</option>
+          <option value="">{{ t('editor.typeGeneric') }}</option>
+          <option value="recipe">{{ t('editor.typeRecipe') }}</option>
         </select>
-        <span>Type</span>
+        <span>{{ t('editor.typeLabel') }}</span>
       </label>
 
       <label class="floating-label mt-3">
         <input
           type="text"
-          placeholder="Comma-separated tags"
+          :placeholder="t('editor.tagsPlaceholder')"
           class="input w-full"
           :value="props.state.tags"
           @input="updateField('tags', ($event.target as HTMLInputElement).value)"
         >
-        <span>Tags</span>
+        <span>{{ t('editor.tagsLabel') }}</span>
       </label>
 
       <label class="floating-label mt-3">
         <input
           type="text"
-          placeholder="Comma-separated tools"
+          :placeholder="t('editor.toolsPlaceholder')"
           class="input w-full"
           :value="props.state.tools"
           @input="updateField('tools', ($event.target as HTMLInputElement).value)"
         >
-        <span>Tools</span>
+        <span>{{ t('editor.toolsLabel') }}</span>
       </label>
 
       <label class="floating-label mt-3">
         <input
           type="text"
-          placeholder="e.g. 10m, 1h30m"
+          :placeholder="t('editor.estimatedDurationPlaceholder')"
           class="input w-full"
           :value="props.state.estimated_duration"
           @input="updateField('estimated_duration', ($event.target as HTMLInputElement).value)"
         >
-        <span>Estimated duration</span>
+        <span>{{ t('editor.estimatedDurationLabel') }}</span>
       </label>
     </fieldset>
 
     <!-- Ingredients (recipe only) -->
     <fieldset v-if="props.state.type === 'recipe'" class="fieldset">
       <legend class="fieldset-legend">
-        Ingredients
+        {{ t('editor.ingredientsLabel') }}
       </legend>
 
       <label class="floating-label">
         <input
           type="text"
-          placeholder="Comma-separated ingredients"
+          :placeholder="t('editor.ingredientsPlaceholder')"
           class="input w-full"
           :value="props.state.ingredients"
           @input="updateField('ingredients', ($event.target as HTMLInputElement).value)"
         >
-        <span>Ingredients</span>
+        <span>{{ t('editor.ingredientsLabel') }}</span>
       </label>
     </fieldset>
 
     <!-- Steps -->
     <fieldset class="fieldset">
       <legend class="fieldset-legend">
-        Steps
+        {{ t('editor.stepsLabel') }}
       </legend>
 
       <div
@@ -173,71 +175,71 @@ function removeStepMedia(index: number, field: 'image' | 'video') {
         class="rounded-box border border-base-300 p-4 space-y-3"
       >
         <div class="flex items-center justify-between">
-          <span class="font-medium">Step {{ index + 1 }}</span>
+          <span class="font-medium">{{ t('editor.stepLabel', { index: index + 1 }) }}</span>
           <button
             v-if="props.state.steps.length > 1"
             class="btn btn-xs btn-ghost btn-error"
             @click="emit('removeStep', index)"
           >
             <IconTrash class="h-4 w-4" />
-            Remove
+            {{ t('editor.removeStep') }}
           </button>
         </div>
 
         <label class="floating-label">
           <input
             type="text"
-            placeholder="Step ID"
+            :placeholder="t('editor.stepIdPlaceholder')"
             class="input input-sm w-full"
             :value="step.id"
             @input="updateStep(index, 'id', ($event.target as HTMLInputElement).value)"
           >
-          <span>ID</span>
+          <span>{{ t('editor.idLabel') }}</span>
         </label>
 
         <label class="floating-label">
           <input
             type="text"
-            placeholder="Step text"
+            :placeholder="t('editor.stepTextPlaceholder')"
             class="input input-sm w-full"
             :value="step.text"
             @input="updateStep(index, 'text', ($event.target as HTMLInputElement).value)"
           >
-          <span>Text</span>
+          <span>{{ t('editor.textLabel') }}</span>
         </label>
 
         <div class="flex flex-wrap gap-3">
           <label class="floating-label flex-1 min-w-30">
             <input
               type="text"
-              placeholder="Duration (e.g. 5m)"
+              :placeholder="t('editor.durationPlaceholder')"
               class="input input-sm w-full"
               :value="step.duration"
               @input="updateStep(index, 'duration', ($event.target as HTMLInputElement).value)"
             >
-            <span>Duration</span>
+            <span>{{ t('editor.durationLabel') }}</span>
           </label>
 
           <label class="floating-label flex-1 min-w-30">
             <input
               type="text"
-              placeholder="Group name"
+              :placeholder="t('editor.groupPlaceholder')"
               class="input input-sm w-full"
               :value="step.group"
               @input="updateStep(index, 'group', ($event.target as HTMLInputElement).value)"
             >
-            <span>Group</span>
+            <span>{{ t('editor.groupLabel') }}</span>
           </label>
 
           <label class="floating-label flex-1 min-w-30">
             <input
               type="text"
-              placeholder="Nested instruction ID"
+              :placeholder="t('editor.nestedInstructionPlaceholder')"
               class="input input-sm w-full"
               :value="step.instruction"
               @input="updateStep(index, 'instruction', ($event.target as HTMLInputElement).value)"
             >
-            <span>Nested instruction</span>
+            <span>{{ t('editor.nestedInstructionLabel') }}</span>
           </label>
         </div>
 
@@ -249,7 +251,7 @@ function removeStepMedia(index: number, field: 'image' | 'video') {
               :checked="step.optional"
               @change="updateStep(index, 'optional', ($event.target as HTMLInputElement).checked)"
             >
-            <span class="text-sm">Optional</span>
+            <span class="text-sm">{{ t('editor.optionalLabel') }}</span>
           </label>
 
           <label class="flex items-center gap-2">
@@ -259,14 +261,14 @@ function removeStepMedia(index: number, field: 'image' | 'video') {
               :checked="step.sync_end"
               @change="updateStep(index, 'sync_end', ($event.target as HTMLInputElement).checked)"
             >
-            <span class="text-sm">Sync end</span>
+            <span class="text-sm">{{ t('editor.syncEndLabel') }}</span>
           </label>
         </div>
 
         <!-- Media -->
         <div class="space-y-2">
           <div v-if="step.image" class="relative">
-            <img :src="step.image" alt="Step media" class="max-h-32 rounded-box">
+            <img :src="step.image" :alt="t('editor.stepMediaAlt')" class="max-h-32 rounded-box">
             <button
               class="btn btn-xs btn-circle btn-error absolute -top-2 -right-2"
               @click="removeStepMedia(index, 'image')"
@@ -296,7 +298,7 @@ function removeStepMedia(index: number, field: 'image' | 'video') {
 
       <button class="btn btn-sm btn-outline" @click="emit('addStep')">
         <IconPlus class="h-4 w-4" />
-        Add step
+        {{ t('editor.addStep') }}
       </button>
     </fieldset>
   </div>

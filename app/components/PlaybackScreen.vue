@@ -18,6 +18,8 @@ const emit = defineEmits<{
   exit: [];
 }>();
 
+const { t } = useI18n();
+
 const storage: StorageAdapter | undefined = import.meta.client
   ? createLocalStorage('instructor:', window.localStorage)
   : undefined;
@@ -143,14 +145,14 @@ const totalTimeLabel = computed(() => {
         {{ props.instruction.name }}
       </h2>
       <p class="text-base-content/70 text-center">
-        You have an interrupted session. Resume where you left off or restart.
+        {{ t('playback.resumeMessage') }}
       </p>
       <div class="flex gap-3">
         <button class="btn btn-primary" @click="startPlayback(false)">
-          Resume
+          {{ t('playback.resumeSession') }}
         </button>
         <button class="btn btn-ghost" @click="startPlayback(true)">
-          Restart
+          {{ t('playback.restart') }}
         </button>
       </div>
     </div>
@@ -167,10 +169,10 @@ const totalTimeLabel = computed(() => {
         {{ props.instruction.name }}
       </h2>
       <p class="text-base-content/70">
-        All steps completed in {{ elapsedFormatted }}.
+        {{ t('playback.allStepsCompleted', { duration: elapsedFormatted }) }}
       </p>
       <button class="btn btn-primary" @click="emit('exit')">
-        Back to instructions
+        {{ t('playback.backToInstructions') }}
       </button>
     </div>
 
@@ -180,13 +182,13 @@ const totalTimeLabel = computed(() => {
       <div class="flex items-center justify-between border-b border-base-300 px-4 py-2">
         <button class="btn btn-ghost btn-sm" @click="emit('exit')">
           <IconX class="h-4 w-4" />
-          Exit
+          {{ t('app.exit') }}
         </button>
         <span class="font-medium">{{ props.instruction.name }}</span>
         <div class="flex items-center gap-1">
           <button
             class="btn btn-ghost btn-sm"
-            title="Keyboard shortcuts (?)"
+            title="{{ t('playback.keyboardShortcutsTooltip') }}"
             @click="helpModal?.showModal()"
           >
             ?

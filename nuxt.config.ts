@@ -10,9 +10,7 @@ export default defineNuxtConfig({
   runtimeConfig: {
     logLevel: '',
   },
-  modules: [
-    'unplugin-icons/nuxt',
-  ],
+  modules: ['unplugin-icons/nuxt', '@nuxtjs/i18n'],
   vite: {
     plugins: [
       tailwindcss(),
@@ -25,6 +23,21 @@ export default defineNuxtConfig({
         ],
         dts: true,
       }),
+    ],
+  },
+  i18n: {
+    defaultLocale: 'en',
+    locales: [
+      {
+        code: 'en',
+        name: 'English',
+        file: 'en.json',
+      },
+      {
+        code: 'de',
+        name: 'Deutsch',
+        file: 'de.json',
+      },
     ],
   },
 });

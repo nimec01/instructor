@@ -39,6 +39,7 @@
   },
   "dependencies": {
     "@libsql/client": "0.17.4",
+    "@nuxtjs/i18n": "10.6.0",
     "@tailwindcss/vite": "4.3.3",
     "daisyui": "5.7.22",
     "drizzle-orm": "0.45.2",

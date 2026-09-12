@@ -12,6 +12,8 @@ const props = defineProps<{
 const emit = defineEmits<{
   navigate: [stepId: string];
 }>();
+
+const { t } = useI18n();
 </script>
 
 <template>
@@ -28,7 +30,7 @@ const emit = defineEmits<{
         }"
         @click="emit('navigate', branchStep.id)"
       >
-        Branch {{ index + 1 }}
+        {{ t('playback.branchLabel', { index: index + 1 }) }}
         <IconCheck
           v-if="props.session?.completedSteps.includes(branchStep.id)"
           class="ml-1 h-3.5 w-3.5 inline-block"

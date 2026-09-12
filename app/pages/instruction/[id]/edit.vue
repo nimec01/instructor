@@ -11,6 +11,8 @@ definePageMeta({ layout: false });
 
 const route = useRoute();
 const router = useRouter();
+const { t } = useI18n();
+const localePath = useLocalePath();
 const id = computed(() => route.params.id as string);
 
 const loading = ref(true);
@@ -24,7 +26,7 @@ onMounted(async () => {
     editor.updateYamlText(record.yaml);
     editor.switchToWizard();
   } catch (e) {
-    fetchError.value = e instanceof Error ? e.message : 'Failed to load instruction';
+    fetchError.value = e instanceof Error ? e.message : t('editor.loadErrorUnexpected');
   } finally {
     loading.value = false;
   }
@@ -33,7 +35,7 @@ onMounted(async () => {
 async function handleSave() {
   const result = await editor.save(id.value);
   if (result.ok)
-    router.push(`/instruction/${id.value}`);
+    router.push(localePath(`/instruction/${id.value}`));
 }
 
 const deleteModal = ref<HTMLDialogElement | null>(null);
@@ -52,15 +54,15 @@ async function handleDelete() {
   try {
     await $fetch(`/api/instructions/${id.value}`, { method: 'DELETE' });
     deleteModal.value?.close();
-    router.push('/');
+    router.push(localePath('/'));
   } catch (e) {
-    deleteError.value = e instanceof Error ? e.message : 'Failed to delete instruction';
+    deleteError.value = e instanceof Error ? e.message : t('editor.deleteErrorUnexpected');
   } finally {
     deleting.value = false;
   }
 }
 
-useHead({ title: computed(() => `Edit: ${id.value}`) });
+useHead({ title: computed(() => t('app.editTitle', { id: id.value })) });
 </script>
 
 <template>
@@ -69,21 +71,22 @@ useHead({ title: computed(() => `Edit: ${id.value}`) });
       <div class="navbar-start">
         <button class="btn btn-ghost" @click="router.back()">
           <IconArrowLeft class="h-4 w-4" />
-          Back
+          {{ t('app.back') }}
         </button>
       </div>
       <div class="navbar-center">
         <h1 class="text-xl font-bold">
-          Edit Instruction
+          {{ t('app.editInstruction') }}
         </h1>
       </div>
-      <div class="navbar-end">
+      <div class="navbar-end gap-2">
+        <LocaleSwitcher />
         <button
           class="btn btn-ghost btn-sm mr-2"
           @click="openDeleteModal"
         >
           <IconTrash class="h-4 w-4" />
-          Delete
+          {{ t('app.delete') }}
         </button>
         <button
           class="btn btn-primary btn-sm"
@@ -92,7 +95,7 @@ useHead({ title: computed(() => `Edit: ${id.value}`) });
         >
           <span v-if="editor.saving.value" class="loading loading-spinner loading-xs" />
           <IconDeviceFloppy v-else class="h-4 w-4" />
-          Save
+          {{ t('app.save') }}
         </button>
       </div>
     </div>
@@ -121,7 +124,7 @@ useHead({ title: computed(() => `Edit: ${id.value}`) });
             @click="editor.switchToWizard()"
           >
             <IconWand class="h-4 w-4" />
-            Wizard
+            {{ t('editor.wizard') }}
           </button>
           <button
             role="tab"
@@ -130,7 +133,7 @@ useHead({ title: computed(() => `Edit: ${id.value}`) });
             @click="editor.switchToYaml()"
           >
             <IconFileText class="h-4 w-4" />
-            YAML
+            {{ t('editor.yaml') }}
           </button>
         </div>
 
@@ -169,10 +172,10 @@ useHead({ title: computed(() => `Edit: ${id.value}`) });
     <dialog ref="deleteModal" class="modal">
       <div class="modal-box">
         <h3 class="text-lg font-bold">
-          Delete instruction
+          {{ t('app.deleteDialogTitle') }}
         </h3>
         <p class="py-4">
-          Are you sure you want to delete this instruction? This cannot be undone.
+          {{ t('app.deleteDialogDescription') }}
         </p>
 
         <div v-if="deleteError" class="alert alert-error mb-4">
@@ -182,7 +185,7 @@ useHead({ title: computed(() => `Edit: ${id.value}`) });
         <div class="modal-action">
           <form method="dialog">
             <button class="btn" :disabled="deleting">
-              Cancel
+              {{ t('app.cancel') }}
             </button>
           </form>
           <button
@@ -192,7 +195,7 @@ useHead({ title: computed(() => `Edit: ${id.value}`) });
           >
             <span v-if="deleting" class="loading loading-spinner loading-xs" />
             <IconTrash v-else class="h-4 w-4" />
-            Delete
+            {{ t('app.delete') }}
           </button>
         </div>
       </div>

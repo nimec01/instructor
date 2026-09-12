@@ -22,6 +22,8 @@ const emit = defineEmits<{
   togglePause: [];
 }>();
 
+const { t } = useI18n();
+
 const countdownRemaining = computed(() => {
   const timer = props.session?.timer.stepTimers[props.step.id];
   return Math.ceil(timer?.countdownRemaining ?? 0);
@@ -53,7 +55,7 @@ const clockProgress = computed(() => {
         v-if="props.step.optional"
         class="badge badge-warning badge-sm shrink-0 ml-3"
       >
-        Optional
+        {{ t('playback.optional') }}
       </span>
     </div>
 
@@ -105,7 +107,7 @@ const clockProgress = computed(() => {
         </span>
       </div>
       <div v-if="hasDuration" class="flex flex-col">
-        <span class="text-base-content/50">Elapsed</span>
+        <span class="text-base-content/50">{{ t('playback.elapsed') }}</span>
         <span class="font-mono text-lg">{{ formatDuration(elapsed) }}</span>
       </div>
     </div>
@@ -117,7 +119,7 @@ const clockProgress = computed(() => {
         @click="emit('complete', props.step.id)"
       >
         <IconCheck class="h-4 w-4" />
-        Complete step
+        {{ t('playback.completeStep') }}
       </button>
       <button
         v-if="props.step.optional"
@@ -125,7 +127,7 @@ const clockProgress = computed(() => {
         @click="emit('skip', props.step.id)"
       >
         <IconChevronRight class="h-4 w-4" />
-        Skip
+        {{ t('playback.skip') }}
       </button>
       <button
         v-if="hasDuration"
@@ -134,7 +136,7 @@ const clockProgress = computed(() => {
       >
         <IconPlayerPause v-if="!props.session?.paused" class="h-4 w-4" />
         <IconPlayerPlay v-else class="h-4 w-4" />
-        {{ props.session?.paused ? 'Resume' : 'Pause' }}
+        {{ props.session?.paused ? t('playback.resumeTimer') : t('playback.pauseTimer') }}
       </button>
     </div>
   </div>

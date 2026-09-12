@@ -19,6 +19,8 @@ const emit = defineEmits<{
   close: [];
 }>();
 
+const { t } = useI18n();
+
 function getStatusClasses(stepId: string): string {
   if (!props.session) {
     return '';
@@ -63,7 +65,7 @@ function isCurrent(stepId: string): boolean {
       v-if="mobile"
       class="mb-3 flex items-center justify-between"
     >
-      <span class="text-xs font-semibold uppercase text-base-content/50">Steps</span>
+      <span class="text-xs font-semibold uppercase text-base-content/50">{{ t('playback.steps') }}</span>
       <button class="btn btn-ghost btn-xs" @click="emit('close')">
         <IconX class="h-4 w-4" />
       </button>
@@ -72,7 +74,7 @@ function isCurrent(stepId: string): boolean {
       v-else
       class="mb-3 text-xs font-semibold uppercase text-base-content/50"
     >
-      Steps
+      {{ t('playback.steps') }}
     </div>
 
     <div
