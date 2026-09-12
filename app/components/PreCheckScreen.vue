@@ -39,20 +39,20 @@ const { t } = useI18n();
         :key="item.name"
         class="flex items-center gap-3 rounded-box border border-base-300 p-3"
       >
-        <input
-          type="checkbox"
-          class="checkbox checkbox-sm"
-          :checked="props.state.confirmedItems.includes(item.name)"
-          @change="
-            props.state.confirmedItems.includes(item.name)
-              ? emit('unconfirm', item.name)
-              : emit('confirm', item.name)
-          "
-        >
-        <div class="flex-1">
+        <label class="flex flex-1 cursor-pointer items-center gap-3">
+          <input
+            type="checkbox"
+            class="checkbox checkbox-sm"
+            :checked="props.state.confirmedItems.includes(item.name)"
+            @change="
+              props.state.confirmedItems.includes(item.name)
+                ? emit('unconfirm', item.name)
+                : emit('confirm', item.name)
+            "
+          >
           <span class="font-medium">{{ item.name }}</span>
           <span class="badge badge-sm badge-ghost ml-2">{{ item.type === 'tool' ? t('precheck.toolsLabel') : t('precheck.ingredientsLabel') }}</span>
-        </div>
+        </label>
         <button
           class="btn btn-xs btn-ghost"
           :class="props.state.acknowledgedMissing.includes(item.name) ? 'btn-warning' : ''"
