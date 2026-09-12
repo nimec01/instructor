@@ -1,6 +1,7 @@
 import type { InstructionRepository } from '~/lib/instruction-store/repository';
 import { createReadyDatabase } from '../db/client';
 import { createDrizzleRepository } from '../db/drizzle-repository';
+import { getMigrationLogger } from './logger';
 
 let sharedRepository: InstructionRepository | null = null;
 
@@ -19,7 +20,12 @@ export async function getRepository(
   }
 
   if (!sharedRepository) {
+    getMigrationLogger().info('Applying database migrations');
+
     const ready = await createReadyDatabase();
+
+    getMigrationLogger().info('Database migrations applied');
+
     sharedRepository = createDrizzleRepository(ready.database);
   }
 
