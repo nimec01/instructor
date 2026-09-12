@@ -78,7 +78,7 @@ function removeStepMedia(index: number, field: 'image' | 'video') {
         <input
           type="text"
           placeholder="Instruction ID"
-          class="input"
+          class="input w-full"
           :value="props.state.id"
           :disabled="!props.isNew"
           @input="updateField('id', ($event.target as HTMLInputElement).value)"
@@ -90,7 +90,7 @@ function removeStepMedia(index: number, field: 'image' | 'video') {
         <input
           type="text"
           placeholder="Instruction name"
-          class="input"
+          class="input w-full"
           :value="props.state.name"
           @input="updateField('name', ($event.target as HTMLInputElement).value)"
         >
@@ -99,7 +99,7 @@ function removeStepMedia(index: number, field: 'image' | 'video') {
 
       <label class="floating-label mt-3">
         <select
-          class="select"
+          class="select w-full"
           :value="props.state.type"
           @change="updateField('type', ($event.target as HTMLSelectElement).value)"
         >
@@ -113,7 +113,7 @@ function removeStepMedia(index: number, field: 'image' | 'video') {
         <input
           type="text"
           placeholder="Comma-separated tags"
-          class="input"
+          class="input w-full"
           :value="props.state.tags"
           @input="updateField('tags', ($event.target as HTMLInputElement).value)"
         >
@@ -124,7 +124,7 @@ function removeStepMedia(index: number, field: 'image' | 'video') {
         <input
           type="text"
           placeholder="Comma-separated tools"
-          class="input"
+          class="input w-full"
           :value="props.state.tools"
           @input="updateField('tools', ($event.target as HTMLInputElement).value)"
         >
@@ -135,7 +135,7 @@ function removeStepMedia(index: number, field: 'image' | 'video') {
         <input
           type="text"
           placeholder="e.g. 10m, 1h30m"
-          class="input"
+          class="input w-full"
           :value="props.state.estimated_duration"
           @input="updateField('estimated_duration', ($event.target as HTMLInputElement).value)"
         >
@@ -153,7 +153,7 @@ function removeStepMedia(index: number, field: 'image' | 'video') {
         <input
           type="text"
           placeholder="Comma-separated ingredients"
-          class="input"
+          class="input w-full"
           :value="props.state.ingredients"
           @input="updateField('ingredients', ($event.target as HTMLInputElement).value)"
         >
@@ -188,7 +188,7 @@ function removeStepMedia(index: number, field: 'image' | 'video') {
           <input
             type="text"
             placeholder="Step ID"
-            class="input input-sm"
+            class="input input-sm w-full"
             :value="step.id"
             @input="updateStep(index, 'id', ($event.target as HTMLInputElement).value)"
           >
@@ -199,7 +199,7 @@ function removeStepMedia(index: number, field: 'image' | 'video') {
           <input
             type="text"
             placeholder="Step text"
-            class="input input-sm"
+            class="input input-sm w-full"
             :value="step.text"
             @input="updateStep(index, 'text', ($event.target as HTMLInputElement).value)"
           >
@@ -207,33 +207,33 @@ function removeStepMedia(index: number, field: 'image' | 'video') {
         </label>
 
         <div class="flex flex-wrap gap-3">
-          <label class="floating-label flex-1 min-w-[120px]">
+          <label class="floating-label flex-1 min-w-30">
             <input
               type="text"
               placeholder="Duration (e.g. 5m)"
-              class="input input-sm"
+              class="input input-sm w-full"
               :value="step.duration"
               @input="updateStep(index, 'duration', ($event.target as HTMLInputElement).value)"
             >
             <span>Duration</span>
           </label>
 
-          <label class="floating-label flex-1 min-w-[120px]">
+          <label class="floating-label flex-1 min-w-30">
             <input
               type="text"
               placeholder="Group name"
-              class="input input-sm"
+              class="input input-sm w-full"
               :value="step.group"
               @input="updateStep(index, 'group', ($event.target as HTMLInputElement).value)"
             >
             <span>Group</span>
           </label>
 
-          <label class="floating-label flex-1 min-w-[120px]">
+          <label class="floating-label flex-1 min-w-30">
             <input
               type="text"
               placeholder="Nested instruction ID"
-              class="input input-sm"
+              class="input input-sm w-full"
               :value="step.instruction"
               @input="updateStep(index, 'instruction', ($event.target as HTMLInputElement).value)"
             >
@@ -288,7 +288,7 @@ function removeStepMedia(index: number, field: 'image' | 'video') {
           <input
             type="file"
             accept="image/*,video/*"
-            class="file-input file-input-sm"
+            class="file-input file-input-sm w-full"
             @change="handleMediaUpload(index, $event)"
           >
         </div>
