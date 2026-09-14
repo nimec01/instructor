@@ -12,12 +12,22 @@ export default defineEventHandler(async (event) => {
   });
 
   if (!result.ok) {
-    if (result.error.code === 'not_found') {
-      throw createError({ statusCode: 404, statusMessage: 'Instruction not found' });
-    }
-
-    throw createError({ statusCode: 400, statusMessage: 'Instruction YAML is required' });
+    throw createError({
+      statusCode: result.error.code === 'not_found' ? 404 : 400,
+      statusMessage: statusMessageFor(result.error.code),
+    });
   }
 
   return result.data;
 });
+
+function statusMessageFor(code: string): string {
+  switch (code) {
+    case 'missing_yaml':
+      return 'Instruction YAML is required';
+    case 'invalid_yaml':
+      return 'Instruction YAML is not valid';
+    default:
+      return 'Bad request';
+  }
+}

@@ -151,6 +151,7 @@ useHead({ title: computed(() => t('app.editTitle', { id: id.value })) });
           v-if="editor.mode.value === 'wizard'"
           :state="editor.wizardState.value"
           :is-new="false"
+          :exclude-id="id"
           @update:state="editor.updateWizardState($event)"
           @add-step="editor.addWizardStep()"
           @remove-step="editor.removeWizardStep($event)"

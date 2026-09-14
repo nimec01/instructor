@@ -3,7 +3,6 @@ import {
   DurationString,
   InstructionBaseSchema,
   MediaAssetSchema,
-  NestedInstructionRefSchema,
   RecipeInstructionSchema,
   StepSchema,
 } from '~/lib/instruction/schema';
@@ -107,23 +106,8 @@ describe('mediaAssetSchema', () => {
   });
 });
 
-describe('nestedInstructionRefSchema', () => {
-  it('accepts empty object', () => {
-    expect(NestedInstructionRefSchema.parse({})).toEqual({});
-  });
-
-  it('accepts path', () => {
-    expect(NestedInstructionRefSchema.parse({ path: './sub.yaml' })).toEqual({ path: './sub.yaml' });
-  });
-
-  it('rejects unknown keys', () => {
-    expect(() => NestedInstructionRefSchema.parse({ id: 'x' })).toThrow();
-  });
-});
-
 describe('instructionBaseSchema', () => {
   const validInstruction = {
-    id: 'test-instruction',
     name: 'Test Instruction',
     steps: [{ id: 's1', text: 'Step one' }],
   };
@@ -140,14 +124,14 @@ describe('instructionBaseSchema', () => {
       tools: ['pot', 'pan'],
       estimated_duration: '30m',
       media: { photo: { image: 'photo.jpg' } },
-      instructions: { sub: { path: './sub.yaml' } },
     };
     expect(InstructionBaseSchema.parse(full)).toEqual(full);
   });
 
-  it('rejects instruction without id', () => {
-    const { id: _, ...noId } = validInstruction;
-    expect(() => InstructionBaseSchema.parse(noId)).toThrow();
+  it('rejects instruction with an id key', () => {
+    // A document-level id is no longer part of the format; the schema is
+    // strict and treats it as an unknown key.
+    expect(() => InstructionBaseSchema.parse({ ...validInstruction, id: 'x' })).toThrow();
   });
 
   it('rejects instruction without name', () => {
@@ -156,11 +140,11 @@ describe('instructionBaseSchema', () => {
   });
 
   it('rejects instruction without steps', () => {
-    expect(() => InstructionBaseSchema.parse({ id: 'x', name: 'X' })).toThrow();
+    expect(() => InstructionBaseSchema.parse({ name: 'X' })).toThrow();
   });
 
   it('rejects instruction with empty steps array', () => {
-    expect(() => InstructionBaseSchema.parse({ id: 'x', name: 'X', steps: [] })).toThrow();
+    expect(() => InstructionBaseSchema.parse({ name: 'X', steps: [] })).toThrow();
   });
 
   it('rejects step with invalid duration', () => {
@@ -173,7 +157,6 @@ describe('instructionBaseSchema', () => {
 
 describe('recipeInstructionSchema', () => {
   const validRecipe = {
-    id: 'pasta',
     name: 'Pasta Dinner',
     type: 'recipe',
     ingredients: ['pasta', 'sauce'],

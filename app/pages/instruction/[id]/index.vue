@@ -19,6 +19,39 @@ const loading = ref(true);
 
 const nestedInstructions = ref<Map<string, InstructionBase>>(new Map());
 
+async function fetchNestedInstructions(root: InstructionBase): Promise<Map<string, InstructionBase>> {
+  const instructionsByUuid = new Map<string, InstructionBase>();
+  const queuedUuids = new Set<string>();
+  const queue: InstructionBase[] = [root];
+
+  while (queue.length > 0) {
+    const current = queue.shift()!;
+
+    for (const step of current.steps) {
+      const refUuid = step.instruction;
+      if (!refUuid || instructionsByUuid.has(refUuid) || queuedUuids.has(refUuid)) {
+        continue;
+      }
+
+      queuedUuids.add(refUuid);
+
+      try {
+        const record = await $fetch<{ id: string; yaml: string }>(`/api/instructions/${refUuid}`);
+        const result = parseInstruction(record.yaml);
+
+        if (result.ok) {
+          instructionsByUuid.set(refUuid, result.data);
+          queue.push(result.data);
+        }
+      } catch {
+        // Nested instruction not found; will be caught by buildPlaybackPlan
+      }
+    }
+  }
+
+  return instructionsByUuid;
+}
+
 async function fetchInstruction() {
   loading.value = true;
   error.value = null;
@@ -33,23 +66,10 @@ async function fetchInstruction() {
     }
 
     instruction.value = result.data;
+    nestedInstructions.value = await fetchNestedInstructions(result.data);
 
-    if (result.data.instructions) {
-      for (const [refId] of Object.entries(result.data.instructions)) {
-        try {
-          const nestedRecord = await $fetch<{ id: string; yaml: string }>(`/api/instructions/${refId}`);
-          const nestedResult = parseInstruction(nestedRecord.yaml);
-          if (nestedResult.ok) {
-            nestedInstructions.value.set(refId, nestedResult.data);
-          }
-        } catch {
-          // Nested instruction not found; will be caught by buildPlaybackPlan
-        }
-      }
-    }
-
-    const resolver = (refId: string) => nestedInstructions.value.get(refId);
-    const planResult = buildPlaybackPlan(result.data, resolver);
+    const resolver = (refUuid: string) => nestedInstructions.value.get(refUuid);
+    const planResult = buildPlaybackPlan(result.data, id.value, resolver);
 
     if (!planResult.ok) {
       error.value = planResult.error.message;
@@ -95,6 +115,7 @@ useHead({ title: computed(() => instruction.value?.name ?? t('playback.pageTitle
       v-else
       :instruction="instruction"
       :plan="plan"
+      :instruction-id="id"
       @exit="$router.push(localePath('/'))"
     />
   </div>

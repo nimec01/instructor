@@ -43,6 +43,7 @@ function formatElapsed(seconds: number): string {
 export function usePlayback(
   instructionRef: Ref<InstructionBase | null>,
   planRef: Ref<PlaybackPlan | null>,
+  instructionId: string,
   storage?: StorageAdapter,
 ): UsePlaybackReturn {
   const instruction = computed(() => instructionRef.value);
@@ -61,7 +62,6 @@ export function usePlayback(
 
   watch(precheckItems, resetPrecheckState);
 
-  const instructionId = computed(() => instruction.value?.id ?? '');
   const stepIds = computed(() => plan.value?.flatSteps.map(s => s.id) ?? []);
   const stepDurations = computed<Record<string, number>>(() => {
     const result: Record<string, number> = {};
@@ -80,7 +80,7 @@ export function usePlayback(
   const hasSaved = !!savedSession
     && typeof savedSession === 'object'
     && 'instructionId' in savedSession
-    && (savedSession as { instructionId: string }).instructionId === instructionId.value;
+    && (savedSession as { instructionId: string }).instructionId === instructionId;
 
   const session = ref<PlaybackSession | undefined>(hasSaved ? (savedSession as PlaybackSession) : undefined);
   const phase = ref<PlaybackPhase>(hasSaved ? 'resume' : 'precheck');
@@ -212,7 +212,7 @@ export function usePlayback(
       }
       session.value = sessionReducer(undefined, {
         type: 'start',
-        instructionId: instructionId.value,
+        instructionId,
         stepIds: stepIds.value,
         durations: stepDurations.value,
       });

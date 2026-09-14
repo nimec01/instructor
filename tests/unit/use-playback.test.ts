@@ -31,7 +31,6 @@ const roughGuide: PlaybackPlan = {
 
 function makeInstruction(overrides: Partial<Instruction> = {}): Instruction {
   return {
-    id: 'pasta',
     name: 'Pasta Dinner',
     type: 'recipe',
     tools: ['Large pot'],
@@ -48,7 +47,7 @@ describe('usePlayback', () => {
     const instruction = ref(makeInstruction());
     const plan = ref(roughGuide);
     const storage = createMemoryStorage();
-    const pb = usePlayback(instruction, plan, storage);
+    const pb = usePlayback(instruction, plan, 'pasta', storage);
 
     expect(pb.phase.value).toBe('precheck');
     expect(pb.session.value).toBeUndefined();
@@ -59,7 +58,7 @@ describe('usePlayback', () => {
   it('populates a precheck item for each tool and ingredient', () => {
     const instruction = ref(makeInstruction());
     const plan = ref(roughGuide);
-    const pb = usePlayback(instruction, plan, createMemoryStorage());
+    const pb = usePlayback(instruction, plan, 'pasta', createMemoryStorage());
 
     const names = pb.precheck.value.items.map(i => i.name);
     expect(names).toContain('Large pot');
@@ -70,7 +69,7 @@ describe('usePlayback', () => {
     const instruction = ref(makeInstruction());
     const plan = ref(roughGuide);
     const storage = createMemoryStorage();
-    const pb = usePlayback(instruction, plan, storage);
+    const pb = usePlayback(instruction, plan, 'pasta', storage);
 
     pb.startPlayback();
 
@@ -96,7 +95,7 @@ describe('usePlayback', () => {
       paused: false,
     });
 
-    const pb = usePlayback(instruction, plan, storage);
+    const pb = usePlayback(instruction, plan, 'pasta', storage);
 
     expect(pb.phase.value).toBe('resume');
     expect(pb.session.value?.currentStepIndex).toBe(1);
@@ -118,7 +117,7 @@ describe('usePlayback', () => {
       paused: false,
     });
 
-    const pb = usePlayback(instruction, plan, storage);
+    const pb = usePlayback(instruction, plan, 'pasta', storage);
 
     expect(pb.phase.value).toBe('precheck');
   });
@@ -138,7 +137,7 @@ describe('usePlayback', () => {
       paused: false,
     });
 
-    const pb = usePlayback(instruction, plan, storage);
+    const pb = usePlayback(instruction, plan, 'pasta', storage);
     expect(pb.phase.value).toBe('resume');
 
     pb.startPlayback(false);
@@ -163,7 +162,7 @@ describe('usePlayback', () => {
       paused: false,
     });
 
-    const pb = usePlayback(instruction, plan, storage);
+    const pb = usePlayback(instruction, plan, 'pasta', storage);
     expect(pb.phase.value).toBe('resume');
 
     pb.startPlayback(true);
@@ -188,7 +187,7 @@ describe('usePlayback', () => {
       paused: false,
     });
 
-    const pb = usePlayback(instruction, plan, storage);
+    const pb = usePlayback(instruction, plan, 'pasta', storage);
     pb.startPlayback(true);
     expect(pb.phase.value).toBe('precheck');
 
@@ -202,7 +201,7 @@ describe('usePlayback', () => {
   it('completing the final step transitions to complete phase', () => {
     const instruction = ref(makeInstruction());
     const plan = ref(roughGuide);
-    const pb = usePlayback(instruction, plan, createMemoryStorage());
+    const pb = usePlayback(instruction, plan, 'pasta', createMemoryStorage());
 
     pb.startPlayback();
     pb.completeStep('s1');
@@ -216,7 +215,7 @@ describe('usePlayback', () => {
     const instruction = ref(makeInstruction());
     const plan = ref(roughGuide);
     const storage = createMemoryStorage();
-    const pb = usePlayback(instruction, plan, storage);
+    const pb = usePlayback(instruction, plan, 'pasta', storage);
 
     pb.startPlayback();
     pb.completeStep('s1');
@@ -230,7 +229,7 @@ describe('usePlayback', () => {
   it('navigates to a step and updates the current step', () => {
     const instruction = ref(makeInstruction());
     const plan = ref(roughGuide);
-    const pb = usePlayback(instruction, plan, createMemoryStorage());
+    const pb = usePlayback(instruction, plan, 'pasta', createMemoryStorage());
 
     pb.startPlayback();
     pb.navigateToStep('s3');
@@ -242,7 +241,7 @@ describe('usePlayback', () => {
     const instruction = ref(makeInstruction());
     const plan = ref(roughGuide);
     const storage = createMemoryStorage();
-    const pb = usePlayback(instruction, plan, storage);
+    const pb = usePlayback(instruction, plan, 'pasta', storage);
 
     pb.startPlayback();
     pb.completeStep('s1');
@@ -257,7 +256,7 @@ describe('usePlayback', () => {
   it('confirms and acknowledges precheck items', () => {
     const instruction = ref(makeInstruction());
     const plan = ref(roughGuide);
-    const pb = usePlayback(instruction, plan, createMemoryStorage());
+    const pb = usePlayback(instruction, plan, 'pasta', createMemoryStorage());
 
     pb.confirmPreCheckItem('Large pot');
     pb.acknowledgeMissing('Spaghetti');
@@ -269,7 +268,7 @@ describe('usePlayback', () => {
   it('pauses and resumes the session', () => {
     const instruction = ref(makeInstruction());
     const plan = ref(roughGuide);
-    const pb = usePlayback(instruction, plan, createMemoryStorage());
+    const pb = usePlayback(instruction, plan, 'pasta', createMemoryStorage());
 
     pb.startPlayback();
     expect(pb.session.value?.paused).toBe(false);

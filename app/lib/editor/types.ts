@@ -11,7 +11,6 @@ export interface WizardStep {
 }
 
 export interface WizardState {
-  id: string;
   name: string;
   type: string;
   tags: string;

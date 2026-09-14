@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import type { InstructionSummary } from '~/composables/use-instructions';
 import type { WizardState, WizardStep } from '~/lib/editor/types';
 import IconBrush from '~icons/tabler/brush';
 import IconChefHat from '~icons/tabler/chef-hat';
@@ -9,6 +10,7 @@ import IconX from '~icons/tabler/x';
 const props = defineProps<{
   state: WizardState;
   isNew: boolean;
+  excludeId?: string;
 }>();
 
 const emit = defineEmits<{
@@ -19,6 +21,13 @@ const emit = defineEmits<{
 }>();
 
 const { t } = useI18n();
+
+const { data: availableInstructions } = useFetch<InstructionSummary[]>('/api/instructions');
+
+const instructionOptions = computed(() => {
+  const options = availableInstructions.value ?? [];
+  return props.excludeId ? options.filter(instruction => instruction.id !== props.excludeId) : options;
+});
 
 function updateField<K extends keyof WizardState>(field: K, value: WizardState[K]) {
   emit('update:state', { ...props.state, [field]: value });
@@ -77,18 +86,6 @@ function removeStepMedia(index: number, field: 'image' | 'video') {
       </legend>
 
       <label class="floating-label">
-        <input
-          type="text"
-          :placeholder="t('editor.idPlaceholder')"
-          class="input w-full"
-          :value="props.state.id"
-          :disabled="!props.isNew"
-          @input="updateField('id', ($event.target as HTMLInputElement).value)"
-        >
-        <span>{{ t('editor.idLabel') }}</span>
-      </label>
-
-      <label class="floating-label mt-3">
         <input
           type="text"
           :placeholder="t('editor.namePlaceholder')"
@@ -232,13 +229,20 @@ function removeStepMedia(index: number, field: 'image' | 'video') {
           </label>
 
           <label class="floating-label flex-1 min-w-30">
-            <input
-              type="text"
-              :placeholder="t('editor.nestedInstructionPlaceholder')"
-              class="input input-sm w-full"
+            <select
+              class="select select-sm w-full"
               :value="step.instruction"
-              @input="updateStep(index, 'instruction', ($event.target as HTMLInputElement).value)"
+              @change="updateStep(index, 'instruction', ($event.target as HTMLSelectElement).value)"
             >
+              <option value="">{{ t('editor.nestedInstructionNone') }}</option>
+              <option
+                v-for="instruction in instructionOptions"
+                :key="instruction.id"
+                :value="instruction.id"
+              >
+                {{ instruction.name }}
+              </option>
+            </select>
             <span>{{ t('editor.nestedInstructionLabel') }}</span>
           </label>
         </div>

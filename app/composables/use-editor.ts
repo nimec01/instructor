@@ -118,11 +118,6 @@ export function useEditor(existingYaml?: string) {
       return { ok: false, error: { code: 'validation_failed' } };
     }
 
-    // For a new instruction the id comes from the YAML (the single source of
-    // truth in both modes), not from the wizard state, which is only populated
-    // once the YAML is parsed into the wizard.
-    const id = instructionId ?? parsed.data.id;
-
     saving.value = true;
     saved.value = false;
 
@@ -132,8 +127,7 @@ export function useEditor(existingYaml?: string) {
       if (instructionId) {
         result = await updateInstructionApi(instructionId, yaml);
       } else {
-        wizardState.value = { ...wizardState.value, id };
-        result = await createInstructionApi(id, yaml);
+        result = await createInstructionApi(yaml);
       }
 
       if (result.ok)
@@ -182,8 +176,8 @@ function errorCodeFromStatus(error: unknown): string {
   const status = (error as { status?: number })?.status;
 
   switch (status) {
-    case 409:
-      return 'conflict';
+    case 400:
+      return 'invalid_yaml';
     case 404:
       return 'not_found';
     default:
@@ -191,13 +185,13 @@ function errorCodeFromStatus(error: unknown): string {
   }
 }
 
-async function createInstructionApi(id: string, yaml: string): Promise<EditorSaveResult> {
+async function createInstructionApi(yaml: string): Promise<EditorSaveResult> {
   try {
-    await $fetch('/api/instructions', {
+    const record = await $fetch<{ id: string }>('/api/instructions', {
       method: 'POST',
-      body: { id, yaml },
+      body: { yaml },
     });
-    return { ok: true, data: { id } };
+    return { ok: true, data: { id: record.id } };
   } catch (e: unknown) {
     return { ok: false, error: { code: errorCodeFromStatus(e) } };
   }

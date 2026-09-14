@@ -5,7 +5,6 @@ import { buildPlaybackPlan } from '~/lib/playback/plan';
 describe('buildPlaybackPlan', () => {
   it('flattens a simple instruction with no nesting', () => {
     const instruction: InstructionBase = {
-      id: 'simple',
       name: 'Simple',
       steps: [
         { id: 's1', text: 'First' },
@@ -13,7 +12,7 @@ describe('buildPlaybackPlan', () => {
       ],
     };
 
-    const plan = buildPlaybackPlan(instruction, () => undefined);
+    const plan = buildPlaybackPlan(instruction, 'uuid-simple', () => undefined);
 
     if (!plan.ok || plan.kind !== 'plan')
       throw new Error('Expected plan');
@@ -24,7 +23,6 @@ describe('buildPlaybackPlan', () => {
 
   it('computes estimatedDuration from the instruction', () => {
     const instruction: InstructionBase = {
-      id: 'timed',
       name: 'Timed',
       estimated_duration: '10m' as DurationString,
       steps: [
@@ -32,7 +30,7 @@ describe('buildPlaybackPlan', () => {
       ],
     };
 
-    const plan = buildPlaybackPlan(instruction, () => undefined);
+    const plan = buildPlaybackPlan(instruction, 'uuid-timed', () => undefined);
 
     if (!plan.ok || plan.kind !== 'plan')
       throw new Error('Expected plan');
@@ -42,14 +40,13 @@ describe('buildPlaybackPlan', () => {
 
   it('returns undefined estimatedDuration when instruction has none', () => {
     const instruction: InstructionBase = {
-      id: 'no-duration',
       name: 'No Duration',
       steps: [
         { id: 's1', text: 'First' },
       ],
     };
 
-    const plan = buildPlaybackPlan(instruction, () => undefined);
+    const plan = buildPlaybackPlan(instruction, 'uuid-no-duration', () => undefined);
 
     if (!plan.ok || plan.kind !== 'plan')
       throw new Error('Expected plan');
@@ -59,7 +56,6 @@ describe('buildPlaybackPlan', () => {
 
   it('computes sync_start_offset when parent and nested have estimated_duration', () => {
     const parent: InstructionBase = {
-      id: 'parent',
       name: 'Parent',
       estimated_duration: '30m' as DurationString,
       steps: [
@@ -69,7 +65,6 @@ describe('buildPlaybackPlan', () => {
     };
 
     const child: InstructionBase = {
-      id: 'child',
       name: 'Child',
       estimated_duration: '10m' as DurationString,
       steps: [
@@ -78,7 +73,7 @@ describe('buildPlaybackPlan', () => {
     };
 
     const resolver = (id: string) => (id === 'child' ? child : undefined);
-    const plan = buildPlaybackPlan(parent, resolver);
+    const plan = buildPlaybackPlan(parent, 'uuid-parent', resolver);
 
     if (!plan.ok || plan.kind !== 'plan')
       throw new Error('Expected plan');
@@ -91,7 +86,6 @@ describe('buildPlaybackPlan', () => {
 
   it('degrades sync_end when parent has no estimated_duration', () => {
     const parent: InstructionBase = {
-      id: 'parent',
       name: 'Parent',
       steps: [
         { id: 's1', text: 'First' },
@@ -100,7 +94,6 @@ describe('buildPlaybackPlan', () => {
     };
 
     const child: InstructionBase = {
-      id: 'child',
       name: 'Child',
       estimated_duration: '10m' as DurationString,
       steps: [
@@ -109,7 +102,7 @@ describe('buildPlaybackPlan', () => {
     };
 
     const resolver = (id: string) => (id === 'child' ? child : undefined);
-    const plan = buildPlaybackPlan(parent, resolver);
+    const plan = buildPlaybackPlan(parent, 'uuid-parent', resolver);
 
     if (!plan.ok || plan.kind !== 'plan')
       throw new Error('Expected plan');
@@ -121,7 +114,6 @@ describe('buildPlaybackPlan', () => {
 
   it('degrades sync_end when nested instruction has no estimated_duration', () => {
     const parent: InstructionBase = {
-      id: 'parent',
       name: 'Parent',
       estimated_duration: '30m' as DurationString,
       steps: [
@@ -131,7 +123,6 @@ describe('buildPlaybackPlan', () => {
     };
 
     const child: InstructionBase = {
-      id: 'child',
       name: 'Child',
       steps: [
         { id: 'c1', text: 'Child step' },
@@ -139,7 +130,7 @@ describe('buildPlaybackPlan', () => {
     };
 
     const resolver = (id: string) => (id === 'child' ? child : undefined);
-    const plan = buildPlaybackPlan(parent, resolver);
+    const plan = buildPlaybackPlan(parent, 'uuid-parent', resolver);
 
     if (!plan.ok || plan.kind !== 'plan')
       throw new Error('Expected plan');
@@ -151,7 +142,6 @@ describe('buildPlaybackPlan', () => {
 
   it('includes concurrent groups from grouped steps', () => {
     const instruction: InstructionBase = {
-      id: 'parallel',
       name: 'Parallel',
       steps: [
         { id: 's1', text: 'Before' },
@@ -161,7 +151,7 @@ describe('buildPlaybackPlan', () => {
       ],
     };
 
-    const plan = buildPlaybackPlan(instruction, () => undefined);
+    const plan = buildPlaybackPlan(instruction, 'uuid-parallel', () => undefined);
 
     if (!plan.ok || plan.kind !== 'plan')
       throw new Error('Expected plan');
@@ -173,14 +163,13 @@ describe('buildPlaybackPlan', () => {
 
   it('returns a FlattenError for a cycle', () => {
     const instruction: InstructionBase = {
-      id: 'self',
       name: 'Self',
       steps: [
         { id: 's1', text: 'Step', instruction: 'self' },
       ],
     };
 
-    const plan = buildPlaybackPlan(instruction, id => (id === 'self' ? instruction : undefined));
+    const plan = buildPlaybackPlan(instruction, 'uuid-self', id => (id === 'self' ? instruction : undefined));
 
     expect(plan.ok).toBe(false);
     expect(plan.kind).toBe('flatten_error');
@@ -188,14 +177,13 @@ describe('buildPlaybackPlan', () => {
 
   it('returns a FlattenError for an unresolved reference', () => {
     const instruction: InstructionBase = {
-      id: 'parent',
       name: 'Parent',
       steps: [
         { id: 's1', text: 'Step', instruction: 'missing' },
       ],
     };
 
-    const plan = buildPlaybackPlan(instruction, () => undefined);
+    const plan = buildPlaybackPlan(instruction, 'uuid-parent', () => undefined);
 
     expect(plan.ok).toBe(false);
     expect(plan.kind).toBe('flatten_error');

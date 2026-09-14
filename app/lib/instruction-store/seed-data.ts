@@ -1,13 +1,10 @@
 export interface SeedSource {
-  id: string;
   yaml: string;
 }
 
 export const seedSources: SeedSource[] = [
   {
-    id: 'pasta-dinner',
-    yaml: `id: pasta-dinner
-name: Pasta Dinner
+    yaml: `name: Pasta Dinner
 type: recipe
 ingredients:
   - Spaghetti
@@ -35,9 +32,7 @@ steps:
 `,
   },
   {
-    id: 'morning-chore',
-    yaml: `id: morning-chore
-name: Morning Chore
+    yaml: `name: Morning Chore
 tags:
   - daily
 tools:

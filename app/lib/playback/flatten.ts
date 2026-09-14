@@ -2,18 +2,24 @@ import type { FlatStep, FlattenResult, InstructionResolver } from './types';
 import type { InstructionBase } from '~/lib/instruction/schema';
 import { parseDuration } from '~/lib/instruction/duration';
 
+// `ownerUuid` is the uuid of the instruction the step text belongs to: the root
+// instruction for its own steps, and the referenced instruction's uuid for the
+// steps that were expanded in place of a nested reference. Step ids are only
+// unique within their owning instruction, so the owner uuid is what ties a flat
+// step back to the document it came from.
 export function flattenSteps(
   instruction: InstructionBase,
+  ownerUuid: string,
   resolve: InstructionResolver,
 ): FlattenResult {
-  return flattenInstruction(instruction, resolve, new Set());
+  return flattenInstruction(instruction, ownerUuid, resolve, new Set());
 }
 
-function toFlatStep(step: InstructionBase['steps'][number], instructionId: string): FlatStep {
+function toFlatStep(step: InstructionBase['steps'][number], ownerUuid: string): FlatStep {
   const flatStep: FlatStep = {
     id: step.id,
     text: step.text,
-    originInstructionId: instructionId,
+    originInstructionId: ownerUuid,
   };
 
   if (step.duration !== undefined) {
@@ -41,6 +47,7 @@ function toFlatStep(step: InstructionBase['steps'][number], instructionId: strin
 
 function flattenInstruction(
   instruction: InstructionBase,
+  ownerUuid: string,
   resolve: InstructionResolver,
   resolvedIds: Set<string>,
 ): FlattenResult {
@@ -48,7 +55,7 @@ function flattenInstruction(
 
   for (const step of instruction.steps) {
     if (!step.instruction) {
-      flatSteps.push(toFlatStep(step, instruction.id));
+      flatSteps.push(toFlatStep(step, ownerUuid));
       continue;
     }
 
@@ -78,7 +85,7 @@ function flattenInstruction(
     const childResolvedIds = new Set(resolvedIds);
     childResolvedIds.add(step.instruction);
 
-    const childResult = flattenInstruction(nested, resolve, childResolvedIds);
+    const childResult = flattenInstruction(nested, step.instruction, resolve, childResolvedIds);
     if (!childResult.ok) {
       return childResult;
     }

@@ -18,7 +18,6 @@ function emptyStep(): WizardStep {
 
 export function createEmptyWizardState(): WizardState {
   return {
-    id: '',
     name: '',
     type: '',
     tags: '',
@@ -77,7 +76,6 @@ function parseCommaSeparated(value: string): string[] | undefined {
 export function wizardToYaml(state: WizardState): string {
   const doc: Record<string, unknown> = {};
 
-  doc.id = state.id;
   doc.name = state.name;
 
   if (state.type)
@@ -122,7 +120,6 @@ export function yamlToWizard(yamlText: string): WizardResult {
   const inst = result.data;
   const state = createEmptyWizardState();
 
-  state.id = inst.id;
   state.name = inst.name;
   state.type = inst.type ?? '';
   state.tags = inst.tags?.join(', ') ?? '';

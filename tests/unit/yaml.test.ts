@@ -4,7 +4,6 @@ import { parseInstruction } from '~/lib/instruction/yaml';
 describe('parseInstruction', () => {
   it('parses a valid generic instruction', () => {
     const yaml = `
-id: clean-kitchen
 name: Clean the Kitchen
 steps:
   - id: clear-counter
@@ -17,7 +16,6 @@ steps:
     expect(result.ok).toBe(true);
     if (result.ok) {
       const data = result.data;
-      expect(data.id).toBe('clean-kitchen');
       expect(data.name).toBe('Clean the Kitchen');
       expect(data.steps).toHaveLength(2);
       expect(data.steps[0]!.id).toBe('clear-counter');
@@ -27,7 +25,6 @@ steps:
 
   it('parses a valid recipe instruction', () => {
     const yaml = `
-id: pasta-dinner
 name: Pasta Dinner
 type: recipe
 ingredients:
@@ -45,7 +42,6 @@ steps:
     const result = parseInstruction(yaml);
     expect(result.ok).toBe(true);
     if (result.ok) {
-      expect(result.data.id).toBe('pasta-dinner');
       expect(result.data.type).toBe('recipe');
       expect('ingredients' in result.data).toBe(true);
       if ('ingredients' in result.data) {
@@ -56,7 +52,6 @@ steps:
 
   it('parses instruction with all optional fields', () => {
     const yaml = `
-id: complex-task
 name: Complex Task
 tags:
   - urgent
@@ -81,9 +76,6 @@ media:
     image: photo.jpg
   clip:
     video: clip.mp4
-instructions:
-  sub-task:
-    path: ./sub-task.yaml
 `;
     const result = parseInstruction(yaml);
     expect(result.ok).toBe(true);
@@ -98,7 +90,6 @@ instructions:
       expect(data.steps[1]!.image).toBe('photo.jpg');
       expect(data.steps[1]!.instruction).toBe('sub-task');
       expect(data.media).toBeDefined();
-      expect(data.instructions).toBeDefined();
     }
   });
 
@@ -120,9 +111,12 @@ instructions:
     expect(result.ok).toBe(false);
   });
 
-  it('rejects instruction without id', () => {
+  it('rejects instruction with an id key', () => {
+    // A document-level id is no longer part of the format; the strict schema
+    // treats it as an unknown key.
     const yaml = `
-name: No ID
+id: some-id
+name: Has ID
 steps:
   - id: s1
     text: Step
@@ -130,13 +124,12 @@ steps:
     const result = parseInstruction(yaml);
     expect(result.ok).toBe(false);
     if (!result.ok) {
-      expect(result.errors.some(e => e.path === 'id')).toBe(true);
+      expect(result.errors.some(e => e.message.includes('id'))).toBe(true);
     }
   });
 
   it('rejects instruction without name', () => {
     const yaml = `
-id: no-name
 steps:
   - id: s1
     text: Step
@@ -150,7 +143,6 @@ steps:
 
   it('rejects instruction without steps', () => {
     const yaml = `
-id: no-steps
 name: No Steps
 `;
     const result = parseInstruction(yaml);
@@ -159,7 +151,6 @@ name: No Steps
 
   it('rejects instruction with empty steps', () => {
     const yaml = `
-id: empty-steps
 name: Empty Steps
 steps: []
 `;
@@ -169,7 +160,6 @@ steps: []
 
   it('rejects step without id', () => {
     const yaml = `
-id: test
 name: Test
 steps:
   - text: Missing ID
@@ -183,7 +173,6 @@ steps:
 
   it('rejects step without text', () => {
     const yaml = `
-id: test
 name: Test
 steps:
   - id: s1
@@ -194,7 +183,6 @@ steps:
 
   it('rejects unknown step keys', () => {
     const yaml = `
-id: test
 name: Test
 steps:
   - id: s1
@@ -207,7 +195,6 @@ steps:
 
   it('rejects recipe without ingredients', () => {
     const yaml = `
-id: recipe-no-ingredients
 name: Recipe
 type: recipe
 steps:
@@ -223,7 +210,6 @@ steps:
 
   it('rejects recipe with empty ingredients', () => {
     const yaml = `
-id: recipe-empty-ingredients
 name: Recipe
 type: recipe
 ingredients: []
@@ -237,7 +223,6 @@ steps:
 
   it('rejects unknown instruction type', () => {
     const yaml = `
-id: unknown-type
 name: Unknown
 type: workout
 steps:
@@ -261,7 +246,6 @@ steps:
 
   it('rejects invalid duration in step', () => {
     const yaml = `
-id: test
 name: Test
 steps:
   - id: s1
@@ -274,7 +258,6 @@ steps:
 
   it('rejects invalid duration in estimated_duration', () => {
     const yaml = `
-id: test
 name: Test
 estimated_duration: bad
 steps:
@@ -287,7 +270,6 @@ steps:
 
   it('rejects unknown root-level keys', () => {
     const yaml = `
-id: test
 name: Test
 unknown_key: value
 steps:
@@ -300,7 +282,6 @@ steps:
 
   it('provides path-aware errors for nested fields', () => {
     const yaml = `
-id: test
 name: Test
 steps:
   - id: s1

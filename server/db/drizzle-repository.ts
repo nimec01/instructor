@@ -2,13 +2,13 @@ import type { InstructionRepository } from '../../app/lib/instruction-store/repo
 import type { InstructionRecord } from '../../app/lib/instruction-store/types';
 import type { InstructionDatabase } from './client';
 import type { InstructionRow } from './schema';
-import { desc, eq } from 'drizzle-orm';
+import { asc, eq } from 'drizzle-orm';
 import { instructionsTable } from './schema';
 
 export function createDrizzleRepository(database: InstructionDatabase): InstructionRepository {
   return {
     async list(): Promise<InstructionRecord[]> {
-      const rows = await database.select().from(instructionsTable).orderBy(desc(instructionsTable.id));
+      const rows = await database.select().from(instructionsTable).orderBy(asc(instructionsTable.name));
 
       return rows.map(rowToRecord);
     },
@@ -30,7 +30,15 @@ export function createDrizzleRepository(database: InstructionDatabase): Instruct
     async update(record: InstructionRecord): Promise<InstructionRecord | null> {
       const result = await database
         .update(instructionsTable)
-        .set({ yaml: record.yaml, updatedAt: record.updatedAt })
+        .set({
+          yaml: record.yaml,
+          name: record.name,
+          type: record.type ?? null,
+          tags: record.tags ?? null,
+          stepCount: record.stepCount,
+          estimatedDuration: record.estimatedDuration ?? null,
+          updatedAt: toDate(record.updatedAt),
+        })
         .where(eq(instructionsTable.id, record.id));
 
       if (result.rowsAffected === 0) {
@@ -52,6 +60,11 @@ function rowToRecord(row: InstructionRow): InstructionRecord {
   return {
     id: row.id,
     yaml: row.yaml,
+    name: row.name,
+    type: row.type,
+    tags: row.tags,
+    stepCount: row.stepCount,
+    estimatedDuration: row.estimatedDuration,
     createdAt: row.createdAt,
     updatedAt: row.updatedAt,
   };
@@ -61,7 +74,16 @@ function recordToRow(record: InstructionRecord): InstructionRow {
   return {
     id: record.id,
     yaml: record.yaml,
-    createdAt: record.createdAt,
-    updatedAt: record.updatedAt,
+    name: record.name,
+    type: record.type ?? null,
+    tags: record.tags ?? null,
+    stepCount: record.stepCount,
+    estimatedDuration: record.estimatedDuration ?? null,
+    createdAt: toDate(record.createdAt),
+    updatedAt: toDate(record.updatedAt),
   };
+}
+
+function toDate(value: Date | string): Date {
+  return typeof value === 'string' ? new Date(value) : value;
 }

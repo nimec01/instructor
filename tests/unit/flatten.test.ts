@@ -5,7 +5,6 @@ import { flattenSteps } from '~/lib/playback/flatten';
 describe('flattenSteps', () => {
   it('returns steps unchanged when there are no nested instructions', () => {
     const instruction: InstructionBase = {
-      id: 'simple',
       name: 'Simple',
       steps: [
         { id: 's1', text: 'First' },
@@ -13,7 +12,7 @@ describe('flattenSteps', () => {
       ],
     };
 
-    const result = flattenSteps(instruction, () => undefined);
+    const result = flattenSteps(instruction, 'uuid-simple', () => undefined);
 
     expect(result.ok).toBe(true);
     if (!result.ok)
@@ -23,25 +22,24 @@ describe('flattenSteps', () => {
     expect(result.data[0]).toEqual({
       id: 's1',
       text: 'First',
-      originInstructionId: 'simple',
+      originInstructionId: 'uuid-simple',
     });
     expect(result.data[1]).toEqual({
       id: 's2',
       text: 'Second',
-      originInstructionId: 'simple',
+      originInstructionId: 'uuid-simple',
     });
   });
 
   it('carries duration from the original step', () => {
     const instruction: InstructionBase = {
-      id: 'timed',
       name: 'Timed',
       steps: [
         { id: 's1', text: 'Wait', duration: '5m' as DurationString },
       ],
     };
 
-    const result = flattenSteps(instruction, () => undefined);
+    const result = flattenSteps(instruction, 'uuid-timed', () => undefined);
 
     expect(result.ok).toBe(true);
     if (!result.ok)
@@ -52,7 +50,6 @@ describe('flattenSteps', () => {
 
   it('carries optional flag from the original step', () => {
     const instruction: InstructionBase = {
-      id: 'opt',
       name: 'Optional Step',
       steps: [
         { id: 's1', text: 'Required' },
@@ -60,7 +57,7 @@ describe('flattenSteps', () => {
       ],
     };
 
-    const result = flattenSteps(instruction, () => undefined);
+    const result = flattenSteps(instruction, 'uuid-opt', () => undefined);
 
     expect(result.ok).toBe(true);
     if (!result.ok)
@@ -72,14 +69,13 @@ describe('flattenSteps', () => {
 
   it('carries group from the original step', () => {
     const instruction: InstructionBase = {
-      id: 'grouped',
       name: 'Grouped',
       steps: [
         { id: 's1', text: 'A', group: 'parallel-1' },
       ],
     };
 
-    const result = flattenSteps(instruction, () => undefined);
+    const result = flattenSteps(instruction, 'uuid-grouped', () => undefined);
 
     expect(result.ok).toBe(true);
     if (!result.ok)
@@ -90,7 +86,6 @@ describe('flattenSteps', () => {
 
   it('inlines nested instruction steps at the referencing step position', () => {
     const parent: InstructionBase = {
-      id: 'parent',
       name: 'Parent',
       steps: [
         { id: 's1', text: 'Before' },
@@ -100,7 +95,6 @@ describe('flattenSteps', () => {
     };
 
     const child: InstructionBase = {
-      id: 'child',
       name: 'Child',
       steps: [
         { id: 'c1', text: 'Child step 1' },
@@ -109,7 +103,7 @@ describe('flattenSteps', () => {
     };
 
     const resolver = (id: string) => (id === 'child' ? child : undefined);
-    const result = flattenSteps(parent, resolver);
+    const result = flattenSteps(parent, 'uuid-parent', resolver);
 
     expect(result.ok).toBe(true);
     if (!result.ok)
@@ -119,7 +113,7 @@ describe('flattenSteps', () => {
     expect(result.data[0]).toEqual({
       id: 's1',
       text: 'Before',
-      originInstructionId: 'parent',
+      originInstructionId: 'uuid-parent',
     });
     expect(result.data[1]).toEqual({
       id: 'c1',
@@ -134,13 +128,12 @@ describe('flattenSteps', () => {
     expect(result.data[3]).toEqual({
       id: 's3',
       text: 'After',
-      originInstructionId: 'parent',
+      originInstructionId: 'uuid-parent',
     });
   });
 
   it('detects cycles and returns an error', () => {
     const instruction: InstructionBase = {
-      id: 'self-ref',
       name: 'Self Ref',
       steps: [
         { id: 's1', text: 'Step', instruction: 'self-ref' },
@@ -148,7 +141,7 @@ describe('flattenSteps', () => {
     };
 
     const resolver = (id: string) => (id === 'self-ref' ? instruction : undefined);
-    const result = flattenSteps(instruction, resolver);
+    const result = flattenSteps(instruction, 'uuid-self', resolver);
 
     expect(result.ok).toBe(false);
     if (result.ok)
@@ -160,7 +153,6 @@ describe('flattenSteps', () => {
 
   it('detects indirect cycles through two instructions', () => {
     const alpha: InstructionBase = {
-      id: 'alpha',
       name: 'Alpha',
       steps: [
         { id: 'a1', text: 'A step', instruction: 'beta' },
@@ -168,7 +160,6 @@ describe('flattenSteps', () => {
     };
 
     const beta: InstructionBase = {
-      id: 'beta',
       name: 'Beta',
       steps: [
         { id: 'b1', text: 'B step', instruction: 'alpha' },
@@ -183,7 +174,7 @@ describe('flattenSteps', () => {
       return undefined;
     };
 
-    const result = flattenSteps(alpha, resolver);
+    const result = flattenSteps(alpha, 'uuid-alpha', resolver);
 
     expect(result.ok).toBe(false);
     if (result.ok)
@@ -194,14 +185,13 @@ describe('flattenSteps', () => {
 
   it('returns an error for an unresolved nested instruction reference', () => {
     const instruction: InstructionBase = {
-      id: 'parent',
       name: 'Parent',
       steps: [
         { id: 's1', text: 'Do thing', instruction: 'nonexistent' },
       ],
     };
 
-    const result = flattenSteps(instruction, () => undefined);
+    const result = flattenSteps(instruction, 'uuid-parent', () => undefined);
 
     expect(result.ok).toBe(false);
     if (result.ok)
@@ -213,7 +203,6 @@ describe('flattenSteps', () => {
 
   it('handles deeply nested instructions', () => {
     const grandchild: InstructionBase = {
-      id: 'grandchild',
       name: 'Grandchild',
       steps: [
         { id: 'gc1', text: 'Deep step' },
@@ -221,7 +210,6 @@ describe('flattenSteps', () => {
     };
 
     const child: InstructionBase = {
-      id: 'child',
       name: 'Child',
       steps: [
         { id: 'c1', text: 'Child before' },
@@ -230,7 +218,6 @@ describe('flattenSteps', () => {
     };
 
     const parent: InstructionBase = {
-      id: 'parent',
       name: 'Parent',
       steps: [
         { id: 'p1', text: 'Parent start' },
@@ -247,7 +234,7 @@ describe('flattenSteps', () => {
       return undefined;
     };
 
-    const result = flattenSteps(parent, resolver);
+    const result = flattenSteps(parent, 'uuid-parent', resolver);
 
     expect(result.ok).toBe(true);
     if (!result.ok)
@@ -264,7 +251,6 @@ describe('flattenSteps', () => {
 
   it('carries media fields from nested steps', () => {
     const child: InstructionBase = {
-      id: 'child',
       name: 'Child',
       steps: [
         { id: 'c1', text: 'With image', image: 'child-photo.jpg' },
@@ -272,7 +258,6 @@ describe('flattenSteps', () => {
     };
 
     const parent: InstructionBase = {
-      id: 'parent',
       name: 'Parent',
       steps: [
         { id: 'p1', text: 'Start', instruction: 'child' },
@@ -280,7 +265,7 @@ describe('flattenSteps', () => {
     };
 
     const resolver = (id: string) => (id === 'child' ? child : undefined);
-    const result = flattenSteps(parent, resolver);
+    const result = flattenSteps(parent, 'uuid-parent', resolver);
 
     expect(result.ok).toBe(true);
     if (!result.ok)
@@ -291,7 +276,6 @@ describe('flattenSteps', () => {
 
   it('carries group from nested steps', () => {
     const child: InstructionBase = {
-      id: 'child',
       name: 'Child',
       steps: [
         { id: 'c1', text: 'Grouped child', group: 'child-group' },
@@ -299,7 +283,6 @@ describe('flattenSteps', () => {
     };
 
     const parent: InstructionBase = {
-      id: 'parent',
       name: 'Parent',
       steps: [
         { id: 'p1', text: 'Start', instruction: 'child' },
@@ -307,7 +290,7 @@ describe('flattenSteps', () => {
     };
 
     const resolver = (id: string) => (id === 'child' ? child : undefined);
-    const result = flattenSteps(parent, resolver);
+    const result = flattenSteps(parent, 'uuid-parent', resolver);
 
     expect(result.ok).toBe(true);
     if (!result.ok)
@@ -318,7 +301,6 @@ describe('flattenSteps', () => {
 
   it('uses parent step duration when nested step has no duration', () => {
     const child: InstructionBase = {
-      id: 'child',
       name: 'Child',
       steps: [
         { id: 'c1', text: 'No duration' },
@@ -326,7 +308,6 @@ describe('flattenSteps', () => {
     };
 
     const parent: InstructionBase = {
-      id: 'parent',
       name: 'Parent',
       steps: [
         { id: 'p1', text: 'Ref child', duration: '3m' as DurationString, instruction: 'child' },
@@ -334,7 +315,7 @@ describe('flattenSteps', () => {
     };
 
     const resolver = (id: string) => (id === 'child' ? child : undefined);
-    const result = flattenSteps(parent, resolver);
+    const result = flattenSteps(parent, 'uuid-parent', resolver);
 
     expect(result.ok).toBe(true);
     if (!result.ok)

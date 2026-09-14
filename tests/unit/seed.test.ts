@@ -8,8 +8,8 @@ describe('seedInstructions', () => {
 
     const result = await seedInstructions(repo);
 
-    const ids = result.map(record => record.id).sort();
-    expect(ids).toEqual(['morning-chore', 'pasta-dinner']);
+    const names = result.map(record => record.name).sort();
+    expect(names).toEqual(['Morning Chore', 'Pasta Dinner']);
     expect(await repo.list()).toHaveLength(2);
   });
 
@@ -18,10 +18,10 @@ describe('seedInstructions', () => {
 
     await seedInstructions(repo);
 
-    const before = await repo.getById('pasta-dinner');
+    const before = await repo.getById((await repo.list()).find(r => r.name === 'Pasta Dinner')?.id ?? '');
     const secondResult = await seedInstructions(repo);
 
-    const after = await repo.getById('pasta-dinner');
+    const after = await repo.getById((await repo.list()).find(r => r.name === 'Pasta Dinner')?.id ?? '');
     expect(secondResult).toHaveLength(0);
     expect(after).toEqual(before);
     expect(await repo.list()).toHaveLength(2);

@@ -1,15 +1,34 @@
+import type { InstructionRecord } from '~/lib/instruction-store/types';
 import { describe, expect, it } from 'vitest';
 import { buildSummaries } from '~/composables/use-instructions';
 
-function record(id: string, yaml: string): { id: string; yaml: string } {
-  return { id, yaml };
+function record(
+  id: string,
+  yaml: string,
+  metadata: Partial<Pick<InstructionRecord, 'name' | 'type' | 'tags' | 'stepCount' | 'estimatedDuration'>> = {},
+): InstructionRecord {
+  return {
+    id,
+    yaml,
+    name: id,
+    stepCount: 0,
+    createdAt: new Date('2026-01-01T00:00:00.000Z'),
+    updatedAt: new Date('2026-01-01T00:00:00.000Z'),
+    ...metadata,
+  };
 }
 
 describe('buildSummaries', () => {
-  it('parses instruction records into summaries', () => {
+  it('builds summaries from mirrored record metadata', () => {
     const records = [
-      record('a', 'id: a\nname: Alpha\nsteps:\n  - id: s1\n    text: Do something'),
-      record('b', 'id: b\nname: Beta\ntype: recipe\ntags:\n  - cooking\ningredients:\n  - Flour\nsteps:\n  - id: s1\n    text: Step one\n  - id: s2\n    text: Step two\nestimated_duration: 10m'),
+      record('a', 'yaml-a', { name: 'Alpha', stepCount: 1 }),
+      record('b', 'yaml-b', {
+        name: 'Beta',
+        type: 'recipe',
+        tags: ['cooking'],
+        stepCount: 2,
+        estimatedDuration: '10m',
+      }),
     ];
 
     const summaries = buildSummaries(records);
@@ -37,22 +56,20 @@ describe('buildSummaries', () => {
     expect(buildSummaries([])).toEqual([]);
   });
 
-  it('skips records with invalid YAML', () => {
+  it('omits empty optional metadata from the summary', () => {
     const records = [
-      record('bad', 'not: valid: yaml: ['),
-      record('good', 'id: good\nname: Good\nsteps:\n  - id: s1\n    text: ok'),
+      record('a', 'yaml-a'),
     ];
 
     const summaries = buildSummaries(records);
 
-    expect(summaries).toHaveLength(1);
     const first = summaries[0];
     expect(first).toBeDefined();
-    expect(first!.id).toBe('good');
+    expect(first).toEqual({ id: 'a', name: 'a', stepCount: 0 });
   });
 
   it('preserves the original record id', () => {
-    const records = [record('my-id', 'id: my-id\nname: My Instruction\nsteps:\n  - id: s1\n    text: First')];
+    const records = [record('my-id', 'yaml-my-id')];
 
     const summaries = buildSummaries(records);
 

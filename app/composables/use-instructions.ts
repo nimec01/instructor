@@ -1,4 +1,4 @@
-import { parseInstruction } from '~/lib/instruction/yaml';
+import type { InstructionRecord } from '~/lib/instruction-store/types';
 
 export interface InstructionSummary {
   id: string;
@@ -9,29 +9,30 @@ export interface InstructionSummary {
   estimatedDuration?: string;
 }
 
-interface InstructionLike {
-  id: string;
-  yaml: string;
+// Summaries map directly from the mirrored columns; the stored YAML is not
+// parsed here because the database mirrors the derived metadata on every write.
+export function buildSummaries(records: InstructionRecord[]): InstructionSummary[] {
+  return records.map(record => buildSummary(record));
 }
 
-export function buildSummaries(records: InstructionLike[]): InstructionSummary[] {
-  return records
-    .map(record => buildSummary(record))
-    .filter((s): s is InstructionSummary => s !== null);
-}
-
-function buildSummary(record: InstructionLike): InstructionSummary | null {
-  const result = parseInstruction(record.yaml);
-  if (!result.ok) {
-    return null;
-  }
-  const { name, type, tags, steps, estimated_duration } = result.data;
-  return {
+function buildSummary(record: InstructionRecord): InstructionSummary {
+  const summary: InstructionSummary = {
     id: record.id,
-    name,
-    type,
-    tags,
-    stepCount: steps.length,
-    estimatedDuration: estimated_duration,
+    name: record.name,
+    stepCount: record.stepCount,
   };
+
+  if (record.type) {
+    summary.type = record.type;
+  }
+
+  if (record.tags) {
+    summary.tags = record.tags;
+  }
+
+  if (record.estimatedDuration) {
+    summary.estimatedDuration = record.estimatedDuration;
+  }
+
+  return summary;
 }

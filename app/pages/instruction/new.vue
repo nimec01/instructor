@@ -19,9 +19,9 @@ async function handleSave() {
   saveError.value = null;
   const result = await editor.save(null);
   if (result.ok)
-    router.push(localePath(`/instruction/${editor.wizardState.value.id}`));
-  else if (result.error.code === 'conflict')
-    saveError.value = t('editor.saveErrorDuplicateId');
+    router.push(localePath(`/instruction/${result.data.id}`));
+  else if (result.error.code === 'invalid_yaml')
+    saveError.value = t('editor.saveErrorInvalidYaml');
   else
     saveError.value = t('editor.saveErrorUnexpected');
 }

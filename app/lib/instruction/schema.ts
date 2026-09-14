@@ -36,16 +36,7 @@ export const MediaAssetSchema = z
 
 export type MediaAsset = z.infer<typeof MediaAssetSchema>;
 
-export const NestedInstructionRefSchema = z
-  .object({
-    path: z.string().optional(),
-  })
-  .strict();
-
-export type NestedInstructionRef = z.infer<typeof NestedInstructionRefSchema>;
-
 export const InstructionBaseSchema = z.object({
-  id: z.string(),
   name: z.string(),
   type: z.string().optional(),
   tags: z.array(z.string()).optional(),
@@ -53,8 +44,7 @@ export const InstructionBaseSchema = z.object({
   estimated_duration: DurationString.optional(),
   steps: z.array(StepSchema).min(1),
   media: z.record(z.string(), MediaAssetSchema).optional(),
-  instructions: z.record(z.string(), NestedInstructionRefSchema).optional(),
-});
+}).strict();
 
 export type InstructionBase = z.infer<typeof InstructionBaseSchema>;
 
@@ -79,5 +69,3 @@ export type Instruction = GenericInstruction | RecipeInstruction;
 export const InstructionYamlSchema = z.union([RecipeInstructionSchema, GenericInstructionSchema]);
 
 export type InstructionYaml = z.infer<typeof InstructionYamlSchema>;
-
-export const InstructionMapSchema = z.record(z.string(), InstructionBaseSchema);

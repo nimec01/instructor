@@ -6,10 +6,8 @@ export {
   DurationString,
   GenericInstructionSchema,
   InstructionBaseSchema,
-  InstructionMapSchema,
   InstructionYamlSchema,
   MediaAssetSchema,
-  NestedInstructionRefSchema,
   RecipeInstructionSchema,
   StepSchema,
 } from './schema';
@@ -21,7 +19,6 @@ export type {
   InstructionBase,
   InstructionYaml,
   MediaAsset,
-  NestedInstructionRef,
   RecipeInstruction,
   Step,
 } from './schema';

@@ -2,10 +2,12 @@ import type { InstructionRecord } from '~/lib/instruction-store/types';
 import { describe, expect, it } from 'vitest';
 import { MemoryInstructionRepository } from '~/lib/instruction-store/memory-repository';
 
-function makeRecord(id: string, yaml = `id: ${id}\nname: ${id}\nsteps:\n`): InstructionRecord {
+function makeRecord(id: string, yaml = `name: ${id}\nsteps:\n`): InstructionRecord {
   return {
     id,
     yaml,
+    name: id,
+    stepCount: 0,
     createdAt: new Date('2026-01-01T00:00:00.000Z'),
     updatedAt: new Date('2026-01-01T00:00:00.000Z'),
   };

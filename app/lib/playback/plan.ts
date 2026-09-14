@@ -6,9 +6,10 @@ import { flattenSteps } from './flatten';
 
 export function buildPlaybackPlan(
   instruction: InstructionBase,
+  ownerUuid: string,
   resolve: InstructionResolver,
 ): PlaybackPlanResult {
-  const flattened = flattenSteps(instruction, resolve);
+  const flattened = flattenSteps(instruction, ownerUuid, resolve);
 
   if (!flattened.ok) {
     return { ok: false, kind: 'flatten_error', error: flattened.error };
@@ -53,7 +54,9 @@ function applySyncEnd(
     const offset = parentDuration - nestedDuration;
 
     for (const flatStep of flatSteps) {
-      if (flatStep.originInstructionId === nested.id) {
+      // A step references the nested document by uuid; the reference is what
+      // the expanded steps are attributed to.
+      if (flatStep.originInstructionId === step.instruction) {
         flatStep.syncStartOffset = offset;
       }
     }

@@ -12,6 +12,7 @@ import { createLocalStorage } from '~/lib/playback/local-storage';
 const props = defineProps<{
   instruction: Instruction;
   plan: PlaybackPlan;
+  instructionId: string;
 }>();
 
 const emit = defineEmits<{
@@ -41,7 +42,7 @@ const {
   acknowledgeMissing,
   unconfirmPreCheckItem,
   unacknowledgeMissing,
-} = usePlayback(toRef(props, 'instruction'), toRef(props, 'plan'), storage);
+} = usePlayback(toRef(props, 'instruction'), toRef(props, 'plan'), props.instructionId, storage);
 
 const showSidebar = ref(false);
 const helpModal = ref<{ showModal: () => void; closeModal: () => void } | null>(null);

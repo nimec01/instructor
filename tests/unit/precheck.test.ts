@@ -4,7 +4,6 @@ import { describe, expect, it } from 'vitest';
 import { createPreCheckItems, initialPreCheckState, isPreCheckSatisfied } from '~/lib/playback/precheck';
 
 const RECIPE: Instruction = {
-  id: 'recipe-1',
   name: 'Pasta',
   type: 'recipe',
   ingredients: ['Spaghetti', 'Marinara'],
@@ -13,14 +12,12 @@ const RECIPE: Instruction = {
 };
 
 const CHORE: InstructionBase = {
-  id: 'chore-1',
   name: 'Clean',
   tools: ['Cloth'],
   steps: [{ id: 's1', text: 'Wipe' }],
 };
 
 const NO_ITEMS: InstructionBase = {
-  id: 'minimal',
   name: 'Minimal',
   steps: [{ id: 's1', text: 'Do thing' }],
 };

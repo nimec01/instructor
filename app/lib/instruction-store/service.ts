@@ -1,8 +1,11 @@
 import type { InstructionRepository } from './repository';
 import type { InstructionRecord } from './types';
+import type { Instruction } from '~/lib/instruction/schema';
+import { v7 as uuidv7 } from 'uuid';
+import { parseInstruction } from '~/lib/instruction/yaml';
+import { extractInstructionMetadata } from './metadata';
 
 export interface CreateInstructionInput {
-  id: string;
   yaml: string;
 }
 
@@ -10,9 +13,26 @@ export interface UpdateInstructionInput {
   yaml: string;
 }
 
-export type StoreErrorCode = 'missing_id' | 'missing_yaml' | 'not_found' | 'conflict';
+export type StoreErrorCode = 'missing_yaml' | 'invalid_yaml' | 'not_found';
 
 export type StoreResult<T> = { ok: true; data: T } | { ok: false; error: { code: StoreErrorCode } };
+
+type ParsedYaml = { ok: true; instruction: Instruction } | { ok: false; code: StoreErrorCode };
+
+// The YAML document is the single source of truth: writes only accept YAML,
+// parse and validate it, and derive the mirrored metadata columns from it.
+function parseYamlForWrite(yaml: string): ParsedYaml {
+  if (yaml.length === 0) {
+    return { ok: false, code: 'missing_yaml' };
+  }
+
+  const result = parseInstruction(yaml);
+  if (!result.ok) {
+    return { ok: false, code: 'invalid_yaml' };
+  }
+
+  return { ok: true, instruction: result.data };
+}
 
 export async function listInstructions(
   repository: InstructionRepository,
@@ -38,21 +58,16 @@ export async function createInstruction(
   input: CreateInstructionInput,
   now: Date = new Date(),
 ): Promise<StoreResult<InstructionRecord>> {
-  if (input.id.length === 0) {
-    return { ok: false, error: { code: 'missing_id' } };
-  }
+  const parsed = parseYamlForWrite(input.yaml);
 
-  if (input.yaml.length === 0) {
-    return { ok: false, error: { code: 'missing_yaml' } };
-  }
-
-  if (await repository.getById(input.id)) {
-    return { ok: false, error: { code: 'conflict' } };
+  if (!parsed.ok) {
+    return { ok: false, error: { code: parsed.code } };
   }
 
   const record: InstructionRecord = {
-    id: input.id,
+    id: uuidv7(),
     yaml: input.yaml,
+    ...extractInstructionMetadata(parsed.instruction),
     createdAt: now,
     updatedAt: now,
   };
@@ -68,8 +83,10 @@ export async function updateInstruction(
   input: UpdateInstructionInput,
   now: Date = new Date(),
 ): Promise<StoreResult<InstructionRecord>> {
-  if (input.yaml.length === 0) {
-    return { ok: false, error: { code: 'missing_yaml' } };
+  const parsed = parseYamlForWrite(input.yaml);
+
+  if (!parsed.ok) {
+    return { ok: false, error: { code: parsed.code } };
   }
 
   const existing = await repository.getById(id);
@@ -78,7 +95,12 @@ export async function updateInstruction(
     return { ok: false, error: { code: 'not_found' } };
   }
 
-  const updated = await repository.update({ ...existing, yaml: input.yaml, updatedAt: now });
+  const updated = await repository.update({
+    ...existing,
+    yaml: input.yaml,
+    ...extractInstructionMetadata(parsed.instruction),
+    updatedAt: now,
+  });
 
   if (!updated) {
     return { ok: false, error: { code: 'not_found' } };

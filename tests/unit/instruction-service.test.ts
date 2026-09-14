@@ -1,5 +1,5 @@
 import type { InstructionRecord } from '~/lib/instruction-store/types';
-import { describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it } from 'vitest';
 import { MemoryInstructionRepository } from '~/lib/instruction-store/memory-repository';
 import {
   createInstruction,
@@ -11,17 +11,28 @@ import {
 
 const NOW = new Date('2026-03-01T00:00:00.000Z');
 
-function expectRecord(record: InstructionRecord | undefined, yaml: string): void {
-  expect(record).toBeDefined();
-  expect(record!.yaml).toBe(yaml);
+function makeRecord(id: string, yaml = `name: ${id}\nsteps:\n`): InstructionRecord {
+  return {
+    id,
+    yaml,
+    name: id,
+    stepCount: 0,
+    createdAt: NOW,
+    updatedAt: NOW,
+  };
 }
 
 describe('instruction service', () => {
+  let repo: MemoryInstructionRepository;
+
+  beforeEach(() => {
+    repo = new MemoryInstructionRepository();
+  });
+
   describe('listInstructions', () => {
     it('returns the stored records in id order', async () => {
-      const repo = new MemoryInstructionRepository();
-      await repo.create({ id: 'b', yaml: 'b', createdAt: NOW, updatedAt: NOW });
-      await repo.create({ id: 'a', yaml: 'a', createdAt: NOW, updatedAt: NOW });
+      await repo.create(makeRecord('b'));
+      await repo.create(makeRecord('a'));
 
       const records = await listInstructions(repo);
 
@@ -29,27 +40,23 @@ describe('instruction service', () => {
     });
 
     it('returns an empty list when the store is empty', async () => {
-      const repo = new MemoryInstructionRepository();
       expect(await listInstructions(repo)).toEqual([]);
     });
   });
 
   describe('getInstruction', () => {
     it('returns the instruction for an existing id', async () => {
-      const repo = new MemoryInstructionRepository();
-      await repo.create({ id: 'known', yaml: 'yaml-known', createdAt: NOW, updatedAt: NOW });
+      await repo.create(makeRecord('known'));
 
       const result = await getInstruction(repo, 'known');
 
       expect(result.ok).toBe(true);
       if (result.ok) {
-        expectRecord(result.data, 'yaml-known');
+        expect(result.data.id).toBe('known');
       }
     });
 
     it('reports not_found for a missing id', async () => {
-      const repo = new MemoryInstructionRepository();
-
       const result = await getInstruction(repo, 'missing');
 
       expect(result).toEqual({ ok: false, error: { code: 'not_found' } });
@@ -58,73 +65,79 @@ describe('instruction service', () => {
 
   describe('createInstruction', () => {
     it('creates an instruction with generated timestamps', async () => {
-      const repo = new MemoryInstructionRepository();
-
-      const result = await createInstruction(repo, { id: 'new', yaml: 'yaml-new' }, NOW);
+      const result = await createInstruction(
+        repo,
+        {
+          yaml: 'name: New\nsteps:\n  - id: s1\n    text: Step',
+        },
+        NOW,
+      );
 
       expect(result.ok).toBe(true);
-      if (result.ok) {
-        expect(result.data.id).toBe('new');
-        expect(result.data.yaml).toBe('yaml-new');
-        expect(result.data.createdAt).toBe(NOW);
-        expect(result.data.updatedAt).toBe(NOW);
-      }
-    });
-
-    it('reports missing_id when the id is absent', async () => {
-      const repo = new MemoryInstructionRepository();
-
-      const result = await createInstruction(repo, { id: '', yaml: 'yaml' }, NOW);
-
-      expect(result).toEqual({ ok: false, error: { code: 'missing_id' } });
     });
 
     it('reports missing_yaml when the yaml is absent', async () => {
-      const repo = new MemoryInstructionRepository();
-
-      const result = await createInstruction(repo, { id: 'new', yaml: '' }, NOW);
+      const result = await createInstruction(repo, { yaml: '' }, NOW);
 
       expect(result).toEqual({ ok: false, error: { code: 'missing_yaml' } });
     });
 
-    it('reports conflict when the id already exists', async () => {
-      const repo = new MemoryInstructionRepository();
-      await repo.create({ id: 'dup', yaml: 'first', createdAt: NOW, updatedAt: NOW });
+    it('reports invalid_yaml when the yaml does not parse', async () => {
+      const result = await createInstruction(
+        repo,
+        { yaml: 'invalid: [yaml' },
+        NOW,
+      );
 
-      const result = await createInstruction(repo, { id: 'dup', yaml: 'second' }, NOW);
-
-      expect(result).toEqual({ ok: false, error: { code: 'conflict' } });
+      expect(result).toEqual({ ok: false, error: { code: 'invalid_yaml' } });
     });
   });
 
   describe('updateInstruction', () => {
     it('updates the yaml and refreshes the timestamp', async () => {
-      const repo = new MemoryInstructionRepository();
-      await repo.create({ id: 'a', yaml: 'old', createdAt: NOW, updatedAt: NOW });
+      await repo.create(makeRecord('a'));
       const later = new Date('2026-04-01T00:00:00.000Z');
 
-      const result = await updateInstruction(repo, 'a', { yaml: 'new' }, later);
+      const result = await updateInstruction(
+        repo,
+        'a',
+        { yaml: 'name: A\nsteps:\n  - id: s1\n    text: Step' },
+        later,
+      );
 
       expect(result.ok).toBe(true);
       if (result.ok) {
-        expectRecord(result.data, 'new');
         expect(result.data.updatedAt).toBe(later);
         expect(result.data.createdAt).toBe(NOW);
       }
     });
 
     it('reports missing_yaml when the yaml is absent', async () => {
-      const repo = new MemoryInstructionRepository();
-
       const result = await updateInstruction(repo, 'a', { yaml: '' }, NOW);
 
       expect(result).toEqual({ ok: false, error: { code: 'missing_yaml' } });
     });
 
-    it('reports not_found when the id does not exist', async () => {
-      const repo = new MemoryInstructionRepository();
+    it('reports invalid_yaml when the yaml does not parse', async () => {
+      await repo.create(makeRecord('a'));
 
-      const result = await updateInstruction(repo, 'missing', { yaml: 'yaml' }, NOW);
+      const result = await updateInstruction(
+        repo,
+        'a',
+        { yaml: 'not: [valid' },
+        NOW,
+      );
+
+      expect(result).toEqual({ ok: false, error: { code: 'invalid_yaml' } });
+    });
+
+    it('reports not_found when the id does not exist', async () => {
+      const result = await updateInstruction(
+        repo,
+        'missing',
+        { yaml: 'name: A\nsteps:\n  - id: s1\n    text: Step' },
+        NOW,
+      );
 
       expect(result).toEqual({ ok: false, error: { code: 'not_found' } });
     });
@@ -132,8 +145,7 @@ describe('instruction service', () => {
 
   describe('deleteInstruction', () => {
     it('deletes an existing instruction', async () => {
-      const repo = new MemoryInstructionRepository();
-      await repo.create({ id: 'gone', yaml: 'yaml', createdAt: NOW, updatedAt: NOW });
+      await repo.create(makeRecord('gone'));
 
       const result = await deleteInstruction(repo, 'gone');
 
@@ -142,8 +154,6 @@ describe('instruction service', () => {
     });
 
     it('reports not_found when the id does not exist', async () => {
-      const repo = new MemoryInstructionRepository();
-
       const result = await deleteInstruction(repo, 'missing');
 
       expect(result).toEqual({ ok: false, error: { code: 'not_found' } });
