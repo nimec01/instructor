@@ -72,6 +72,14 @@ function clearFilters() {
   selectedTags.value = [];
   durationRange.value = '';
 }
+
+function typeLabel(type: string): string {
+  const labels: Record<string, string> = {
+    recipe: t('editor.typeRecipe'),
+  };
+
+  return labels[type] ?? type;
+}
 </script>
 
 <template>
@@ -195,7 +203,7 @@ function clearFilters() {
                 v-if="summary.type"
                 class="badge badge-outline badge-sm"
               >
-                {{ t('editor.typeLabel') }}: {{ summary.type }}
+                {{ t('editor.typeLabel') }}: {{ typeLabel(summary.type) }}
               </span>
               <span
                 v-for="tag in summary.tags"
