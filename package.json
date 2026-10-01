@@ -3,7 +3,7 @@
   "type": "module",
   "version": "0.0.2",
   "private": true,
-  "packageManager": "pnpm@11.24.0",
+  "packageManager": "pnpm@12.8.1",
   "description": "Playable instructions",
   "license": "AGPL-3.0-or-later",
   "keywords": [
@@ -38,36 +38,36 @@
     "lint:fix": "eslint --fix"
   },
   "dependencies": {
-    "@libsql/client": "0.17.4",
+    "@libsql/client": "0.18.0",
     "@nuxtjs/i18n": "10.6.0",
     "@tailwindcss/vite": "4.3.3",
-    "daisyui": "5.7.22",
-    "drizzle-orm": "0.45.2",
-    "js-yaml": "5.4.1",
+    "daisyui": "5.7.46",
+    "drizzle-orm": "0.45.3",
+    "js-yaml": "5.4.2",
     "nuxt": "4.5.2",
     "pino": "^10.3.1",
     "pino-pretty": "^13.1.3",
     "tailwindcss": "4.3.3",
     "uuid": "^14.0.2",
-    "vue": "3.5.42",
-    "vue-router": "5.3.0",
-    "zod": "4.5.4"
+    "vue": "3.5.43",
+    "vue-router": "5.3.1",
+    "zod": "4.6.5"
   },
   "devDependencies": {
-    "@antfu/eslint-config": "9.3.0",
-    "@changesets/cli": "3.0.1",
-    "@iconify/json": "2.2.521",
-    "@playwright/test": "1.62.1",
+    "@antfu/eslint-config": "9.5.1",
+    "@changesets/cli": "3.0.3",
+    "@iconify/json": "2.2.535",
+    "@playwright/test": "1.63.0",
     "@types/js-yaml": "4.0.9",
-    "@types/node": "26.4.0",
-    "drizzle-kit": "0.31.10",
-    "eslint": "10.9.1",
-    "tsx": "4.23.13",
+    "@types/node": "26.6.3",
+    "drizzle-kit": "0.31.11",
+    "eslint": "10.11.0",
+    "tsx": "4.23.15",
     "typescript": "6.0.3",
-    "unplugin-icons": "23.0.1",
+    "unplugin-icons": "24.0.0",
     "unplugin-vue-components": "32.1.0",
-    "vitest": "4.1.11",
+    "vitest": "5.0.2",
     "vue-tsc": "3.3.11",
-    "wrangler": "4.127.0"
+    "wrangler": "4.143.0"
   }
 }
