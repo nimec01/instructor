@@ -1,6 +1,8 @@
 <script setup lang="ts">
 import type { PreCheckState } from '~/lib/playback/precheck';
+import { computed, ref } from 'vue';
 import IconArrowLeft from '~icons/tabler/arrow-left';
+import { isPreCheckSatisfied } from '~/lib/playback/precheck';
 
 const props = defineProps<{
   instructionName: string;
@@ -18,6 +20,28 @@ const emit = defineEmits<{
 }>();
 
 const { t } = useI18n();
+
+const showError = ref(false);
+const errorItems = ref<string[]>([]);
+
+const satisfied = computed(() => isPreCheckSatisfied(props.state));
+
+function handleStart() {
+  if (!satisfied.value) {
+    showError.value = true;
+    const requiredNames = props.state.items.filter(item => item.required).map(item => item.name);
+    const confirmedSet = new Set(props.state.confirmedItems);
+    const acknowledgedSet = new Set(props.state.acknowledgedMissing);
+    errorItems.value = requiredNames.filter(name => !confirmedSet.has(name) && !acknowledgedSet.has(name));
+    return;
+  }
+  showError.value = false;
+  emit('start', false);
+}
+
+function isHighlighted(name: string) {
+  return showError.value && errorItems.value.includes(name);
+}
 </script>
 
 <template>
@@ -33,11 +57,18 @@ const { t } = useI18n();
       {{ t('precheck.noItemsRequired') }}
     </div>
 
+    <div v-if="showError" class="alert alert-error w-full max-w-md">
+      <div class="flex flex-col gap-2">
+        <span>{{ t('precheck.incompleteError') }}</span>
+      </div>
+    </div>
+
     <div class="w-full max-w-md space-y-2">
       <div
         v-for="item in props.state.items"
         :key="item.name"
-        class="flex items-center gap-3 rounded-box border border-base-300 p-3"
+        class="flex items-center gap-3 rounded-box border p-3"
+        :class="isHighlighted(item.name) ? 'border-error bg-error/10' : 'border-base-300'"
       >
         <label class="flex flex-1 cursor-pointer items-center gap-3">
           <input
@@ -72,7 +103,7 @@ const { t } = useI18n();
         <IconArrowLeft class="h-4 w-4" />
         {{ t('app.back') }}
       </button>
-      <button class="btn btn-primary" :disabled="!props.canProceed" @click="emit('start', false)">
+      <button class="btn btn-primary" @click="handleStart">
         {{ t('app.start') }}
       </button>
     </div>

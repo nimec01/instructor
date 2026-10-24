@@ -109,6 +109,7 @@
     "toolsLabel": "Hilfsmittel",
     "ingredientsLabel": "Zutaten",
     "missingAcknowledged": "Fehlt (best\u00e4tigt)",
-    "markMissing": "Als fehlend markieren"
+    "markMissing": "Als fehlend markieren",
+    "incompleteError": "Bitte bestätige oder markiere alle erforderlichen Elemente als fehlend, bevor du beginnst."
   }
 }

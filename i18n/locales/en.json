@@ -109,6 +109,7 @@
     "toolsLabel": "Tools",
     "ingredientsLabel": "Ingredients",
     "missingAcknowledged": "Missing (acknowledged)",
-    "markMissing": "Mark missing"
+    "markMissing": "Mark missing",
+    "incompleteError": "Please confirm or mark as missing all required items before starting."
   }
 }
