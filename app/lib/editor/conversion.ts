@@ -43,7 +43,8 @@ export function applyTemplate(template: 'recipe' | 'chore'): WizardState {
 function cleanStepForYaml(step: WizardStep): Record<string, unknown> {
   const out: Record<string, unknown> = {};
 
-  out.id = step.id;
+  if (step.id && step.id.trim())
+    out.id = step.id;
   out.text = step.text;
 
   if (step.duration)
@@ -126,17 +127,26 @@ export function yamlToWizard(yamlText: string): WizardResult {
   state.tools = inst.tools?.join(', ') ?? '';
   state.estimated_duration = inst.estimated_duration ?? '';
 
-  state.steps = inst.steps.map(step => ({
-    id: step.id,
-    text: step.text,
-    duration: step.duration ?? '',
-    image: step.image ?? '',
-    video: step.video ?? '',
-    instruction: step.instruction ?? '',
-    sync_end: step.sync_end ?? false,
-    group: step.group ?? '',
-    optional: step.optional ?? false,
-  }));
+  state.steps = inst.steps.map((step) => {
+    const wizardStep = emptyStep();
+    wizardStep.id = step.id ?? '';
+    wizardStep.text = step.text;
+    if (step.duration)
+      wizardStep.duration = step.duration as string;
+    if (step.image)
+      wizardStep.image = step.image;
+    if (step.video)
+      wizardStep.video = step.video;
+    if (step.instruction)
+      wizardStep.instruction = step.instruction;
+    if (step.sync_end)
+      wizardStep.sync_end = step.sync_end;
+    if (step.group)
+      wizardStep.group = step.group;
+    if (step.optional)
+      wizardStep.optional = step.optional;
+    return wizardStep;
+  });
 
   if (state.steps.length === 0)
     state.steps.push(emptyStep());

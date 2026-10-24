@@ -13,7 +13,7 @@ export type DurationString = z.infer<typeof DurationString>;
 
 export const StepSchema = z
   .object({
-    id: z.string(),
+    id: z.string().optional(),
     text: z.string(),
     duration: DurationString.optional(),
     image: z.string().optional(),

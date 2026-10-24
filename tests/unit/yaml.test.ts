@@ -158,16 +158,16 @@ steps: []
     expect(result.ok).toBe(false);
   });
 
-  it('rejects step without id', () => {
+  it('accepts step without id', () => {
     const yaml = `
 name: Test
 steps:
   - text: Missing ID
 `;
     const result = parseInstruction(yaml);
-    expect(result.ok).toBe(false);
-    if (!result.ok) {
-      expect(result.errors.some(e => e.path.includes('0') && e.path.includes('id'))).toBe(true);
+    expect(result.ok).toBe(true);
+    if (result.ok) {
+      expect(result.data.steps[0]!.text).toBe('Missing ID');
     }
   });
 

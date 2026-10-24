@@ -15,9 +15,9 @@ export function flattenSteps(
   return flattenInstruction(instruction, ownerUuid, resolve, new Set());
 }
 
-function toFlatStep(step: InstructionBase['steps'][number], ownerUuid: string): FlatStep {
+function toFlatStep(step: InstructionBase['steps'][number], ownerUuid: string, sourceStepIndex: number): FlatStep {
   const flatStep: FlatStep = {
-    id: step.id,
+    id: step.id ?? `step-${sourceStepIndex + 1}`,
     text: step.text,
     originInstructionId: ownerUuid,
   };
@@ -53,9 +53,9 @@ function flattenInstruction(
 ): FlattenResult {
   const flatSteps: FlatStep[] = [];
 
-  for (const step of instruction.steps) {
+  for (const [index, step] of instruction.steps.entries()) {
     if (!step.instruction) {
-      flatSteps.push(toFlatStep(step, ownerUuid));
+      flatSteps.push(toFlatStep(step, ownerUuid, index));
       continue;
     }
 

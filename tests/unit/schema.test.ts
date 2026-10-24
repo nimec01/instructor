@@ -71,8 +71,8 @@ describe('stepSchema', () => {
     expect(StepSchema.parse(full)).toEqual(full);
   });
 
-  it('rejects step without id', () => {
-    expect(() => StepSchema.parse({ text: 'Do something' })).toThrow();
+  it('accepts step without id', () => {
+    expect(StepSchema.parse({ text: 'Do something' })).toEqual({ text: 'Do something' });
   });
 
   it('rejects step without text', () => {
