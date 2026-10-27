@@ -216,9 +216,6 @@ export function usePlayback(
       return;
     }
     if (restart) {
-      if (storage) {
-        storage.remove(STORAGE_KEY_SESSION);
-      }
       session.value = undefined;
       resetPrecheckState();
       phase.value = 'precheck';

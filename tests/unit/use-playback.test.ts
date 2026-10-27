@@ -169,7 +169,7 @@ describe('usePlayback', () => {
 
     expect(pb.phase.value).toBe('precheck');
     expect(pb.session.value).toBeUndefined();
-    expect(storage.get('session')).toBeUndefined();
+    expect(storage.get('session')).toBeDefined();
   });
 
   it('starting from the pre-check after a restart starts a fresh session', () => {
@@ -237,7 +237,7 @@ describe('usePlayback', () => {
     expect(pb.currentStep.value?.id).toBe('s3');
   });
 
-  it('restarting clears the saved session', () => {
+  it('restarting preserves the saved session until a new session starts', async () => {
     const instruction = ref(makeInstruction());
     const plan = ref(roughGuide);
     const storage = createMemoryStorage();
@@ -245,12 +245,50 @@ describe('usePlayback', () => {
 
     pb.startPlayback();
     pb.completeStep('s1');
+    await nextTick();
     expect(pb.session.value?.completedSteps).toContain('s1');
 
     pb.startPlayback(true);
 
     expect(pb.session.value).toBeUndefined();
-    expect(storage.get('session')).toBeUndefined();
+    expect(storage.get('session')).toBeDefined();
+
+    pb.startPlayback(false);
+    await nextTick();
+
+    expect(storage.get('session')).toBeDefined();
+    expect(pb.session.value?.completedSteps).toEqual([]);
+  });
+
+  it('overwrites the saved session when starting a new session', async () => {
+    const instruction = ref(makeInstruction());
+    const plan = ref(roughGuide);
+    const storage = createMemoryStorage();
+    storage.set('session', {
+      instructionId: 'pasta',
+      stepIds: ['s1', 's2', 's3'],
+      durations: {},
+      currentStepIndex: 2,
+      completedSteps: ['s1', 's2'],
+      skippedSteps: [],
+      timer: { stepTimers: {}, currentStepId: 's3', totalElapsed: 30 },
+      paused: false,
+    });
+
+    const pb = usePlayback(instruction, plan, 'pasta', storage);
+    pb.startPlayback(true);
+    pb.startPlayback(false);
+    await nextTick();
+
+    const saved = storage.get('session') as {
+      currentStepIndex: number;
+      completedSteps: string[];
+      timer: { currentStepId: string; totalElapsed: number };
+    };
+    expect(saved.currentStepIndex).toBe(0);
+    expect(saved.completedSteps).toEqual([]);
+    expect(saved.timer.currentStepId).toBe('s1');
+    expect(saved.timer.totalElapsed).toBe(0);
   });
 
   it('confirms and acknowledges precheck items', () => {
