@@ -10,6 +10,7 @@ export interface PlaybackSession {
   skippedSteps: string[];
   timer: TimerState;
   paused: boolean;
+  lastUpdatedAt?: number;
 }
 
 export type SessionAction
@@ -49,6 +50,7 @@ function startSession(
     skippedSteps: [],
     timer: createTimerState(stepIds, stepIds[0] ?? '', durations),
     paused: false,
+    lastUpdatedAt: Date.now(),
   };
 }
 
@@ -71,6 +73,7 @@ function completeStep(session: PlaybackSession, stepId: string): PlaybackSession
     completedSteps,
     currentStepIndex,
     timer: { ...session.timer, currentStepId },
+    lastUpdatedAt: Date.now(),
   };
 }
 
@@ -101,15 +104,16 @@ function skipStep(session: PlaybackSession, stepId: string): PlaybackSession {
     skippedSteps,
     currentStepIndex,
     timer: { ...session.timer, currentStepId },
+    lastUpdatedAt: Date.now(),
   };
 }
 
 function pauseSession(session: PlaybackSession): PlaybackSession {
-  return { ...session, paused: true };
+  return { ...session, paused: true, lastUpdatedAt: Date.now() };
 }
 
 function resumeSession(session: PlaybackSession): PlaybackSession {
-  return { ...session, paused: false };
+  return { ...session, paused: false, lastUpdatedAt: Date.now() };
 }
 
 function navigate(session: PlaybackSession, stepId: string): PlaybackSession {
@@ -135,6 +139,7 @@ function navigate(session: PlaybackSession, stepId: string): PlaybackSession {
     ...session,
     currentStepIndex,
     timer,
+    lastUpdatedAt: Date.now(),
   };
 }
 

@@ -7,7 +7,7 @@ import type { FlatStep, PlaybackPlan } from '~/lib/playback/types';
 import { computed, onUnmounted, ref, watch } from 'vue';
 import { createPreCheckItems, initialPreCheckState, isPreCheckSatisfied } from '~/lib/playback/precheck';
 import { isSessionComplete, sessionReducer } from '~/lib/playback/session';
-import { tickTimer } from '~/lib/playback/timer';
+import { adjustTimerForElapsedTime, tickTimer } from '~/lib/playback/timer';
 
 const STORAGE_KEY_SESSION = 'session';
 
@@ -82,7 +82,22 @@ export function usePlayback(
     && 'instructionId' in savedSession
     && (savedSession as { instructionId: string }).instructionId === instructionId;
 
-  const session = ref<PlaybackSession | undefined>(hasSaved ? (savedSession as PlaybackSession) : undefined);
+  let initialSession: PlaybackSession | undefined;
+  if (hasSaved && savedSession && typeof savedSession === 'object') {
+    const loaded = savedSession as PlaybackSession;
+    if (typeof loaded.lastUpdatedAt === 'number') {
+      const now = Date.now();
+      const elapsedMs = now - loaded.lastUpdatedAt;
+      if (elapsedMs > 0) {
+        const elapsedSeconds = elapsedMs / 1000;
+        loaded.timer = adjustTimerForElapsedTime(loaded.timer, elapsedSeconds);
+        loaded.lastUpdatedAt = now;
+      }
+    }
+    initialSession = loaded;
+  }
+
+  const session = ref<PlaybackSession | undefined>(initialSession);
   const phase = ref<PlaybackPhase>(hasSaved ? 'resume' : 'precheck');
   const timerOffset = ref(0);
   let timerInterval: ReturnType<typeof setInterval> | null = null;
@@ -126,6 +141,9 @@ export function usePlayback(
     if (isSessionComplete(session.value)) {
       storage.remove(STORAGE_KEY_SESSION);
       return;
+    }
+    if (session.value.paused) {
+      session.value = { ...session.value, lastUpdatedAt: Date.now() };
     }
     storage.set(STORAGE_KEY_SESSION, session.value);
   }

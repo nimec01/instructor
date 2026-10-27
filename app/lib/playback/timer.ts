@@ -48,6 +48,41 @@ export function tickTimer(state: TimerState, now: number): TimerState {
   };
 }
 
+export function adjustTimerForElapsedTime(state: TimerState, elapsedSeconds: number): TimerState {
+  if (elapsedSeconds <= 0) {
+    return state;
+  }
+
+  const stepTimers = { ...state.stepTimers };
+  const current = stepTimers[state.currentStepId];
+
+  if (!current) {
+    return {
+      ...state,
+      totalElapsed: state.totalElapsed + elapsedSeconds,
+    };
+  }
+
+  const updatedCurrent = { ...current };
+
+  updatedCurrent.elapsed += elapsedSeconds;
+
+  if (updatedCurrent.countdownRemaining !== undefined) {
+    updatedCurrent.countdownRemaining = Math.max(0, updatedCurrent.countdownRemaining - elapsedSeconds);
+    if (updatedCurrent.countdownRemaining === 0) {
+      updatedCurrent.complete = true;
+    }
+  }
+
+  stepTimers[state.currentStepId] = updatedCurrent;
+
+  return {
+    ...state,
+    stepTimers,
+    totalElapsed: state.totalElapsed + elapsedSeconds,
+  };
+}
+
 export function navigateToStep(state: TimerState, stepId: string): TimerState {
   if (stepId === state.currentStepId) {
     return state;
