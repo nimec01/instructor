@@ -5,7 +5,8 @@ import IconBrush from '~icons/tabler/brush';
 import IconChefHat from '~icons/tabler/chef-hat';
 import IconPlus from '~icons/tabler/plus';
 import IconTrash from '~icons/tabler/trash';
-import IconX from '~icons/tabler/x';
+
+type OptionalField = 'id' | 'duration' | 'group' | 'instruction' | 'optional' | 'sync_end' | 'media';
 
 const props = defineProps<{
   state: WizardState;
@@ -23,6 +24,7 @@ const emit = defineEmits<{
 const { t } = useI18n();
 
 const { data: availableInstructions } = useFetch<InstructionSummary[]>('/api/instructions');
+const activeFields = ref<Record<number, Set<OptionalField>>>({});
 
 const instructionOptions = computed(() => {
   const options = availableInstructions.value ?? [];
@@ -38,6 +40,56 @@ function updateStep(index: number, field: keyof WizardStep, value: string | bool
     i === index ? { ...step, [field]: value } : step,
   );
   emit('update:state', { ...props.state, steps });
+}
+
+function hasField(index: number, field: OptionalField, step: WizardStep): boolean {
+  if (activeFields.value[index]?.has(field))
+    return true;
+
+  switch (field) {
+    case 'id':
+      return Boolean(step.id);
+    case 'duration':
+      return Boolean(step.duration);
+    case 'group':
+      return Boolean(step.group);
+    case 'instruction':
+      return Boolean(step.instruction);
+    case 'optional':
+      return step.optional;
+    case 'sync_end':
+      return step.sync_end;
+    case 'media':
+      return Boolean(step.image || step.video);
+  }
+}
+
+function addField(index: number, field: OptionalField) {
+  const fields = new Set(activeFields.value[index] ?? []);
+  fields.add(field);
+  activeFields.value = { ...activeFields.value, [index]: fields };
+
+  if (field === 'optional' || field === 'sync_end')
+    updateStep(index, field, true);
+}
+
+function removeField(index: number, field: OptionalField) {
+  const fields = new Set(activeFields.value[index] ?? []);
+  fields.delete(field);
+  activeFields.value = { ...activeFields.value, [index]: fields };
+
+  if (field === 'media') {
+    const steps = props.state.steps.map((step, stepIndex) =>
+      stepIndex === index ? { ...step, image: '', video: '' } : step,
+    );
+    emit('update:state', { ...props.state, steps });
+  } else if (field === 'optional' || field === 'sync_end') {
+    updateStep(index, field, false);
+  } else if (field === 'instruction') {
+    updateStep(index, field, '');
+  } else {
+    updateStep(index, field, '');
+  }
 }
 
 async function handleMediaUpload(index: number, event: Event) {
@@ -186,17 +238,6 @@ function removeStepMedia(index: number, field: 'image' | 'video') {
         <label class="floating-label">
           <input
             type="text"
-            :placeholder="t('editor.stepIdPlaceholder')"
-            class="input input-sm w-full"
-            :value="step.id"
-            @input="updateStep(index, 'id', ($event.target as HTMLInputElement).value)"
-          >
-          <span>{{ t('editor.idLabel') }}</span>
-        </label>
-
-        <label class="floating-label">
-          <input
-            type="text"
             :placeholder="t('editor.stepTextPlaceholder')"
             class="input input-sm w-full"
             :value="step.text"
@@ -205,79 +246,128 @@ function removeStepMedia(index: number, field: 'image' | 'video') {
           <span>{{ t('editor.textLabel') }}</span>
         </label>
 
-        <div class="flex flex-wrap gap-3">
-          <label class="floating-label flex-1 min-w-30">
-            <input
-              type="text"
-              :placeholder="t('editor.durationPlaceholder')"
-              class="input input-sm w-full"
-              :value="step.duration"
-              @input="updateStep(index, 'duration', ($event.target as HTMLInputElement).value)"
-            >
-            <span>{{ t('editor.durationLabel') }}</span>
-          </label>
-
-          <label class="floating-label flex-1 min-w-30">
-            <input
-              type="text"
-              :placeholder="t('editor.groupPlaceholder')"
-              class="input input-sm w-full"
-              :value="step.group"
-              @input="updateStep(index, 'group', ($event.target as HTMLInputElement).value)"
-            >
-            <span>{{ t('editor.groupLabel') }}</span>
-          </label>
-
-          <label class="floating-label flex-1 min-w-30">
-            <select
-              class="select select-sm w-full"
-              :value="step.instruction"
-              @change="updateStep(index, 'instruction', ($event.target as HTMLSelectElement).value)"
-            >
-              <option value="">{{ t('editor.nestedInstructionNone') }}</option>
-              <option
-                v-for="instruction in instructionOptions"
-                :key="instruction.id"
-                :value="instruction.id"
-              >
-                {{ instruction.name }}
-              </option>
-            </select>
-            <span>{{ t('editor.nestedInstructionLabel') }}</span>
-          </label>
+        <div class="flex flex-wrap gap-2">
+          <button
+            v-for="field in ([
+              { key: 'id', label: t('editor.addId') },
+              { key: 'duration', label: t('editor.addDuration') },
+              { key: 'group', label: t('editor.addGroup') },
+              { key: 'instruction', label: t('editor.addNestedInstruction') },
+              { key: 'optional', label: t('editor.addOptional') },
+              { key: 'sync_end', label: t('editor.addSyncEnd') },
+              { key: 'media', label: t('editor.addImage') },
+            ] as { key: OptionalField; label: string }[])"
+            v-show="!hasField(index, field.key, step)"
+            :key="field.key"
+            type="button"
+            class="btn btn-xs btn-outline"
+            @click="addField(index, field.key)"
+          >
+            <IconPlus class="h-3 w-3" />
+            {{ field.label }}
+          </button>
         </div>
 
-        <div class="flex flex-wrap gap-4">
-          <label class="flex items-center gap-2">
-            <input
-              type="checkbox"
-              class="checkbox checkbox-sm"
-              :checked="step.optional"
-              @change="updateStep(index, 'optional', ($event.target as HTMLInputElement).checked)"
-            >
-            <span class="text-sm">{{ t('editor.optionalLabel') }}</span>
-          </label>
+        <label v-if="hasField(index, 'id', step)" class="floating-label gap-1 h-8">
+          <input
+            type="text"
+            :placeholder="t('editor.stepIdPlaceholder')"
+            class="input input-sm w-full"
+            :value="step.id"
+            @input="updateStep(index, 'id', ($event.target as HTMLInputElement).value)"
+          >
+          <span>{{ t('editor.idLabel') }}</span>
+          <button type="button" class="btn btn-xs btn-ghost h-full" @click="removeField(index, 'id')">
+            <IconTrash />
+          </button>
+        </label>
 
-          <label class="flex items-center gap-2">
-            <input
-              type="checkbox"
-              class="checkbox checkbox-sm"
-              :checked="step.sync_end"
-              @change="updateStep(index, 'sync_end', ($event.target as HTMLInputElement).checked)"
+        <label v-if="hasField(index, 'duration', step)" class="floating-label gap-1 h-8">
+          <input
+            type="text"
+            :placeholder="t('editor.durationPlaceholder')"
+            class="input input-sm w-full"
+            :value="step.duration"
+            @input="updateStep(index, 'duration', ($event.target as HTMLInputElement).value)"
+          >
+          <span>{{ t('editor.durationLabel') }}</span>
+          <button type="button" class="btn btn-xs btn-ghost h-full" @click="removeField(index, 'duration')">
+            <IconTrash />
+          </button>
+        </label>
+
+        <label v-if="hasField(index, 'group', step)" class="floating-label gap-1 h-8">
+          <input
+            type="text"
+            :placeholder="t('editor.groupPlaceholder')"
+            class="input input-sm w-full"
+            :value="step.group"
+            @input="updateStep(index, 'group', ($event.target as HTMLInputElement).value)"
+          >
+          <span>{{ t('editor.groupLabel') }}</span>
+          <button type="button" class="btn btn-xs btn-ghost h-full" @click="removeField(index, 'group')">
+            <IconTrash />
+          </button>
+        </label>
+
+        <label v-if="hasField(index, 'instruction', step)" class="floating-label gap-1 h-8">
+          <select
+            class="select select-sm w-full"
+            :value="step.instruction"
+            @change="updateStep(index, 'instruction', ($event.target as HTMLSelectElement).value)"
+          >
+            <option value="">{{ t('editor.nestedInstructionNone') }}</option>
+            <option
+              v-for="instruction in instructionOptions"
+              :key="instruction.id"
+              :value="instruction.id"
             >
-            <span class="text-sm">{{ t('editor.syncEndLabel') }}</span>
-          </label>
+              {{ instruction.name }}
+            </option>
+          </select>
+          <span>{{ t('editor.nestedInstructionLabel') }}</span>
+          <button type="button" class="btn btn-xs btn-ghost h-full" @click="removeField(index, 'instruction')">
+            <IconTrash />
+          </button>
+        </label>
+
+        <div class="flex flex-wrap gap-4">
+          <div v-if="hasField(index, 'optional', step)" class="flex items-center gap-2">
+            <span class="badge badge-soft badge-primary">{{ t('editor.optionalLabel') }}</span>
+            <button
+              type="button"
+              class="btn btn-xs btn-ghost"
+              :aria-label="t('editor.removeOptional')"
+              @click="removeField(index, 'optional')"
+            >
+              <IconTrash />
+              {{ t('editor.removeOptional') }}
+            </button>
+          </div>
+
+          <div v-if="hasField(index, 'sync_end', step)" class="flex items-center gap-2">
+            <span class="badge badge-soft badge-primary">{{ t('editor.syncEndLabel') }}</span>
+            <button
+              type="button"
+              class="btn btn-xs btn-ghost"
+              :aria-label="t('editor.removeSyncEnd')"
+              @click="removeField(index, 'sync_end')"
+            >
+              <IconTrash />
+              {{ t('editor.removeSyncEnd') }}
+            </button>
+          </div>
         </div>
 
         <!-- Media -->
-        <div class="space-y-2">
+        <div v-if="hasField(index, 'media', step)" class="space-y-2">
           <div v-if="step.image" class="relative">
             <img :src="step.image" :alt="t('editor.stepMediaAlt')" class="max-h-32 rounded-box">
             <button
               class="btn btn-xs btn-circle btn-error absolute -top-2 -right-2"
               @click="removeStepMedia(index, 'image')"
             >
-              <IconX class="h-3 w-3" />
+              <IconTrash />
             </button>
           </div>
 
@@ -287,7 +377,7 @@ function removeStepMedia(index: number, field: 'image' | 'video') {
               class="btn btn-xs btn-circle btn-error absolute -top-2 -right-2"
               @click="removeStepMedia(index, 'video')"
             >
-              <IconX class="h-3 w-3" />
+              <IconTrash />
             </button>
           </div>
 
@@ -297,6 +387,10 @@ function removeStepMedia(index: number, field: 'image' | 'video') {
             class="file-input file-input-sm w-full"
             @change="handleMediaUpload(index, $event)"
           >
+          <button type="button" class="btn btn-xs btn-ghost" @click="removeField(index, 'media')">
+            <IconTrash />
+            {{ t('editor.removeImage') }}
+          </button>
         </div>
       </div>
 
