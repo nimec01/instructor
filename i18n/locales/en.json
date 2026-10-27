@@ -100,7 +100,8 @@
     "pauseTimer": "Pause",
     "keyboardShortcutsTooltip": "Keyboard shortcuts (?)",
     "branchLabel": "Branch {index}",
-    "stepsProgress": "{completed} / {total} steps"
+    "stepsProgress": "{completed} / {total} steps",
+    "endsAt": "Ends at {time}"
   },
   "precheck": {
     "screenTitle": "Pre-check: {name}",

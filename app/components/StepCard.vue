@@ -43,6 +43,19 @@ const clockProgress = computed(() => {
   const remaining = countdownRemaining.value;
   return ((props.step.duration - remaining) / props.step.duration) * 100;
 });
+
+const endsAt = computed(() => {
+  if (!hasDuration.value) {
+    return null;
+  }
+
+  const now = Date.now();
+  const endTime = new Date(now + countdownRemaining.value * 1000);
+  const hours = endTime.getHours().toString().padStart(2, '0');
+  const minutes = endTime.getMinutes().toString().padStart(2, '0');
+
+  return `${hours}:${minutes}`;
+});
 </script>
 
 <template>
@@ -106,9 +119,14 @@ const clockProgress = computed(() => {
           {{ formatDuration(countdownRemaining) }}
         </span>
       </div>
-      <div v-if="hasDuration" class="flex flex-col">
-        <span class="text-base-content/50">{{ t('playback.elapsed') }}</span>
-        <span class="font-mono text-lg">{{ formatDuration(elapsed) }}</span>
+      <div v-if="hasDuration" class="flex flex-col gap-1">
+        <div class="flex flex-col">
+          <span class="text-base-content/50">{{ t('playback.elapsed') }}</span>
+          <span class="font-mono text-lg">{{ formatDuration(elapsed) }}</span>
+        </div>
+        <div v-if="endsAt" class="text-base-content/70">
+          {{ t('playback.endsAt', { time: endsAt }) }}
+        </div>
       </div>
     </div>
 

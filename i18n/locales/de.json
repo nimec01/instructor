@@ -100,7 +100,8 @@
     "pauseTimer": "Pause",
     "keyboardShortcutsTooltip": "Tastaturk\u00fcrzel (?)",
     "branchLabel": "Zweig {index}",
-    "stepsProgress": "{completed} / {total} Schritte"
+    "stepsProgress": "{completed} / {total} Schritte",
+    "endsAt": "Endet um {time}"
   },
   "precheck": {
     "screenTitle": "Vorpr\u00fcfung: {name}",
