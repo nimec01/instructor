@@ -4,7 +4,7 @@ import type { PreCheckState } from '~/lib/playback/precheck';
 import type { PlaybackSession } from '~/lib/playback/session';
 import type { StorageAdapter } from '~/lib/playback/storage';
 import type { FlatStep, PlaybackPlan } from '~/lib/playback/types';
-import { computed, onUnmounted, ref, watch } from 'vue';
+import { computed, getCurrentInstance, onUnmounted, ref, watch } from 'vue';
 import { createPreCheckItems, initialPreCheckState, isPreCheckSatisfied } from '~/lib/playback/precheck';
 import { isSessionComplete, sessionReducer } from '~/lib/playback/session';
 import { adjustTimerForElapsedTime, tickTimer } from '~/lib/playback/timer';
@@ -296,7 +296,9 @@ export function usePlayback(
     };
   }
 
-  onUnmounted(stopTimer);
+  if (getCurrentInstance()) {
+    onUnmounted(stopTimer);
+  }
 
   return {
     phase,

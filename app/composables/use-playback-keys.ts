@@ -1,6 +1,6 @@
 import type { Ref } from 'vue';
 import type { PlaybackPhase } from './use-playback';
-import { onMounted, onUnmounted } from 'vue';
+import { getCurrentInstance, onMounted, onUnmounted } from 'vue';
 
 interface PlaybackActions {
   completeCurrentStep: () => void;
@@ -47,11 +47,13 @@ export function usePlaybackKeys(
     }
   }
 
-  onMounted(() => {
-    window.addEventListener('keydown', handleKeydown);
-  });
+  if (getCurrentInstance()) {
+    onMounted(() => {
+      window.addEventListener('keydown', handleKeydown);
+    });
 
-  onUnmounted(() => {
-    window.removeEventListener('keydown', handleKeydown);
-  });
+    onUnmounted(() => {
+      window.removeEventListener('keydown', handleKeydown);
+    });
+  }
 }
