@@ -66,7 +66,10 @@ describe('memoryInstructionRepository', () => {
     await repo.create(makeRecord('a', 'old'));
     const updatedAt = new Date('2026-02-01T00:00:00.000Z');
 
-    const updated = await repo.update({ ...makeRecord('a', 'new'), updatedAt });
+    const updated = await repo.update({
+      ...makeRecord('a', 'new'),
+      updatedAt,
+    });
 
     expect(updated?.yaml).toBe('new');
     expect(updated?.updatedAt).toBe(updatedAt);

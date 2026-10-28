@@ -9,7 +9,9 @@ export class MemoryInstructionRepository implements InstructionRepository {
   private readonly records = new Map<string, InstructionRecord>();
 
   async list(): Promise<InstructionRecord[]> {
-    return [...this.records.values()].sort((left, right) => left.name.localeCompare(right.name));
+    return [
+      ...this.records.values(),
+    ].sort((left, right) => left.name.localeCompare(right.name));
   }
 
   async getById(id: string): Promise<InstructionRecord | null> {

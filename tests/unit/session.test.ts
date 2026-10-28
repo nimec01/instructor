@@ -20,9 +20,24 @@ describe('session reducer', () => {
       expect(session.skippedSteps).toEqual([]);
       expect(session.timer).toEqual({
         stepTimers: {
-          s1: { duration: undefined, countdownRemaining: undefined, elapsed: 0, complete: false },
-          s2: { duration: undefined, countdownRemaining: undefined, elapsed: 0, complete: false },
-          s3: { duration: undefined, countdownRemaining: undefined, elapsed: 0, complete: false },
+          s1: {
+            duration: undefined,
+            countdownRemaining: undefined,
+            elapsed: 0,
+            complete: false,
+          },
+          s2: {
+            duration: undefined,
+            countdownRemaining: undefined,
+            elapsed: 0,
+            complete: false,
+          },
+          s3: {
+            duration: undefined,
+            countdownRemaining: undefined,
+            elapsed: 0,
+            complete: false,
+          },
         },
         currentStepId: 's1',
         totalElapsed: 0,

@@ -41,7 +41,10 @@ describe('storage adapter', () => {
 
     it('stores complex nested objects', () => {
       const storage = createMemoryStorage();
-      const data = { steps: ['a', 'b'], nested: { x: 1 } };
+      const data = {
+        steps: ['a', 'b'],
+        nested: { x: 1 },
+      };
       storage.set('complex', data);
 
       expect(storage.get('complex')).toEqual(data);

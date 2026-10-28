@@ -60,7 +60,12 @@ describe('buildPlaybackPlan', () => {
       estimated_duration: '30m' as DurationString,
       steps: [
         { id: 's1', text: 'First' },
-        { id: 's2', text: 'Start sub', instruction: 'child', sync_end: true },
+        {
+          id: 's2',
+          text: 'Start sub',
+          instruction: 'child',
+          sync_end: true,
+        },
       ],
     };
 
@@ -72,7 +77,9 @@ describe('buildPlaybackPlan', () => {
       ],
     };
 
-    const resolver = (id: string) => (id === 'child' ? child : undefined);
+    const resolver = (id: string) => (id === 'child'
+      ? child
+      : undefined);
     const plan = buildPlaybackPlan(parent, 'uuid-parent', resolver);
 
     if (!plan.ok || plan.kind !== 'plan')
@@ -89,7 +96,12 @@ describe('buildPlaybackPlan', () => {
       name: 'Parent',
       steps: [
         { id: 's1', text: 'First' },
-        { id: 's2', text: 'Start sub', instruction: 'child', sync_end: true },
+        {
+          id: 's2',
+          text: 'Start sub',
+          instruction: 'child',
+          sync_end: true,
+        },
       ],
     };
 
@@ -101,7 +113,9 @@ describe('buildPlaybackPlan', () => {
       ],
     };
 
-    const resolver = (id: string) => (id === 'child' ? child : undefined);
+    const resolver = (id: string) => (id === 'child'
+      ? child
+      : undefined);
     const plan = buildPlaybackPlan(parent, 'uuid-parent', resolver);
 
     if (!plan.ok || plan.kind !== 'plan')
@@ -118,7 +132,12 @@ describe('buildPlaybackPlan', () => {
       estimated_duration: '30m' as DurationString,
       steps: [
         { id: 's1', text: 'First' },
-        { id: 's2', text: 'Start sub', instruction: 'child', sync_end: true },
+        {
+          id: 's2',
+          text: 'Start sub',
+          instruction: 'child',
+          sync_end: true,
+        },
       ],
     };
 
@@ -129,7 +148,9 @@ describe('buildPlaybackPlan', () => {
       ],
     };
 
-    const resolver = (id: string) => (id === 'child' ? child : undefined);
+    const resolver = (id: string) => (id === 'child'
+      ? child
+      : undefined);
     const plan = buildPlaybackPlan(parent, 'uuid-parent', resolver);
 
     if (!plan.ok || plan.kind !== 'plan')
@@ -169,7 +190,9 @@ describe('buildPlaybackPlan', () => {
       ],
     };
 
-    const plan = buildPlaybackPlan(instruction, 'uuid-self', id => (id === 'self' ? instruction : undefined));
+    const plan = buildPlaybackPlan(instruction, 'uuid-self', id => (id === 'self'
+      ? instruction
+      : undefined));
 
     expect(plan.ok).toBe(false);
     expect(plan.kind).toBe('flatten_error');

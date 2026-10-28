@@ -94,7 +94,10 @@ function flattenInstruction(
 
     if (step.duration && childSteps.length > 0 && childSteps[0]!.duration === undefined) {
       childSteps = [
-        { ...childSteps[0]!, duration: parseDuration(step.duration) },
+        {
+          ...childSteps[0]!,
+          duration: parseDuration(step.duration),
+        },
         ...childSteps.slice(1),
       ];
     }

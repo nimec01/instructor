@@ -50,7 +50,9 @@ export function usePlayback(
   const plan = computed(() => planRef.value);
 
   const precheckItems = computed(() => {
-    return instruction.value ? createPreCheckItems(instruction.value) : [];
+    return instruction.value
+      ? createPreCheckItems(instruction.value)
+      : [];
   });
   const precheckState = ref<PreCheckState>(
     initialPreCheckState(precheckItems.value),
@@ -143,7 +145,10 @@ export function usePlayback(
       return;
     }
     if (session.value.paused) {
-      session.value = { ...session.value, lastUpdatedAt: Date.now() };
+      session.value = {
+        ...session.value,
+        lastUpdatedAt: Date.now(),
+      };
     }
     storage.set(STORAGE_KEY_SESSION, session.value);
   }
@@ -246,7 +251,9 @@ export function usePlayback(
   });
 
   const isComplete = computed(() => {
-    return session.value ? isSessionComplete(session.value) : false;
+    return session.value
+      ? isSessionComplete(session.value)
+      : false;
   });
 
   const elapsedFormatted = computed(() => {

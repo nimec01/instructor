@@ -26,7 +26,9 @@ onMounted(async () => {
     editor.updateYamlText(record.yaml);
     editor.switchToWizard();
   } catch (e) {
-    fetchError.value = e instanceof Error ? e.message : t('editor.loadErrorUnexpected');
+    fetchError.value = e instanceof Error
+      ? e.message
+      : t('editor.loadErrorUnexpected');
   } finally {
     loading.value = false;
   }
@@ -56,13 +58,17 @@ async function handleDelete() {
     deleteModal.value?.close();
     router.push(localePath('/'));
   } catch (e) {
-    deleteError.value = e instanceof Error ? e.message : t('editor.deleteErrorUnexpected');
+    deleteError.value = e instanceof Error
+      ? e.message
+      : t('editor.deleteErrorUnexpected');
   } finally {
     deleting.value = false;
   }
 }
 
-useHead({ title: computed(() => t('app.editTitle', { id: id.value })) });
+useHead({
+  title: computed(() => t('app.editTitle', { id: id.value })),
+});
 </script>
 
 <template>

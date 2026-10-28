@@ -8,18 +8,24 @@ const RECIPE: Instruction = {
   type: 'recipe',
   ingredients: ['Spaghetti', 'Marinara'],
   tools: ['Pot', 'Colander'],
-  steps: [{ id: 's1', text: 'Boil water' }],
+  steps: [
+    { id: 's1', text: 'Boil water' },
+  ],
 };
 
 const CHORE: InstructionBase = {
   name: 'Clean',
   tools: ['Cloth'],
-  steps: [{ id: 's1', text: 'Wipe' }],
+  steps: [
+    { id: 's1', text: 'Wipe' },
+  ],
 };
 
 const NO_ITEMS: InstructionBase = {
   name: 'Minimal',
-  steps: [{ id: 's1', text: 'Do thing' }],
+  steps: [
+    { id: 's1', text: 'Do thing' },
+  ],
 };
 
 describe('precheck', () => {

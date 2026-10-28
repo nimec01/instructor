@@ -42,7 +42,9 @@ describe('resolveStepMedia', () => {
   });
 
   it('returns undefined when the step value is not a key in the media map', () => {
-    const media = mediaMap({ dough: { image: 'dough.jpg' } });
+    const media = mediaMap({
+      dough: { image: 'dough.jpg' },
+    });
 
     expect(resolveStepMedia('missing', media)).toBeUndefined();
   });

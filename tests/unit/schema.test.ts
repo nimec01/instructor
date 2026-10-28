@@ -109,7 +109,9 @@ describe('mediaAssetSchema', () => {
 describe('instructionBaseSchema', () => {
   const validInstruction = {
     name: 'Test Instruction',
-    steps: [{ id: 's1', text: 'Step one' }],
+    steps: [
+      { id: 's1', text: 'Step one' },
+    ],
   };
 
   it('accepts minimal valid instruction', () => {
@@ -123,7 +125,9 @@ describe('instructionBaseSchema', () => {
       tags: ['cooking', 'dinner'],
       tools: ['pot', 'pan'],
       estimated_duration: '30m',
-      media: { photo: { image: 'photo.jpg' } },
+      media: {
+        photo: { image: 'photo.jpg' },
+      },
     };
     expect(InstructionBaseSchema.parse(full)).toEqual(full);
   });
@@ -160,7 +164,9 @@ describe('recipeInstructionSchema', () => {
     name: 'Pasta Dinner',
     type: 'recipe',
     ingredients: ['pasta', 'sauce'],
-    steps: [{ id: 's1', text: 'Boil water' }],
+    steps: [
+      { id: 's1', text: 'Boil water' },
+    ],
   };
 
   it('accepts valid recipe', () => {

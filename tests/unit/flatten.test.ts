@@ -102,7 +102,9 @@ describe('flattenSteps', () => {
       ],
     };
 
-    const resolver = (id: string) => (id === 'child' ? child : undefined);
+    const resolver = (id: string) => (id === 'child'
+      ? child
+      : undefined);
     const result = flattenSteps(parent, 'uuid-parent', resolver);
 
     expect(result.ok).toBe(true);
@@ -140,7 +142,9 @@ describe('flattenSteps', () => {
       ],
     };
 
-    const resolver = (id: string) => (id === 'self-ref' ? instruction : undefined);
+    const resolver = (id: string) => (id === 'self-ref'
+      ? instruction
+      : undefined);
     const result = flattenSteps(instruction, 'uuid-self', resolver);
 
     expect(result.ok).toBe(false);
@@ -264,7 +268,9 @@ describe('flattenSteps', () => {
       ],
     };
 
-    const resolver = (id: string) => (id === 'child' ? child : undefined);
+    const resolver = (id: string) => (id === 'child'
+      ? child
+      : undefined);
     const result = flattenSteps(parent, 'uuid-parent', resolver);
 
     expect(result.ok).toBe(true);
@@ -289,7 +295,9 @@ describe('flattenSteps', () => {
       ],
     };
 
-    const resolver = (id: string) => (id === 'child' ? child : undefined);
+    const resolver = (id: string) => (id === 'child'
+      ? child
+      : undefined);
     const result = flattenSteps(parent, 'uuid-parent', resolver);
 
     expect(result.ok).toBe(true);
@@ -310,11 +318,18 @@ describe('flattenSteps', () => {
     const parent: InstructionBase = {
       name: 'Parent',
       steps: [
-        { id: 'p1', text: 'Ref child', duration: '3m' as DurationString, instruction: 'child' },
+        {
+          id: 'p1',
+          text: 'Ref child',
+          duration: '3m' as DurationString,
+          instruction: 'child',
+        },
       ],
     };
 
-    const resolver = (id: string) => (id === 'child' ? child : undefined);
+    const resolver = (id: string) => (id === 'child'
+      ? child
+      : undefined);
     const result = flattenSteps(parent, 'uuid-parent', resolver);
 
     expect(result.ok).toBe(true);

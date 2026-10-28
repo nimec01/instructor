@@ -28,14 +28,23 @@ export function parseInstruction(yamlText: string): InstructionResult {
   try {
     raw = loadYaml(yamlText);
   } catch (error) {
-    const message = error instanceof Error ? error.message : String(error);
-    return { ok: false, errors: [{ path: '(yaml)', message }] };
+    const message = error instanceof Error
+      ? error.message
+      : String(error);
+    return {
+      ok: false,
+      errors: [
+        { path: '(yaml)', message },
+      ],
+    };
   }
 
   if (raw === null || raw === undefined || typeof raw !== 'object' || Array.isArray(raw)) {
     return {
       ok: false,
-      errors: [{ path: '(root)', message: 'Instruction must be a YAML mapping, not a scalar or sequence.' }],
+      errors: [
+        { path: '(root)', message: 'Instruction must be a YAML mapping, not a scalar or sequence.' },
+      ],
     };
   }
 
@@ -51,7 +60,9 @@ export function parseInstruction(yamlText: string): InstructionResult {
     if (record.type !== undefined && record.type !== null) {
       return {
         ok: false,
-        errors: [{ path: 'type', message: `Unrecognized instruction type "${record.type}". The "type" field is optional; omit it for a generic instruction, or use "recipe" for recipe-specific fields.` }],
+        errors: [
+          { path: 'type', message: `Unrecognized instruction type "${record.type}". The "type" field is optional; omit it for a generic instruction, or use "recipe" for recipe-specific fields.` },
+        ],
       };
     }
 
@@ -59,7 +70,10 @@ export function parseInstruction(yamlText: string): InstructionResult {
     return { ok: true, data: validated as Instruction };
   } catch (error) {
     if (error && typeof error === 'object' && 'issues' in error) {
-      return { ok: false, errors: mapZodErrors(error as ZodError) };
+      return {
+        ok: false,
+        errors: mapZodErrors(error as ZodError),
+      };
     }
     throw error;
   }

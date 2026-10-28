@@ -18,7 +18,9 @@ export function createDrizzleRepository(database: InstructionDatabase): Instruct
 
       const row = rows[0];
 
-      return row ? rowToRecord(row) : null;
+      return row
+        ? rowToRecord(row)
+        : null;
     },
 
     async create(record: InstructionRecord): Promise<InstructionRecord> {
@@ -85,5 +87,7 @@ function recordToRow(record: InstructionRecord): InstructionRow {
 }
 
 function toDate(value: Date | string): Date {
-  return typeof value === 'string' ? new Date(value) : value;
+  return typeof value === 'string'
+    ? new Date(value)
+    : value;
 }

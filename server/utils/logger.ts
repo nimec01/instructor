@@ -7,8 +7,12 @@ let migrationLogger: pino.Logger | undefined;
 export function getLogger(): pino.Logger {
   if (!logger) {
     logger = pino({
-      level: resolveLogLevel(import.meta.dev ? 'debug' : 'warn'),
-    }, import.meta.dev ? pretty() : undefined);
+      level: resolveLogLevel(import.meta.dev
+        ? 'debug'
+        : 'warn'),
+    }, import.meta.dev
+      ? pretty()
+      : undefined);
   }
 
   return logger;
@@ -23,7 +27,9 @@ export function getMigrationLogger(): pino.Logger {
   if (!migrationLogger) {
     migrationLogger = getLogger().child(
       { operation: 'migrations' },
-      { level: resolveLogLevel('info') },
+      {
+        level: resolveLogLevel('info'),
+      },
     );
   }
 

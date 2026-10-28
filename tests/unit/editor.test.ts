@@ -86,7 +86,9 @@ describe('editor conversion', () => {
       if (result.ok) {
         expect(result.data.name).toBe('My Recipe');
         expect(result.data.type).toBe('recipe');
-        expect('ingredients' in result.data && Array.isArray(result.data.ingredients) ? result.data.ingredients : undefined).toEqual(['Flour', 'Sugar', 'Butter']);
+        expect('ingredients' in result.data && Array.isArray(result.data.ingredients)
+          ? result.data.ingredients
+          : undefined).toEqual(['Flour', 'Sugar', 'Butter']);
         expect(result.data.steps).toHaveLength(1);
         expect(result.data.steps[0]!.id).toBe('step-1');
       }

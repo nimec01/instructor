@@ -61,7 +61,9 @@ async function fetchInstruction() {
 
     const result = parseInstruction(record.yaml);
     if (!result.ok) {
-      error.value = t('playback.invalidInstruction', { errors: result.errors.map(e => e.message).join(', ') });
+      error.value = t('playback.invalidInstruction', {
+        errors: result.errors.map(e => e.message).join(', '),
+      });
       return;
     }
 
@@ -78,7 +80,9 @@ async function fetchInstruction() {
 
     plan.value = planResult.data;
   } catch (e) {
-    error.value = e instanceof Error ? e.message : t('editor.loadErrorUnexpected');
+    error.value = e instanceof Error
+      ? e.message
+      : t('editor.loadErrorUnexpected');
   } finally {
     loading.value = false;
   }
@@ -86,7 +90,9 @@ async function fetchInstruction() {
 
 onMounted(fetchInstruction);
 
-useHead({ title: computed(() => instruction.value?.name ?? t('playback.pageTitle')) });
+useHead({
+  title: computed(() => instruction.value?.name ?? t('playback.pageTitle')),
+});
 </script>
 
 <template>

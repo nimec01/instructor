@@ -15,9 +15,15 @@ export function parseDuration(input: string): number {
     );
   }
 
-  const hours = match[1] ? Number.parseInt(match[1], 10) : 0;
-  const minutes = match[2] ? Number.parseInt(match[2], 10) : 0;
-  const seconds = match[3] ? Number.parseInt(match[3], 10) : 0;
+  const hours = match[1]
+    ? Number.parseInt(match[1], 10)
+    : 0;
+  const minutes = match[2]
+    ? Number.parseInt(match[2], 10)
+    : 0;
+  const seconds = match[3]
+    ? Number.parseInt(match[3], 10)
+    : 0;
 
   return hours * 3600 + minutes * 60 + seconds;
 }

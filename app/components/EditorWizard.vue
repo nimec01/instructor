@@ -28,7 +28,9 @@ const activeFields = ref<Record<number, Set<OptionalField>>>({});
 
 const instructionOptions = computed(() => {
   const options = availableInstructions.value ?? [];
-  return props.excludeId ? options.filter(instruction => instruction.id !== props.excludeId) : options;
+  return props.excludeId
+    ? options.filter(instruction => instruction.id !== props.excludeId)
+    : options;
 });
 
 function updateField<K extends keyof WizardState>(field: K, value: WizardState[K]) {
@@ -37,7 +39,9 @@ function updateField<K extends keyof WizardState>(field: K, value: WizardState[K
 
 function updateStep(index: number, field: keyof WizardStep, value: string | boolean) {
   const steps = props.state.steps.map((step, i) =>
-    i === index ? { ...step, [field]: value } : step,
+    i === index
+      ? { ...step, [field]: value }
+      : step,
   );
   emit('update:state', { ...props.state, steps });
 }
@@ -80,7 +84,9 @@ function removeField(index: number, field: OptionalField) {
 
   if (field === 'media') {
     const steps = props.state.steps.map((step, stepIndex) =>
-      stepIndex === index ? { ...step, image: '', video: '' } : step,
+      stepIndex === index
+        ? { ...step, image: '', video: '' }
+        : step,
     );
     emit('update:state', { ...props.state, steps });
   } else if (field === 'optional' || field === 'sync_end') {
@@ -99,7 +105,9 @@ async function handleMediaUpload(index: number, event: Event) {
     return;
 
   const dataUrl = await readFileAsDataUrl(file);
-  const field = file.type.startsWith('video/') ? 'video' : 'image';
+  const field = file.type.startsWith('video/')
+    ? 'video'
+    : 'image';
   updateStep(index, field, dataUrl);
 }
 

@@ -14,7 +14,10 @@ function summary(id: string, overrides: Partial<InstructionSummary> = {}): Instr
 describe('filterSummaries', () => {
   it('returns all summaries when no filters are set', () => {
     const summaries = [
-      summary('a', { name: 'Alpha', tags: ['cooking'] }),
+      summary('a', {
+        name: 'Alpha',
+        tags: ['cooking'],
+      }),
       summary('b', { name: 'Beta', estimatedDuration: '10m' }),
     ];
 
@@ -44,7 +47,10 @@ describe('filterSummaries', () => {
   it('keeps every summary when the tag filter is empty', () => {
     const summaries = [
       summary('a', { name: 'Alpha' }),
-      summary('b', { name: 'Beta', tags: ['cooking'] }),
+      summary('b', {
+        name: 'Beta',
+        tags: ['cooking'],
+      }),
     ];
 
     expect(filterSummaries(summaries, { tags: [] }).map(s => s.id)).toEqual(['a', 'b']);
@@ -52,24 +58,43 @@ describe('filterSummaries', () => {
 
   it('filters by a single tag', () => {
     const summaries = [
-      summary('a', { name: 'Alpha', tags: ['cooking', 'quick'] }),
-      summary('b', { name: 'Beta', tags: ['quick'] }),
-      summary('c', { name: 'Gamma', tags: ['baking'] }),
+      summary('a', {
+        name: 'Alpha',
+        tags: ['cooking', 'quick'],
+      }),
+      summary('b', {
+        name: 'Beta',
+        tags: ['quick'],
+      }),
+      summary('c', {
+        name: 'Gamma',
+        tags: ['baking'],
+      }),
       summary('d', { name: 'Delta' }),
     ];
 
-    const result = filterSummaries(summaries, { tags: ['quick'] });
+    const result = filterSummaries(summaries, {
+      tags: ['quick'],
+    });
 
     expect(result.map(s => s.id)).toEqual(['a', 'b']);
   });
 
   it('requires all selected tags for a match', () => {
     const summaries = [
-      summary('a', { name: 'Alpha', tags: ['cooking', 'quick'] }),
-      summary('b', { name: 'Beta', tags: ['quick'] }),
+      summary('a', {
+        name: 'Alpha',
+        tags: ['cooking', 'quick'],
+      }),
+      summary('b', {
+        name: 'Beta',
+        tags: ['quick'],
+      }),
     ];
 
-    const result = filterSummaries(summaries, { tags: ['cooking', 'quick'] });
+    const result = filterSummaries(summaries, {
+      tags: ['cooking', 'quick'],
+    });
 
     expect(result.map(s => s.id)).toEqual(['a']);
   });
@@ -77,10 +102,15 @@ describe('filterSummaries', () => {
   it('treats summaries without tags as not matching a tag filter', () => {
     const summaries = [
       summary('a', { name: 'Alpha' }),
-      summary('b', { name: 'Beta', tags: ['quick'] }),
+      summary('b', {
+        name: 'Beta',
+        tags: ['quick'],
+      }),
     ];
 
-    expect(filterSummaries(summaries, { tags: ['quick'] }).map(s => s.id)).toEqual(['b']);
+    expect(filterSummaries(summaries, {
+      tags: ['quick'],
+    }).map(s => s.id)).toEqual(['b']);
   });
 
   it('filters into the under15 range up to and including 15 minutes', () => {
@@ -150,9 +180,21 @@ describe('filterSummaries', () => {
 
   it('combines the name, tag, and duration filters', () => {
     const summaries = [
-      summary('a', { name: 'Quick Pasta', tags: ['cooking', 'quick'], estimatedDuration: '10m' }),
-      summary('b', { name: 'Quick Pasta', tags: ['cooking', 'quick'], estimatedDuration: '1h' }),
-      summary('c', { name: 'Quick Pasta', tags: ['quick'], estimatedDuration: '10m' }),
+      summary('a', {
+        name: 'Quick Pasta',
+        tags: ['cooking', 'quick'],
+        estimatedDuration: '10m',
+      }),
+      summary('b', {
+        name: 'Quick Pasta',
+        tags: ['cooking', 'quick'],
+        estimatedDuration: '1h',
+      }),
+      summary('c', {
+        name: 'Quick Pasta',
+        tags: ['quick'],
+        estimatedDuration: '10m',
+      }),
     ];
 
     const result = filterSummaries(summaries, {

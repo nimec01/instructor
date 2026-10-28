@@ -14,7 +14,9 @@ function createMockStorage(): Storage {
       return data.get(key) ?? null;
     },
     key(index) {
-      return [...data.keys()][index] ?? null;
+      return [
+        ...data.keys(),
+      ][index] ?? null;
     },
     removeItem(key) {
       data.delete(key);

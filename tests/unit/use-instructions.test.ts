@@ -69,7 +69,9 @@ describe('buildSummaries', () => {
   });
 
   it('preserves the original record id', () => {
-    const records = [record('my-id', 'yaml-my-id')];
+    const records = [
+      record('my-id', 'yaml-my-id'),
+    ];
 
     const summaries = buildSummaries(records);
 

@@ -59,7 +59,10 @@ describe('instruction service', () => {
     it('reports not_found for a missing id', async () => {
       const result = await getInstruction(repo, 'missing');
 
-      expect(result).toEqual({ ok: false, error: { code: 'not_found' } });
+      expect(result).toEqual({
+        ok: false,
+        error: { code: 'not_found' },
+      });
     });
   });
 
@@ -79,7 +82,10 @@ describe('instruction service', () => {
     it('reports missing_yaml when the yaml is absent', async () => {
       const result = await createInstruction(repo, { yaml: '' }, NOW);
 
-      expect(result).toEqual({ ok: false, error: { code: 'missing_yaml' } });
+      expect(result).toEqual({
+        ok: false,
+        error: { code: 'missing_yaml' },
+      });
     });
 
     it('reports invalid_yaml when the yaml does not parse', async () => {
@@ -89,7 +95,10 @@ describe('instruction service', () => {
         NOW,
       );
 
-      expect(result).toEqual({ ok: false, error: { code: 'invalid_yaml' } });
+      expect(result).toEqual({
+        ok: false,
+        error: { code: 'invalid_yaml' },
+      });
     });
   });
 
@@ -115,7 +124,10 @@ describe('instruction service', () => {
     it('reports missing_yaml when the yaml is absent', async () => {
       const result = await updateInstruction(repo, 'a', { yaml: '' }, NOW);
 
-      expect(result).toEqual({ ok: false, error: { code: 'missing_yaml' } });
+      expect(result).toEqual({
+        ok: false,
+        error: { code: 'missing_yaml' },
+      });
     });
 
     it('reports invalid_yaml when the yaml does not parse', async () => {
@@ -128,7 +140,10 @@ describe('instruction service', () => {
         NOW,
       );
 
-      expect(result).toEqual({ ok: false, error: { code: 'invalid_yaml' } });
+      expect(result).toEqual({
+        ok: false,
+        error: { code: 'invalid_yaml' },
+      });
     });
 
     it('reports not_found when the id does not exist', async () => {
@@ -139,7 +154,10 @@ describe('instruction service', () => {
         NOW,
       );
 
-      expect(result).toEqual({ ok: false, error: { code: 'not_found' } });
+      expect(result).toEqual({
+        ok: false,
+        error: { code: 'not_found' },
+      });
     });
   });
 
@@ -156,7 +174,10 @@ describe('instruction service', () => {
     it('reports not_found when the id does not exist', async () => {
       const result = await deleteInstruction(repo, 'missing');
 
-      expect(result).toEqual({ ok: false, error: { code: 'not_found' } });
+      expect(result).toEqual({
+        ok: false,
+        error: { code: 'not_found' },
+      });
     });
   });
 });

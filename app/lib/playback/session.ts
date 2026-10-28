@@ -27,7 +27,10 @@ function findNextUncompletedIndex(
   skippedSteps: string[],
   startIndex: number,
 ): number {
-  const done = new Set([...completedSteps, ...skippedSteps]);
+  const done = new Set([
+    ...completedSteps,
+    ...skippedSteps,
+  ]);
   for (let i = startIndex; i < stepIds.length; i++) {
     if (!done.has(stepIds[i]!)) {
       return i;
@@ -109,11 +112,19 @@ function skipStep(session: PlaybackSession, stepId: string): PlaybackSession {
 }
 
 function pauseSession(session: PlaybackSession): PlaybackSession {
-  return { ...session, paused: true, lastUpdatedAt: Date.now() };
+  return {
+    ...session,
+    paused: true,
+    lastUpdatedAt: Date.now(),
+  };
 }
 
 function resumeSession(session: PlaybackSession): PlaybackSession {
-  return { ...session, paused: false, lastUpdatedAt: Date.now() };
+  return {
+    ...session,
+    paused: false,
+    lastUpdatedAt: Date.now(),
+  };
 }
 
 function navigate(session: PlaybackSession, stepId: string): PlaybackSession {
@@ -128,7 +139,12 @@ function navigate(session: PlaybackSession, stepId: string): PlaybackSession {
       ...timer,
       stepTimers: {
         ...timer.stepTimers,
-        [stepId]: { duration: session.durations[stepId], countdownRemaining: session.durations[stepId], elapsed: 0, complete: false },
+        [stepId]: {
+          duration: session.durations[stepId],
+          countdownRemaining: session.durations[stepId],
+          elapsed: 0,
+          complete: false,
+        },
       },
     };
   }
@@ -149,9 +165,15 @@ export function sessionReducer(
 ): PlaybackSession {
   if (!session || action.type === 'start') {
     return startSession(
-      action.type === 'start' ? action.instructionId : '',
-      action.type === 'start' ? action.stepIds : [],
-      action.type === 'start' ? action.durations : undefined,
+      action.type === 'start'
+        ? action.instructionId
+        : '',
+      action.type === 'start'
+        ? action.stepIds
+        : [],
+      action.type === 'start'
+        ? action.durations
+        : undefined,
     );
   }
 

@@ -37,7 +37,9 @@ function createLibSqlClient(options: DatabaseOptions): Client {
 }
 
 function buildDatabase(client: Client): InstructionDatabase {
-  return drizzle(client, { schema: { instructions: instructionsTable } }) as InstructionDatabase;
+  return drizzle(client, {
+    schema: { instructions: instructionsTable },
+  }) as InstructionDatabase;
 }
 
 /**
@@ -51,7 +53,10 @@ export async function applyMigrations(database: InstructionDatabase): Promise<vo
 export function createDatabase(options: DatabaseOptions = {}): ReadyDatabase {
   const client = createLibSqlClient(options);
 
-  return { database: buildDatabase(client), close: () => client.close() };
+  return {
+    database: buildDatabase(client),
+    close: () => client.close(),
+  };
 }
 
 export async function createReadyDatabase(options: DatabaseOptions = {}): Promise<ReadyDatabase> {

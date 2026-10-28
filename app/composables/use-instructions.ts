@@ -46,7 +46,12 @@ function buildSummary(record: InstructionRecord): InstructionSummary {
   return summary;
 }
 
-export const DURATION_RANGES: DurationRange[] = ['under15', '15to30', '30to60', 'over60'];
+export const DURATION_RANGES: DurationRange[] = [
+  'under15',
+  '15to30',
+  '30to60',
+  'over60',
+];
 
 // A range is an open lower bound (excluded) and a closed upper bound (included),
 // so a duration of exactly 15m falls into the "under15" range and 30m into "15to30".
@@ -79,7 +84,9 @@ export function filterSummaries(summaries: InstructionSummary[], filters: Summar
     }
 
     if (filters.durationRange) {
-      const seconds = summary.estimatedDuration ? parseDurationSeconds(summary.estimatedDuration) : null;
+      const seconds = summary.estimatedDuration
+        ? parseDurationSeconds(summary.estimatedDuration)
+        : null;
       if (seconds === null || !matchesDurationRange(seconds, DURATION_RANGE_OPTIONS[filters.durationRange])) {
         return false;
       }

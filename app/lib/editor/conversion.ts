@@ -23,7 +23,9 @@ export function createEmptyWizardState(): WizardState {
     tags: '',
     tools: '',
     estimated_duration: '',
-    steps: [emptyStep()],
+    steps: [
+      emptyStep(),
+    ],
     ingredients: '',
     media: {},
   };
@@ -34,7 +36,10 @@ export function applyTemplate(template: 'recipe' | 'chore'): WizardState {
 
   if (template === 'recipe') {
     state.type = 'recipe';
-    state.steps = [emptyStep(), emptyStep()];
+    state.steps = [
+      emptyStep(),
+      emptyStep(),
+    ];
   }
 
   return state;
@@ -71,7 +76,9 @@ function parseCommaSeparated(value: string): string[] | undefined {
     .map(s => s.trim())
     .filter(s => s.length > 0);
 
-  return items.length > 0 ? items : undefined;
+  return items.length > 0
+    ? items
+    : undefined;
 }
 
 export function wizardToYaml(state: WizardState): string {
@@ -115,7 +122,10 @@ export function yamlToWizard(yamlText: string): WizardResult {
   const result = parseInstruction(yamlText);
 
   if (!result.ok) {
-    return { ok: false, errors: result.errors.map(e => `${e.path}: ${e.message}`) };
+    return {
+      ok: false,
+      errors: result.errors.map(e => `${e.path}: ${e.message}`),
+    };
   }
 
   const inst = result.data;
@@ -164,11 +174,21 @@ export function yamlToWizard(yamlText: string): WizardResult {
 export function addStep(state: WizardState): WizardState {
   return {
     ...state,
-    steps: [...state.steps, emptyStep()],
+    steps: [
+      ...state.steps,
+      emptyStep(),
+    ],
   };
 }
 
 export function removeStep(state: WizardState, index: number): WizardState {
   const steps = state.steps.filter((_, i) => i !== index);
-  return { ...state, steps: steps.length > 0 ? steps : [emptyStep()] };
+  return {
+    ...state,
+    steps: steps.length > 0
+      ? steps
+      : [
+          emptyStep(),
+        ],
+  };
 }

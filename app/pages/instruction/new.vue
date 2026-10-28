@@ -26,7 +26,9 @@ async function handleSave() {
     saveError.value = t('editor.saveErrorUnexpected');
 }
 
-useHead({ title: computed(() => t('app.newInstruction')) });
+useHead({
+  title: computed(() => t('app.newInstruction')),
+});
 </script>
 
 <template>

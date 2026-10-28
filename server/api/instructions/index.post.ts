@@ -7,7 +7,9 @@ export default defineEventHandler(async (event) => {
   const repository = await getRepository(event);
 
   const result = await createInstruction(repository, {
-    yaml: typeof body.yaml === 'string' ? body.yaml : '',
+    yaml: typeof body.yaml === 'string'
+      ? body.yaml
+      : '',
   });
 
   if (!result.ok) {

@@ -59,7 +59,10 @@ export function useEditor(existingYaml?: string) {
   function updateWizardState(nextState: WizardState): void;
   function updateWizardState(input: WizardState | ((state: WizardState) => void)): void {
     if (typeof input === 'function') {
-      const copy = { ...wizardState.value, steps: wizardState.value.steps.map(s => ({ ...s })) };
+      const copy = {
+        ...wizardState.value,
+        steps: wizardState.value.steps.map(s => ({ ...s })),
+      };
       input(copy);
       wizardState.value = copy;
     } else {
@@ -115,7 +118,10 @@ export function useEditor(existingYaml?: string) {
 
     if (!parsed.ok) {
       errors.value = formatValidationErrors(parsed.errors);
-      return { ok: false, error: { code: 'validation_failed' } };
+      return {
+        ok: false,
+        error: { code: 'validation_failed' },
+      };
     }
 
     saving.value = true;
@@ -169,7 +175,10 @@ function parseInstructionForValidation(yamlText: string): { ok: true } | { ok: f
   const result = parseInstruction(yamlText);
   if (result.ok)
     return { ok: true };
-  return { ok: false, errors: formatValidationErrors(result.errors) };
+  return {
+    ok: false,
+    errors: formatValidationErrors(result.errors),
+  };
 }
 
 function errorCodeFromStatus(error: unknown): string {
@@ -191,9 +200,17 @@ async function createInstructionApi(yaml: string): Promise<EditorSaveResult> {
       method: 'POST',
       body: { yaml },
     });
-    return { ok: true, data: { id: record.id } };
+    return {
+      ok: true,
+      data: { id: record.id },
+    };
   } catch (e: unknown) {
-    return { ok: false, error: { code: errorCodeFromStatus(e) } };
+    return {
+      ok: false,
+      error: {
+        code: errorCodeFromStatus(e),
+      },
+    };
   }
 }
 
@@ -203,8 +220,16 @@ async function updateInstructionApi(id: string, yaml: string): Promise<EditorSav
       method: 'PUT',
       body: { yaml },
     });
-    return { ok: true, data: { id } };
+    return {
+      ok: true,
+      data: { id },
+    };
   } catch (e: unknown) {
-    return { ok: false, error: { code: errorCodeFromStatus(e) } };
+    return {
+      ok: false,
+      error: {
+        code: errorCodeFromStatus(e),
+      },
+    };
   }
 }

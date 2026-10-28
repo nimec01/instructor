@@ -47,7 +47,10 @@ export async function getInstruction(
   const record = await repository.getById(id);
 
   if (!record) {
-    return { ok: false, error: { code: 'not_found' } };
+    return {
+      ok: false,
+      error: { code: 'not_found' },
+    };
   }
 
   return { ok: true, data: record };
@@ -61,7 +64,10 @@ export async function createInstruction(
   const parsed = parseYamlForWrite(input.yaml);
 
   if (!parsed.ok) {
-    return { ok: false, error: { code: parsed.code } };
+    return {
+      ok: false,
+      error: { code: parsed.code },
+    };
   }
 
   const record: InstructionRecord = {
@@ -86,13 +92,19 @@ export async function updateInstruction(
   const parsed = parseYamlForWrite(input.yaml);
 
   if (!parsed.ok) {
-    return { ok: false, error: { code: parsed.code } };
+    return {
+      ok: false,
+      error: { code: parsed.code },
+    };
   }
 
   const existing = await repository.getById(id);
 
   if (!existing) {
-    return { ok: false, error: { code: 'not_found' } };
+    return {
+      ok: false,
+      error: { code: 'not_found' },
+    };
   }
 
   const updated = await repository.update({
@@ -103,7 +115,10 @@ export async function updateInstruction(
   });
 
   if (!updated) {
-    return { ok: false, error: { code: 'not_found' } };
+    return {
+      ok: false,
+      error: { code: 'not_found' },
+    };
   }
 
   return { ok: true, data: updated };
@@ -116,7 +131,10 @@ export async function deleteInstruction(
   const removed = await repository.delete(id);
 
   if (!removed) {
-    return { ok: false, error: { code: 'not_found' } };
+    return {
+      ok: false,
+      error: { code: 'not_found' },
+    };
   }
 
   return { ok: true, data: undefined };

@@ -8,12 +8,16 @@ export default defineEventHandler(async (event) => {
   const repository = await getRepository(event);
 
   const result = await updateInstruction(repository, id, {
-    yaml: typeof body.yaml === 'string' ? body.yaml : '',
+    yaml: typeof body.yaml === 'string'
+      ? body.yaml
+      : '',
   });
 
   if (!result.ok) {
     throw createError({
-      statusCode: result.error.code === 'not_found' ? 404 : 400,
+      statusCode: result.error.code === 'not_found'
+        ? 404
+        : 400,
       statusMessage: statusMessageFor(result.error.code),
     });
   }

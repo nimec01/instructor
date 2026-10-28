@@ -9,7 +9,9 @@ import { buildSummaries, DURATION_RANGES, filterSummaries } from '~/composables/
 const { t } = useI18n();
 const localePath = useLocalePath();
 
-useHead({ title: t('app.instructions') });
+useHead({
+  title: t('app.instructions'),
+});
 
 const { data: records, status, error } = await useFetch('/api/instructions');
 
