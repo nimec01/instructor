@@ -1,4 +1,4 @@
-FROM node:24-alpine AS build
+FROM node:24-bookworm-slim AS build
 
 WORKDIR /app
 
@@ -12,8 +12,14 @@ COPY . .
 
 RUN pnpm build
 
+WORKDIR /app/.output/server
 
-FROM node:24-alpine AS run
+RUN pnpm install --prod \
+  --config.node-linker=hoisted \
+  --config.package-import-method=copy \
+  --config.store-dir=/app/.output/server/.pnpm-store
+
+FROM node:24-bookworm-slim AS run
 
 WORKDIR /app
 
@@ -23,12 +29,6 @@ ENV PORT=3000
 
 COPY --from=build /app/.output .output
 COPY --from=build /app/drizzle drizzle
-
-# Install only the production dependencies that Nuxt's node-server output
-# declares in .output/server/package.json. Uses npm instead of pnpm because
-# pnpm relies on symlinks that fail across Docker overlay devices after COPY.
-RUN cd .output/server \
-    && NODE_ENV=production npm install --omit=dev
 
 # Run as an unprivileged user
 RUN addgroup --system --gid 1001 app \

@@ -2,13 +2,16 @@ import type { Client } from '@libsql/client';
 import type { LibSQLDatabase } from 'drizzle-orm/libsql';
 import { mkdirSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
-import { fileURLToPath } from 'node:url';
 import { createClient } from '@libsql/client';
 import { drizzle } from 'drizzle-orm/libsql';
 import { migrate } from 'drizzle-orm/libsql/migrator';
 import { instructionsTable } from './schema';
 
-const rootDir = fileURLToPath(new URL('../../', import.meta.url));
+// The working directory is the project root in development and `/app` in the
+// container. Deriving the root from `import.meta.url` does not survive Nitro's
+// bundling: the generated entry URL (`file:///_entry.js`) resolves to `/`,
+// which would put the data directory at `/.data`.
+const rootDir = process.cwd();
 const defaultDatabasePath = resolve(rootDir, '.data', 'local.db');
 const migrationsFolder = resolve(rootDir, 'drizzle');
 
