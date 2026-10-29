@@ -3,6 +3,7 @@ export type { InstructionRepository } from './repository';
 export {
   createInstruction,
   deleteInstruction,
+  duplicateInstruction,
   getInstruction,
   listInstructions,
   updateInstruction,

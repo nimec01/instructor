@@ -15,7 +15,8 @@
     "start": "Starten",
     "exit": "Beenden",
     "play": "Abspielen",
-    "edit": "Bearbeiten"
+    "edit": "Bearbeiten",
+    "duplicate": "Duplizieren"
   },
   "home": {
     "searchPlaceholder": "Nach Namen suchen\u2026",
@@ -40,6 +41,7 @@
     "saveErrorUnexpected": "Anleitung konnte nicht gespeichert werden.",
     "loadErrorUnexpected": "Anleitung konnte nicht geladen werden.",
     "deleteErrorUnexpected": "Anleitung konnte nicht gel\\u00f6scht werden.",
+    "duplicateErrorUnexpected": "Anleitung konnte nicht dupliziert werden.",
     "templateRecipe": "Rezeptvorlage",
     "templateChore": "Aufgabenvorlage",
     "basicInformation": "Grundlegende Informationen",

@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue';
 import IconArrowLeft from '~icons/tabler/arrow-left';
+import IconCopy from '~icons/tabler/copy';
 import IconDeviceFloppy from '~icons/tabler/device-floppy';
 import IconFileText from '~icons/tabler/file-text';
 import IconTrash from '~icons/tabler/trash';
@@ -38,6 +39,27 @@ async function handleSave() {
   const result = await editor.save(id.value);
   if (result.ok)
     router.push(localePath(`/instruction/${id.value}`));
+}
+
+const duplicating = ref(false);
+const duplicateError = ref<string | null>(null);
+
+async function handleDuplicate() {
+  duplicateError.value = null;
+  duplicating.value = true;
+
+  try {
+    const record = await $fetch<{ id: string }>(`/api/instructions/${id.value}/duplicate`, {
+      method: 'POST',
+    });
+    await router.push(localePath(`/instruction/${record.id}/edit`));
+  } catch (e) {
+    duplicateError.value = e instanceof Error
+      ? e.message
+      : t('editor.duplicateErrorUnexpected');
+  } finally {
+    duplicating.value = false;
+  }
 }
 
 const deleteModal = ref<HTMLDialogElement | null>(null);
@@ -88,6 +110,15 @@ useHead({
       <div class="navbar-end gap-2">
         <LocaleSwitcher />
         <button
+          class="btn btn-ghost btn-sm"
+          :disabled="duplicating"
+          @click="handleDuplicate"
+        >
+          <span v-if="duplicating" class="loading loading-spinner loading-xs" />
+          <IconCopy v-else class="h-4 w-4" />
+          {{ t('app.duplicate') }}
+        </button>
+        <button
           class="btn btn-ghost btn-sm mr-2"
           @click="openDeleteModal"
         >
@@ -121,6 +152,10 @@ useHead({
 
       <!-- Editor -->
       <div v-else class="w-full max-w-2xl space-y-4">
+        <div v-if="duplicateError" class="alert alert-error">
+          <span>{{ duplicateError }}</span>
+        </div>
+
         <!-- View toggle -->
         <div role="tablist" class="tabs tabs-box">
           <button

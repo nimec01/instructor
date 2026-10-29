@@ -15,7 +15,8 @@
     "start": "Start",
     "exit": "Exit",
     "play": "Play",
-    "edit": "Edit"
+    "edit": "Edit",
+    "duplicate": "Duplicate"
   },
   "home": {
     "searchPlaceholder": "Search by name\u2026",
@@ -40,6 +41,7 @@
     "saveErrorUnexpected": "Failed to save instruction.",
     "loadErrorUnexpected": "Failed to load instruction.",
     "deleteErrorUnexpected": "Failed to delete instruction.",
+    "duplicateErrorUnexpected": "Failed to duplicate instruction.",
     "templateRecipe": "Recipe template",
     "templateChore": "Chore template",
     "basicInformation": "Basic information",

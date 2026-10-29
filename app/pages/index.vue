@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import type { DurationRange } from '~/composables/use-instructions';
+import IconCopy from '~icons/tabler/copy';
 import IconPencil from '~icons/tabler/pencil';
 import IconPlayerPlay from '~icons/tabler/player-play';
 import IconPlus from '~icons/tabler/plus';
@@ -8,6 +9,7 @@ import { buildSummaries, DURATION_RANGES, filterSummaries } from '~/composables/
 
 const { t } = useI18n();
 const localePath = useLocalePath();
+const router = useRouter();
 
 useHead({
   title: t('app.instructions'),
@@ -73,6 +75,27 @@ function clearFilters() {
   searchQuery.value = '';
   selectedTags.value = [];
   durationRange.value = '';
+}
+
+const duplicatingId = ref<string | null>(null);
+const duplicateError = ref<string | null>(null);
+
+async function duplicateInstruction(id: string) {
+  duplicateError.value = null;
+  duplicatingId.value = id;
+
+  try {
+    const record = await $fetch<{ id: string }>(`/api/instructions/${id}/duplicate`, {
+      method: 'POST',
+    });
+    await router.push(localePath(`/instruction/${record.id}/edit`));
+  } catch (e) {
+    duplicateError.value = e instanceof Error
+      ? e.message
+      : t('editor.duplicateErrorUnexpected');
+  } finally {
+    duplicatingId.value = null;
+  }
 }
 
 function typeLabel(type: string): string {
@@ -144,6 +167,10 @@ function typeLabel(type: string): string {
         >
           {{ tag }}
         </button>
+      </div>
+
+      <div v-if="duplicateError" class="alert alert-error mb-4">
+        <span>{{ duplicateError }}</span>
       </div>
 
       <!-- Loading -->
@@ -238,6 +265,15 @@ function typeLabel(type: string): string {
                 <IconPencil class="h-4 w-4" />
                 {{ t('app.edit') }}
               </NuxtLink>
+              <button
+                class="btn btn-ghost btn-sm"
+                :disabled="duplicatingId === summary.id"
+                @click="duplicateInstruction(summary.id)"
+              >
+                <span v-if="duplicatingId === summary.id" class="loading loading-spinner loading-xs" />
+                <IconCopy v-else class="h-4 w-4" />
+                {{ t('app.duplicate') }}
+              </button>
             </div>
           </div>
         </div>

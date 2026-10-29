@@ -1,6 +1,6 @@
 import type { ZodError } from 'zod';
 import type { Instruction } from './schema';
-import { load as loadYaml } from 'js-yaml';
+import { dump as dumpYaml, load as loadYaml } from 'js-yaml';
 import {
   InstructionBaseSchema,
   RecipeInstructionSchema,
@@ -20,6 +20,10 @@ function mapZodErrors(zodError: ZodError): ValidationError[] {
     path: issue.path.join('.') || '(root)',
     message: issue.message,
   }));
+}
+
+export function serializeInstruction(instruction: Instruction): string {
+  return dumpYaml(instruction, { lineWidth: -1, noRefs: true });
 }
 
 export function parseInstruction(yamlText: string): InstructionResult {

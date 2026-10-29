@@ -2,7 +2,7 @@ import type { InstructionRepository } from './repository';
 import type { InstructionRecord } from './types';
 import type { Instruction } from '~/lib/instruction/schema';
 import { v7 as uuidv7 } from 'uuid';
-import { parseInstruction } from '~/lib/instruction/yaml';
+import { parseInstruction, serializeInstruction } from '~/lib/instruction/yaml';
 import { extractInstructionMetadata } from './metadata';
 
 export interface CreateInstructionInput {
@@ -74,6 +74,47 @@ export async function createInstruction(
     id: uuidv7(),
     yaml: input.yaml,
     ...extractInstructionMetadata(parsed.instruction),
+    createdAt: now,
+    updatedAt: now,
+  };
+
+  const created = await repository.create(record);
+
+  return { ok: true, data: created };
+}
+
+export async function duplicateInstruction(
+  repository: InstructionRepository,
+  id: string,
+  now: Date = new Date(),
+): Promise<StoreResult<InstructionRecord>> {
+  const source = await repository.getById(id);
+
+  if (!source) {
+    return {
+      ok: false,
+      error: { code: 'not_found' },
+    };
+  }
+
+  const parsed = parseYamlForWrite(source.yaml);
+
+  if (!parsed.ok) {
+    return {
+      ok: false,
+      error: { code: parsed.code },
+    };
+  }
+
+  const duplicated = {
+    ...parsed.instruction,
+    name: `Copy of ${parsed.instruction.name}`,
+  };
+
+  const record: InstructionRecord = {
+    id: uuidv7(),
+    yaml: serializeInstruction(duplicated),
+    ...extractInstructionMetadata(duplicated),
     createdAt: now,
     updatedAt: now,
   };
