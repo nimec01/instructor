@@ -38,6 +38,8 @@
     "lint:fix": "eslint --fix"
   },
   "dependencies": {
+    "@aws-sdk/client-s3": "3.1161.0",
+    "@aws-sdk/s3-request-presigner": "3.1161.0",
     "@libsql/client": "0.18.0",
     "@nuxtjs/i18n": "10.6.0",
     "@tailwindcss/vite": "4.3.3",

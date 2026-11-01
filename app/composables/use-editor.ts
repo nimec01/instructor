@@ -1,4 +1,5 @@
 import type { EditorMode, EditorSaveResult, WizardState } from '~/lib/editor/types';
+import { v7 as uuidv7 } from 'uuid';
 import { computed, ref } from 'vue';
 import { addStep, applyTemplate, createEmptyWizardState, removeStep, wizardToYaml, yamlToWizard } from '~/lib/editor/conversion';
 import { parseInstruction } from '~/lib/instruction/yaml';
@@ -10,6 +11,8 @@ export function useEditor(existingYaml?: string) {
   const errors = ref<string[]>([]);
   const saving = ref(false);
   const saved = ref(false);
+  const draftId = ref(uuidv7());
+  const mediaPreviewUrls = ref<Record<string, string>>({});
 
   if (existingYaml) {
     const result = yamlToWizard(existingYaml);
@@ -46,6 +49,7 @@ export function useEditor(existingYaml?: string) {
 
     if (!result.ok) {
       errors.value = result.errors;
+      mode.value = 'yaml';
       return false;
     }
 
@@ -131,9 +135,9 @@ export function useEditor(existingYaml?: string) {
       let result: EditorSaveResult;
 
       if (instructionId) {
-        result = await updateInstructionApi(instructionId, yaml);
+        result = await updateInstructionApi(instructionId, yaml, draftId.value);
       } else {
-        result = await createInstructionApi(yaml);
+        result = await createInstructionApi(yaml, draftId.value);
       }
 
       if (result.ok)
@@ -152,6 +156,8 @@ export function useEditor(existingYaml?: string) {
     errors,
     saving,
     saved,
+    draftId,
+    mediaPreviewUrls,
     hasErrors,
     applyWizardTemplate,
     switchToYaml,
@@ -194,11 +200,11 @@ function errorCodeFromStatus(error: unknown): string {
   }
 }
 
-async function createInstructionApi(yaml: string): Promise<EditorSaveResult> {
+async function createInstructionApi(yaml: string, draftId: string): Promise<EditorSaveResult> {
   try {
     const record = await $fetch<{ id: string }>('/api/instructions', {
       method: 'POST',
-      body: { yaml },
+      body: { yaml, draftId },
     });
     return {
       ok: true,
@@ -214,11 +220,11 @@ async function createInstructionApi(yaml: string): Promise<EditorSaveResult> {
   }
 }
 
-async function updateInstructionApi(id: string, yaml: string): Promise<EditorSaveResult> {
+async function updateInstructionApi(id: string, yaml: string, draftId: string): Promise<EditorSaveResult> {
   try {
     await $fetch(`/api/instructions/${id}`, {
       method: 'PUT',
-      body: { yaml },
+      body: { yaml, draftId },
     });
     return {
       ok: true,

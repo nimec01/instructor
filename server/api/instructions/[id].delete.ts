@@ -1,5 +1,7 @@
 import { deleteInstruction } from '~/lib/instruction-store/service';
-import { getRepository } from '../../utils/repository';
+import { deleteCommittedMedia } from '../../utils/media-service';
+import { getMediaStorage } from '../../utils/media-storage';
+import { getMediaAssetRepository, getRepository } from '../../utils/repository';
 
 export default defineEventHandler(async (event) => {
   const id = getRouterParam(event, 'id') ?? '';
@@ -10,6 +12,19 @@ export default defineEventHandler(async (event) => {
 
   if (!result.ok) {
     throw createError({ statusCode: 404, statusMessage: 'Instruction not found' });
+  }
+
+  if (result.cleanupObjectKeys?.length) {
+    try {
+      await deleteCommittedMedia(result.cleanupObjectKeys, await getMediaAssetRepository(event), getMediaStorage(event));
+    } catch (error) {
+      throw createError({
+        statusCode: 500,
+        statusMessage: error instanceof Error
+          ? error.message
+          : 'Failed to clean up instruction media',
+      });
+    }
   }
 
   setResponseStatus(event, 204);

@@ -15,6 +15,13 @@
       "when": 1789331017501,
       "tag": "0001_burly_star_brand",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "6",
+      "when": 1793554717306,
+      "tag": "0002_uneven_sugar_man",
+      "breakpoints": true
     }
   ]
 }

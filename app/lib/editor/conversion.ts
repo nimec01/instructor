@@ -27,7 +27,6 @@ export function createEmptyWizardState(): WizardState {
       emptyStep(),
     ],
     ingredients: '',
-    media: {},
   };
 }
 
@@ -108,9 +107,6 @@ export function wizardToYaml(state: WizardState): string {
       doc.ingredients = ingredients;
   }
 
-  if (Object.keys(state.media).length > 0)
-    doc.media = state.media;
-
   return dumpYaml(doc, { lineWidth: -1, noRefs: true });
 }
 
@@ -164,9 +160,6 @@ export function yamlToWizard(yamlText: string): WizardResult {
   if (inst.type === 'recipe' && 'ingredients' in inst) {
     state.ingredients = inst.ingredients.join(', ');
   }
-
-  if (inst.media)
-    state.media = inst.media;
 
   return { ok: true, data: state };
 }

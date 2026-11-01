@@ -16,7 +16,8 @@ tracking, and support for concurrent tasks.
 - **Concurrent groups** for parallel steps with fork-join semantics.
 - **Pre-check screen** to confirm required tools and ingredients before
   playback starts.
-- **Media support** for images and videos embedded as data URLs.
+- **Private media storage** with direct signed uploads, instruction-scoped
+  asset IDs in YAML, and lazily signed playback URLs.
 
 ## Getting started
 
@@ -44,6 +45,37 @@ services:
 Make sure the `./data` folder has correct permissions.
 
 The app is then reachable at <http://localhost:3000>.
+
+## Media storage
+
+Configure S3-compatible storage using server-only environment variables:
+
+```shell
+NUXT_MEDIA_STORAGE_ENDPOINT=http://localhost:9000
+NUXT_MEDIA_STORAGE_BUCKET=instructor-media
+NUXT_MEDIA_STORAGE_REGION=eu-west-1
+NUXT_MEDIA_STORAGE_ACCESS_KEY_ID=your-access-key
+NUXT_MEDIA_STORAGE_SECRET_ACCESS_KEY=your-secret-key
+NUXT_MEDIA_STORAGE_FORCE_PATH_STYLE=true
+```
+
+Create the bucket as private. Configure bucket CORS to allow the local and
+deployed app origins, `GET`, `HEAD`, and `PUT`, the `Content-Type` and `Range`
+request headers, and expose `Accept-Ranges`, `Content-Length`, `Content-Range`,
+and `ETag`. For example:
+
+```json
+[
+  {
+    "AllowedOrigins": ["http://localhost:3000", "https://app.example.com"],
+    "AllowedMethods": ["GET", "HEAD", "PUT"],
+    "AllowedHeaders": ["Content-Type", "Range"],
+    "ExposeHeaders": ["Accept-Ranges", "Content-Length", "Content-Range", "ETag"],
+    "MaxAgeSeconds": 3600
+  }
+]
+```
+
 
 ## Commands
 
@@ -99,7 +131,8 @@ Key decisions:
 - Instructions are validated YAML documents (ADR-0001, ADR-0002).
 - Storage uses Drizzle ORM with libSQL/SQLite (ADR-0012).
 - Playback state persists to `localStorage` only (ADR-0006).
-- Editor media uploads are held as data URLs in client state (ADR-0011).
+- Media metadata is stored in Drizzle and private media objects use configured
+  S3-compatible storage (ADR-0011, ADR-0012).
 
 ## License
 

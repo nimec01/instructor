@@ -9,6 +9,14 @@ export default defineNuxtConfig({
   css: ['~/assets/css/main.css'],
   runtimeConfig: {
     logLevel: '',
+    mediaStorage: {
+      endpoint: '',
+      bucket: '',
+      region: 'eu-west-1',
+      accessKeyId: '',
+      secretAccessKey: '',
+      forcePathStyle: true,
+    },
   },
   modules: ['unplugin-icons/nuxt', '@nuxtjs/i18n'],
   vite: {

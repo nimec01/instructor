@@ -11,13 +11,17 @@ export const DurationString = z
 // eslint-disable-next-line ts/no-redeclare
 export type DurationString = z.infer<typeof DurationString>;
 
+export const MediaAssetIdSchema = z.uuid();
+
+export type MediaAssetId = z.infer<typeof MediaAssetIdSchema>;
+
 export const StepSchema = z
   .object({
     id: z.string().optional(),
     text: z.string(),
     duration: DurationString.optional(),
-    image: z.string().optional(),
-    video: z.string().optional(),
+    image: MediaAssetIdSchema.optional(),
+    video: MediaAssetIdSchema.optional(),
     instruction: z.string().optional(),
     sync_end: z.boolean().optional(),
     group: z.string().optional(),
@@ -27,15 +31,6 @@ export const StepSchema = z
 
 export type Step = z.infer<typeof StepSchema>;
 
-export const MediaAssetSchema = z
-  .object({
-    image: z.string().optional(),
-    video: z.string().optional(),
-  })
-  .strict();
-
-export type MediaAsset = z.infer<typeof MediaAssetSchema>;
-
 export const InstructionBaseSchema = z.object({
   name: z.string(),
   type: z.string().optional(),
@@ -43,7 +38,6 @@ export const InstructionBaseSchema = z.object({
   tools: z.array(z.string()).optional(),
   estimated_duration: DurationString.optional(),
   steps: z.array(StepSchema).min(1),
-  media: z.record(z.string(), MediaAssetSchema).optional(),
 }).strict();
 
 export type InstructionBase = z.infer<typeof InstructionBaseSchema>;

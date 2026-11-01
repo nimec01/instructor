@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import type { Instruction } from '~/lib/instruction/schema';
 import type { PlaybackSession } from '~/lib/playback/session';
 import type { FlatStep } from '~/lib/playback/types';
 import { computed } from 'vue';
@@ -8,18 +7,20 @@ import IconChevronRight from '~icons/tabler/chevron-right';
 import IconPlayerPause from '~icons/tabler/player-pause';
 import IconPlayerPlay from '~icons/tabler/player-play';
 import { formatDuration } from '~/lib/instruction/duration';
-import { resolveStepMedia } from '~/lib/playback';
+import { mediaReferenceKey } from '~/lib/playback';
 
 const props = defineProps<{
   step: FlatStep;
   session: PlaybackSession | undefined;
-  instruction: Instruction | null;
+  mediaUrls: Record<string, string>;
+  mediaError?: string | null;
 }>();
 
 const emit = defineEmits<{
   complete: [stepId: string];
   skip: [stepId: string];
   togglePause: [];
+  refreshMedia: [instructionId: string, assetId: string];
 }>();
 
 const { t } = useI18n();
@@ -56,6 +57,18 @@ const endsAt = computed(() => {
 
   return `${hours}:${minutes}`;
 });
+
+const imageUrl = computed(() => props.step.image
+  ? props.mediaUrls[mediaReferenceKey(props.step.originInstructionId, props.step.image)]
+  : undefined);
+const videoUrl = computed(() => props.step.video
+  ? props.mediaUrls[mediaReferenceKey(props.step.originInstructionId, props.step.video)]
+  : undefined);
+
+function refreshMedia(assetId: string | undefined) {
+  if (assetId)
+    emit('refreshMedia', props.step.originInstructionId, assetId);
+}
 </script>
 
 <template>
@@ -73,21 +86,23 @@ const endsAt = computed(() => {
     </div>
 
     <!-- Media -->
-    <div
-      v-if="resolveStepMedia(props.step.image, props.instruction?.media) || resolveStepMedia(props.step.video, props.instruction?.media)"
-      class="mb-4"
-    >
+    <div v-if="props.step.image || props.step.video" class="mb-4">
+      <div v-if="props.mediaError" role="alert" class="alert alert-error mb-3">
+        <span>{{ props.mediaError }}</span>
+      </div>
       <img
-        v-if="props.step.image && resolveStepMedia(props.step.image, props.instruction?.media)"
-        :src="resolveStepMedia(props.step.image, props.instruction?.media)"
+        v-if="props.step.image && imageUrl"
+        :src="imageUrl"
         :alt="props.step.text"
-        class="w-full rounded-box object-cover max-h-64"
+        class="max-h-64 max-w-full rounded-box object-contain"
+        @error="refreshMedia(props.step.image)"
       >
       <video
-        v-else-if="props.step.video && resolveStepMedia(props.step.video, props.instruction?.media)"
-        :src="resolveStepMedia(props.step.video, props.instruction?.media)"
+        v-else-if="props.step.video && videoUrl"
+        :src="videoUrl"
         controls
-        class="w-full rounded-box max-h-64"
+        class="max-h-64 max-w-full rounded-box object-contain"
+        @error="refreshMedia(props.step.video)"
       />
     </div>
 

@@ -7,15 +7,20 @@ import { extractInstructionMetadata } from './metadata';
 
 export interface CreateInstructionInput {
   yaml: string;
+  draftId?: string;
+  id?: string;
 }
 
 export interface UpdateInstructionInput {
   yaml: string;
+  draftId?: string;
 }
 
-export type StoreErrorCode = 'missing_yaml' | 'invalid_yaml' | 'not_found';
+export type StoreErrorCode = 'missing_yaml' | 'invalid_yaml' | 'not_found' | 'media_invalid';
 
-export type StoreResult<T> = { ok: true; data: T } | { ok: false; error: { code: StoreErrorCode } };
+export type StoreResult<T>
+  = | { ok: true; data: T; cleanupObjectKeys?: string[] }
+    | { ok: false; error: { code: StoreErrorCode } };
 
 type ParsedYaml = { ok: true; instruction: Instruction } | { ok: false; code: StoreErrorCode };
 
@@ -32,6 +37,37 @@ function parseYamlForWrite(yaml: string): ParsedYaml {
   }
 
   return { ok: true, instruction: result.data };
+}
+
+function getAssetIds(instruction: Instruction): string[] {
+  return [
+    ...new Set(instruction.steps.flatMap(step => [step.image, step.video].filter((id): id is string => Boolean(id)))),
+  ];
+}
+
+async function saveInstructionRecord(
+  repository: InstructionRepository,
+  record: InstructionRecord,
+  mode: 'create' | 'update',
+  assetIds: string[],
+  draftId?: string,
+): Promise<{ ok: true; record: InstructionRecord; cleanupObjectKeys: string[] } | { ok: false; code: 'not_found' | 'media_invalid' }> {
+  if (repository.saveWithMedia) {
+    return repository.saveWithMedia(record, { mode, assetIds, draftId });
+  }
+
+  if (assetIds.length > 0) {
+    return { ok: false, code: 'media_invalid' };
+  }
+
+  const saved = mode === 'create'
+    ? await repository.create(record)
+    : await repository.update(record);
+
+  if (!saved)
+    return { ok: false, code: 'not_found' };
+
+  return { ok: true, record: saved, cleanupObjectKeys: [] };
 }
 
 export async function listInstructions(
@@ -71,16 +107,34 @@ export async function createInstruction(
   }
 
   const record: InstructionRecord = {
-    id: uuidv7(),
+    id: input.id ?? uuidv7(),
     yaml: input.yaml,
     ...extractInstructionMetadata(parsed.instruction),
     createdAt: now,
     updatedAt: now,
   };
 
-  const created = await repository.create(record);
+  const saved = await saveInstructionRecord(
+    repository,
+    record,
+    'create',
+    getAssetIds(parsed.instruction),
+    input.draftId,
+  );
+  if (!saved.ok) {
+    return {
+      ok: false,
+      error: { code: saved.code },
+    };
+  }
 
-  return { ok: true, data: created };
+  return {
+    ok: true,
+    data: saved.record,
+    ...(saved.cleanupObjectKeys.length > 0
+      ? { cleanupObjectKeys: saved.cleanupObjectKeys }
+      : {}),
+  };
 }
 
 export async function duplicateInstruction(
@@ -119,9 +173,22 @@ export async function duplicateInstruction(
     updatedAt: now,
   };
 
-  const created = await repository.create(record);
+  const duplicatedAssetIds = getAssetIds(duplicated);
+  const saved = await saveInstructionRecord(repository, record, 'create', duplicatedAssetIds);
+  if (!saved.ok) {
+    return {
+      ok: false,
+      error: { code: saved.code },
+    };
+  }
 
-  return { ok: true, data: created };
+  return {
+    ok: true,
+    data: saved.record,
+    ...(saved.cleanupObjectKeys.length > 0
+      ? { cleanupObjectKeys: saved.cleanupObjectKeys }
+      : {}),
+  };
 }
 
 export async function updateInstruction(
@@ -148,35 +215,56 @@ export async function updateInstruction(
     };
   }
 
-  const updated = await repository.update({
+  const updatedRecord: InstructionRecord = {
     ...existing,
     yaml: input.yaml,
     ...extractInstructionMetadata(parsed.instruction),
     updatedAt: now,
-  });
+  };
 
-  if (!updated) {
+  const saved = await saveInstructionRecord(
+    repository,
+    updatedRecord,
+    'update',
+    getAssetIds(parsed.instruction),
+    input.draftId,
+  );
+  if (!saved.ok) {
     return {
       ok: false,
-      error: { code: 'not_found' },
+      error: { code: saved.code },
     };
   }
 
-  return { ok: true, data: updated };
+  return {
+    ok: true,
+    data: saved.record,
+    ...(saved.cleanupObjectKeys.length > 0
+      ? { cleanupObjectKeys: saved.cleanupObjectKeys }
+      : {}),
+  };
 }
 
 export async function deleteInstruction(
   repository: InstructionRepository,
   id: string,
 ): Promise<StoreResult<undefined>> {
-  const removed = await repository.delete(id);
+  const removed = repository.deleteWithMedia
+    ? await repository.deleteWithMedia(id)
+    : { deleted: await repository.delete(id), objectKeys: [] };
 
-  if (!removed) {
+  if (!removed.deleted) {
     return {
       ok: false,
       error: { code: 'not_found' },
     };
   }
 
-  return { ok: true, data: undefined };
+  return {
+    ok: true,
+    data: undefined,
+    ...(removed.objectKeys.length > 0
+      ? { cleanupObjectKeys: removed.objectKeys }
+      : {}),
+  };
 }

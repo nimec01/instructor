@@ -7,7 +7,7 @@ export {
   GenericInstructionSchema,
   InstructionBaseSchema,
   InstructionYamlSchema,
-  MediaAssetSchema,
+  MediaAssetIdSchema,
   RecipeInstructionSchema,
   StepSchema,
 } from './schema';
@@ -18,7 +18,7 @@ export type {
   Instruction,
   InstructionBase,
   InstructionYaml,
-  MediaAsset,
+  MediaAssetId,
   RecipeInstruction,
   Step,
 } from './schema';

@@ -7,43 +7,35 @@ Accepted
 ## Context
 
 The instructions are the primary data artifact of the app, and the app needs a
-persistent store for them. The deployment story was not yet decided: the
-repository's CI/CD scaffold was generated from a template that targets static
-Cloudflare Pages, but that is not the intended production deployment. We want
-the data and deployment layer to remain as platform-independent as possible so
-the store and host can change without reworking the application.
+persistent store for them. The deployment story should remain platform
+independent so the database and host can change without reworking the
+application.
 
 ## Decision
 
-Instruction documents are stored in a database rather than being bundled or
-kept only in the browser. The database is accessed through **Drizzle ORM**,
-which decouples the application from any concrete engine: the schema is written
-once and runs against SQLite, libSQL, Postgres, or Cloudflare D1.
+Instruction documents and instruction-scoped media metadata are stored in the
+database and accessed through **Drizzle ORM**. The instruction YAML remains the
+source of truth for authored content; media objects themselves live in private
+S3-compatible storage, while the `media_assets` table tracks their UUIDs,
+ownership, verification state, and opaque object keys.
 
-For now the concrete driver is **libSQL (SQLite variant) via Drizzle**, so
-local development needs no external service and remains simple. The ORM layer
-keeps a future move to Postgres or D1 a configuration change rather than a
-rewrite.
+For now the database driver is **libSQL (SQLite variant) via Drizzle**. Media
+storage is configured server-side with the S3-compatible endpoint, bucket,
+region, credentials, and path-style access settings. Browser uploads and
+playback reads use short-lived signed requests; storage credentials are never
+sent to the browser.
 
-Deployment uses **server-rendered routes** (Nitro server routes) and a managed
-database connection, not a static export. The Cloudflare Pages workflow that
-came with the template is not the production deployment path.
-
-Media uploaded through the editor is held as **data URLs / base64 in client
-state** during the session and is not durably persisted; persisted instructions
-reference media by key exactly as authored.
-
-Playback state, per ADR-0006, is persisted to the browser's `localStorage`
-only (resume/restart); authored content lives in the database.
+Deployment uses **server-rendered routes** (Nitro server routes), not a static
+export. Playback state, per ADR-0006, remains in browser `localStorage`.
 
 ## Consequences
 
-- A single Drizzle schema serves the data layer across engines; switching
-  drivers is a configuration change.
-- Local development runs on file-backed libSQL with no setup; production uses
-  a managed libSQL/Turso (or later Postgres/D1) connection via the same ORM.
-- Server routes are required, so the app is not a static build.
-- Editor-uploaded media is session-scoped; durable media storage is deferred
-  until a backend asset pipeline is needed.
-- Instructions round-trip through the database as raw YAML, keeping the YAML
-  as the source of truth (ADR-0001).
+- A single Drizzle schema serves the instruction and media metadata tables.
+- Local development uses file-backed libSQL and a separately configured
+  S3-compatible service such as S3ninja.
+- Server routes are required for upload verification, ownership checks, signed
+  reads, save transactions, and cleanup.
+- Instruction YAML remains human-readable and stores stable media IDs, never
+  temporary storage URLs or object keys.
+- Existing data URLs and media paths require re-upload before the new schema is
+  used for editing or playback.

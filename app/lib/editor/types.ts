@@ -18,7 +18,6 @@ export interface WizardState {
   estimated_duration: string;
   steps: WizardStep[];
   ingredients: string;
-  media: Record<string, { image?: string; video?: string }>;
 }
 
 export type EditorMode = 'wizard' | 'yaml';

@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import type { InstructionSummary } from '~/composables/use-instructions';
 import type { WizardState, WizardStep } from '~/lib/editor/types';
+import { computed, ref, watch } from 'vue';
 import IconBrush from '~icons/tabler/brush';
 import IconChefHat from '~icons/tabler/chef-hat';
 import IconPlus from '~icons/tabler/plus';
@@ -12,10 +13,13 @@ const props = defineProps<{
   state: WizardState;
   isNew: boolean;
   excludeId?: string;
+  draftId: string;
+  previewUrls: Record<string, string>;
 }>();
 
 const emit = defineEmits<{
   'update:state': [state: WizardState];
+  'update:previewUrls': [urls: Record<string, string>];
   'addStep': [];
   'removeStep': [index: number];
   'applyTemplate': [template: 'recipe' | 'chore'];
@@ -25,6 +29,14 @@ const { t } = useI18n();
 
 const { data: availableInstructions } = useFetch<InstructionSummary[]>('/api/instructions');
 const activeFields = ref<Record<number, Set<OptionalField>>>({});
+const uploadErrors = ref<Record<number, string>>({});
+const previewError = ref<string | null>(null);
+const uploadingSteps = ref(new Set<number>());
+let previewRequestId = 0;
+
+const referencedAssetIds = computed(() => [
+  ...new Set(props.state.steps.flatMap(step => [step.image, step.video].filter(Boolean))),
+]);
 
 const instructionOptions = computed(() => {
   const options = availableInstructions.value ?? [];
@@ -104,25 +116,144 @@ async function handleMediaUpload(index: number, event: Event) {
   if (!file)
     return;
 
-  const dataUrl = await readFileAsDataUrl(file);
-  const field = file.type.startsWith('video/')
-    ? 'video'
-    : 'image';
-  updateStep(index, field, dataUrl);
-}
+  uploadErrors.value = { ...uploadErrors.value, [index]: '' };
+  const maximumSize = file.type.startsWith('video/')
+    ? 200 * 1024 * 1024
+    : 20 * 1024 * 1024;
+  const acceptedTypes = [
+    'image/jpeg',
+    'image/png',
+    'image/webp',
+    'image/gif',
+    'video/mp4',
+    'video/webm',
+  ];
 
-function readFileAsDataUrl(file: File): Promise<string> {
-  return new Promise((resolve, reject) => {
-    const reader = new FileReader();
-    reader.onload = () => resolve(reader.result as string);
-    reader.onerror = reject;
-    reader.readAsDataURL(file);
-  });
+  if (!acceptedTypes.includes(file.type)) {
+    uploadErrors.value[index] = t('editor.mediaTypeUnsupported');
+    input.value = '';
+    return;
+  }
+  if (file.size < 1 || file.size > maximumSize) {
+    uploadErrors.value[index] = t('editor.mediaSizeExceeded');
+    input.value = '';
+    return;
+  }
+
+  const uploading = new Set(uploadingSteps.value);
+  uploading.add(index);
+  uploadingSteps.value = uploading;
+
+  try {
+    const intent = await $fetch<{
+      assetId: string;
+      uploadUrl: string;
+      requiredHeaders: Record<string, string>;
+    }>('/api/media/upload-intents', {
+      method: 'POST',
+      body: {
+        filename: file.name,
+        contentType: file.type,
+        size: file.size,
+        draftId: props.draftId,
+        ...(props.excludeId
+          ? { instructionId: props.excludeId }
+          : {}),
+      },
+    });
+
+    const uploadResult = await fetch(intent.uploadUrl, {
+      method: 'PUT',
+      headers: intent.requiredHeaders,
+      body: file,
+    });
+    if (!uploadResult.ok)
+      throw new Error(t('editor.mediaUploadFailed'));
+
+    const completed = await $fetch<{ assetId: string; previewUrl: string }>(`/api/media/${intent.assetId}/complete`, {
+      method: 'POST',
+      body: { draftId: props.draftId },
+    });
+
+    const field = file.type.startsWith('video/')
+      ? 'video'
+      : 'image';
+    updateStep(index, field, completed.assetId);
+    emit('update:previewUrls', {
+      ...props.previewUrls,
+      [completed.assetId]: completed.previewUrl,
+    });
+  } catch (error) {
+    uploadErrors.value[index] = error instanceof Error
+      ? error.message
+      : t('editor.mediaUploadFailed');
+  } finally {
+    const nextUploading = new Set(uploadingSteps.value);
+    nextUploading.delete(index);
+    uploadingSteps.value = nextUploading;
+    input.value = '';
+  }
 }
 
 function removeStepMedia(index: number, field: 'image' | 'video') {
   updateStep(index, field, '');
 }
+
+function mediaPreview(assetId: string): string | undefined {
+  return props.previewUrls[assetId];
+}
+
+watch(referencedAssetIds, async (assetIds) => {
+  if (!import.meta.client)
+    return;
+
+  const requestId = ++previewRequestId;
+  const retainedPreviews = Object.fromEntries(
+    Object.entries(props.previewUrls).filter(([assetId]) => assetIds.includes(assetId)),
+  );
+  if (Object.keys(retainedPreviews).length !== Object.keys(props.previewUrls).length)
+    emit('update:previewUrls', retainedPreviews);
+
+  const missingIds = assetIds.filter(assetId => !retainedPreviews[assetId]);
+  if (!props.excludeId || missingIds.length === 0) {
+    previewError.value = null;
+    return;
+  }
+
+  try {
+    const urls: Record<string, string> = {};
+    for (let index = 0; index < missingIds.length; index += 4) {
+      const batch = missingIds.slice(index, index + 4);
+      const signedUrls = await $fetch<Record<string, string>>(`/api/instructions/${props.excludeId}/media-urls`, {
+        method: 'POST',
+        body: {
+          media: batch.map(assetId => ({
+            instructionId: props.excludeId,
+            assetId,
+          })),
+        },
+      });
+      for (const assetId of batch) {
+        const signedUrl = signedUrls[`${props.excludeId}:${assetId}`];
+        if (signedUrl)
+          urls[assetId] = signedUrl;
+      }
+      if (requestId !== previewRequestId)
+        return;
+    }
+    previewError.value = null;
+    emit('update:previewUrls', {
+      ...retainedPreviews,
+      ...urls,
+    });
+  } catch (error) {
+    if (requestId === previewRequestId) {
+      previewError.value = error instanceof Error
+        ? error.message
+        : t('editor.mediaPreviewFailed');
+    }
+  }
+}, { immediate: true });
 </script>
 
 <template>
@@ -263,7 +394,7 @@ function removeStepMedia(index: number, field: 'image' | 'video') {
               { key: 'instruction', label: t('editor.addNestedInstruction') },
               { key: 'optional', label: t('editor.addOptional') },
               { key: 'sync_end', label: t('editor.addSyncEnd') },
-              { key: 'media', label: t('editor.addImage') },
+              { key: 'media', label: t('editor.addMedia') },
             ] as { key: OptionalField; label: string }[])"
             v-show="!hasField(index, field.key, step)"
             :key="field.key"
@@ -369,8 +500,8 @@ function removeStepMedia(index: number, field: 'image' | 'video') {
 
         <!-- Media -->
         <div v-if="hasField(index, 'media', step)" class="space-y-2">
-          <div v-if="step.image" class="relative">
-            <img :src="step.image" :alt="t('editor.stepMediaAlt')" class="max-h-32 rounded-box">
+          <div v-if="step.image && mediaPreview(step.image)" class="relative">
+            <img :src="mediaPreview(step.image)" :alt="t('editor.stepMediaAlt')" class="max-h-32 rounded-box">
             <button
               class="btn btn-xs btn-circle btn-error absolute -top-2 -right-2"
               @click="removeStepMedia(index, 'image')"
@@ -379,8 +510,8 @@ function removeStepMedia(index: number, field: 'image' | 'video') {
             </button>
           </div>
 
-          <div v-if="step.video" class="relative">
-            <video :src="step.video" controls class="max-h-32 rounded-box" />
+          <div v-if="step.video && mediaPreview(step.video)" class="relative">
+            <video :src="mediaPreview(step.video)" controls class="max-h-32 rounded-box" />
             <button
               class="btn btn-xs btn-circle btn-error absolute -top-2 -right-2"
               @click="removeStepMedia(index, 'video')"
@@ -391,13 +522,18 @@ function removeStepMedia(index: number, field: 'image' | 'video') {
 
           <input
             type="file"
-            accept="image/*,video/*"
+            accept="image/jpeg,image/png,image/webp,image/gif,video/mp4,video/webm"
             class="file-input file-input-sm w-full"
+            :disabled="uploadingSteps.has(index)"
             @change="handleMediaUpload(index, $event)"
           >
+          <span v-if="uploadingSteps.has(index)" class="loading loading-spinner loading-sm" />
+          <div v-if="uploadErrors[index] || previewError" role="alert" class="alert alert-error">
+            <span>{{ uploadErrors[index] || previewError }}</span>
+          </div>
           <button type="button" class="btn btn-xs btn-ghost" @click="removeField(index, 'media')">
             <IconTrash />
-            {{ t('editor.removeImage') }}
+            {{ t('editor.removeMedia') }}
           </button>
         </div>
       </div>

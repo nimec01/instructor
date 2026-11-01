@@ -69,13 +69,8 @@ steps:
     sync_end: true
   - id: s2
     text: Step two
-    image: photo.jpg
+    image: 0192abcd-1234-7abc-8def-0123456789ab
     instruction: sub-task
-media:
-  photo:
-    image: photo.jpg
-  clip:
-    video: clip.mp4
 `;
     const result = parseInstruction(yaml);
     expect(result.ok).toBe(true);
@@ -87,9 +82,8 @@ media:
       expect(data.steps[0]!.group).toBe('parallel-1');
       expect(data.steps[0]!.optional).toBe(true);
       expect(data.steps[0]!.sync_end).toBe(true);
-      expect(data.steps[1]!.image).toBe('photo.jpg');
+      expect(data.steps[1]!.image).toBe('0192abcd-1234-7abc-8def-0123456789ab');
       expect(data.steps[1]!.instruction).toBe('sub-task');
-      expect(data.media).toBeDefined();
     }
   });
 

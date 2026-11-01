@@ -28,7 +28,6 @@ describe('editor conversion', () => {
       expect(firstStep(state).id).toBe('');
       expect(firstStep(state).text).toBe('');
       expect(state.ingredients).toBe('');
-      expect(state.media).toEqual({});
     });
   });
 

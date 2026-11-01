@@ -2,11 +2,12 @@
 import type { Instruction } from '~/lib/instruction/schema';
 import type { StorageAdapter } from '~/lib/playback/storage';
 import type { FlatStep, PlaybackPlan } from '~/lib/playback/types';
-import { computed, ref, toRef } from 'vue';
+import { computed, ref, toRef, watch } from 'vue';
 import IconCheck from '~icons/tabler/check';
 import IconMenu2 from '~icons/tabler/menu-2';
 import IconX from '~icons/tabler/x';
 import { formatDuration } from '~/lib/instruction/duration';
+import { mediaReferenceKey } from '~/lib/playback';
 import { createLocalStorage } from '~/lib/playback/local-storage';
 
 const props = defineProps<{
@@ -46,6 +47,10 @@ const {
 
 const showSidebar = ref(false);
 const helpModal = ref<{ showModal: () => void; closeModal: () => void } | null>(null);
+const mediaUrls = ref<Record<string, string>>({});
+const mediaError = ref<string | null>(null);
+let mediaRequestId = 0;
+const failedMediaUrls = new Map<string, string>();
 
 function completeCurrentStep() {
   if (currentStep.value) {
@@ -115,6 +120,68 @@ const totalTimeLabel = computed(() => {
   }
   return formatDuration(Math.ceil(elapsed));
 });
+
+const currentAndNextMedia = computed(() => {
+  const index = session.value?.currentStepIndex;
+  if (index === undefined)
+    return [];
+
+  const steps = [props.plan.flatSteps[index], props.plan.flatSteps[index + 1]].filter((step): step is FlatStep => Boolean(step));
+  return [
+    ...new Map(steps.flatMap(step => [step.image, step.video]
+      .filter((assetId): assetId is string => Boolean(assetId))
+      .map(assetId => [
+        `${step.originInstructionId}:${assetId}`,
+        {
+          instructionId: step.originInstructionId,
+          assetId,
+        },
+      ] as const))).values(),
+  ];
+});
+const currentAndNextMediaKey = computed(() => currentAndNextMedia.value
+  .map(reference => mediaReferenceKey(reference.instructionId, reference.assetId))
+  .join('|'));
+
+async function loadCurrentAndNextMedia() {
+  const requestId = ++mediaRequestId;
+  const references = currentAndNextMedia.value;
+  mediaError.value = null;
+  mediaUrls.value = {};
+  if (references.length === 0)
+    return;
+
+  try {
+    const urls = await $fetch<Record<string, string>>(`/api/instructions/${props.instructionId}/media-urls`, {
+      method: 'POST',
+      body: { media: references },
+    });
+    if (requestId === mediaRequestId)
+      mediaUrls.value = urls;
+  } catch (error) {
+    if (requestId === mediaRequestId) {
+      mediaError.value = error instanceof Error
+        ? error.message
+        : 'Failed to load instruction media';
+    }
+  }
+}
+
+if (import.meta.client) {
+  watch(currentAndNextMediaKey, loadCurrentAndNextMedia, { immediate: true });
+}
+
+function refreshMedia(instructionId: string, assetId: string) {
+  const key = mediaReferenceKey(instructionId, assetId);
+  const failedUrl = mediaUrls.value[key];
+  if (!failedUrl || failedMediaUrls.get(key) === failedUrl)
+    return;
+  failedMediaUrls.set(key, failedUrl);
+
+  const references = currentAndNextMedia.value;
+  if (references.some(reference => mediaReferenceKey(reference.instructionId, reference.assetId) === key))
+    void loadCurrentAndNextMedia();
+}
 </script>
 
 <template>
@@ -242,10 +309,12 @@ const totalTimeLabel = computed(() => {
             <StepCard
               :step="currentStep"
               :session="session"
-              :instruction="props.instruction"
+              :media-urls="mediaUrls"
+              :media-error="mediaError"
               @complete="completeStep"
               @skip="skipStep"
               @toggle-pause="togglePause"
+              @refresh-media="refreshMedia"
             />
           </div>
         </main>

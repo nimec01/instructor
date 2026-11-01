@@ -11,4 +11,23 @@ export interface InstructionRepository {
   create: (record: InstructionRecord) => Promise<InstructionRecord>;
   update: (record: InstructionRecord) => Promise<InstructionRecord | null>;
   delete: (id: string) => Promise<boolean>;
+  saveWithMedia?: (
+    record: InstructionRecord,
+    options: {
+      mode: 'create' | 'update';
+      assetIds: string[];
+      draftId?: string;
+    },
+  ) => Promise<{
+    ok: true;
+    record: InstructionRecord;
+    cleanupObjectKeys: string[];
+  } | {
+    ok: false;
+    code: 'not_found' | 'media_invalid';
+  }>;
+  deleteWithMedia?: (id: string) => Promise<{
+    deleted: boolean;
+    objectKeys: string[];
+  }>;
 }

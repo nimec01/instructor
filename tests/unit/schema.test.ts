@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   DurationString,
   InstructionBaseSchema,
-  MediaAssetSchema,
+  MediaAssetIdSchema,
   RecipeInstructionSchema,
   StepSchema,
 } from '~/lib/instruction/schema';
@@ -61,8 +61,8 @@ describe('stepSchema', () => {
       id: 'step-1',
       text: 'Do something',
       duration: '10m',
-      image: 'photo.jpg',
-      video: 'clip.mp4',
+      image: '0192abcd-1234-7abc-8def-0123456789ab',
+      video: '0192abcd-1234-7abc-8def-0123456789ac',
       instruction: 'sub-instruction',
       sync_end: true,
       group: 'concurrent-1',
@@ -84,25 +84,15 @@ describe('stepSchema', () => {
   });
 });
 
-describe('mediaAssetSchema', () => {
-  it('accepts image only', () => {
-    expect(MediaAssetSchema.parse({ image: 'photo.jpg' })).toEqual({ image: 'photo.jpg' });
+describe('mediaAssetIdSchema', () => {
+  it('accepts a UUID asset ID', () => {
+    expect(MediaAssetIdSchema.parse('0192abcd-1234-7abc-8def-0123456789ab')).toBe('0192abcd-1234-7abc-8def-0123456789ab');
   });
 
-  it('accepts video only', () => {
-    expect(MediaAssetSchema.parse({ video: 'clip.mp4' })).toEqual({ video: 'clip.mp4' });
-  });
-
-  it('accepts both image and video', () => {
-    expect(MediaAssetSchema.parse({ image: 'a.jpg', video: 'b.mp4' })).toEqual({ image: 'a.jpg', video: 'b.mp4' });
-  });
-
-  it('accepts empty object', () => {
-    expect(MediaAssetSchema.parse({})).toEqual({});
-  });
-
-  it('rejects unknown keys', () => {
-    expect(() => MediaAssetSchema.parse({ audio: 'sound.mp3' })).toThrow();
+  it('rejects media paths and URLs', () => {
+    expect(() => MediaAssetIdSchema.parse('photo.jpg')).toThrow();
+    expect(() => MediaAssetIdSchema.parse('https://example.com/photo.jpg')).toThrow();
+    expect(() => MediaAssetIdSchema.parse('data:image/png;base64,abc')).toThrow();
   });
 });
 
@@ -125,9 +115,9 @@ describe('instructionBaseSchema', () => {
       tags: ['cooking', 'dinner'],
       tools: ['pot', 'pan'],
       estimated_duration: '30m',
-      media: {
-        photo: { image: 'photo.jpg' },
-      },
+      steps: [
+        { id: 's1', text: 'Step one', image: '0192abcd-1234-7abc-8def-0123456789ab' },
+      ],
     };
     expect(InstructionBaseSchema.parse(full)).toEqual(full);
   });

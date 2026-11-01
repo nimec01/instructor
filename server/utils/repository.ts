@@ -1,9 +1,27 @@
+import type { ReadyDatabase } from '../db/client';
 import type { InstructionRepository } from '~/lib/instruction-store/repository';
 import { createReadyDatabase } from '../db/client';
 import { createDrizzleRepository } from '../db/drizzle-repository';
+import { createMediaAssetRepository } from '../db/media-assets';
 import { getMigrationLogger } from './logger';
 
 let sharedRepository: InstructionRepository | null = null;
+let sharedReadyDatabase: Promise<ReadyDatabase> | null = null;
+
+async function getSharedDatabase(): Promise<ReadyDatabase> {
+  if (!sharedReadyDatabase) {
+    sharedReadyDatabase = (async () => {
+      getMigrationLogger().info('Applying database migrations');
+      const ready = await createReadyDatabase();
+      getMigrationLogger().info('Database migrations applied');
+      return ready;
+    })().catch((error: unknown) => {
+      sharedReadyDatabase = null;
+      throw error;
+    });
+  }
+  return sharedReadyDatabase;
+}
 
 /**
  * Resolves the repository for a request. A repository placed on
@@ -19,15 +37,15 @@ export async function getRepository(
     return fromContext;
   }
 
-  if (!sharedRepository) {
-    getMigrationLogger().info('Applying database migrations');
-
-    const ready = await createReadyDatabase();
-
-    getMigrationLogger().info('Database migrations applied');
-
-    sharedRepository = createDrizzleRepository(ready.database);
-  }
+  if (!sharedRepository)
+    sharedRepository = createDrizzleRepository((await getSharedDatabase()).database);
 
   return sharedRepository;
+}
+
+export async function getMediaAssetRepository(event?: { context: Record<string, unknown> }) {
+  const fromContext = event?.context.mediaAssetRepository as ReturnType<typeof createMediaAssetRepository> | undefined;
+  if (fromContext)
+    return fromContext;
+  return createMediaAssetRepository((await getSharedDatabase()).database);
 }

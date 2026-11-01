@@ -1,25 +1,67 @@
-import { duplicateInstruction } from '~/lib/instruction-store/service';
-import { getRepository } from '../../../utils/repository';
+import { v7 as uuidv7 } from 'uuid';
+import { createInstruction } from '~/lib/instruction-store/service';
+import { parseInstruction } from '~/lib/instruction/yaml';
+import { discardStagedMedia, duplicateInstructionMedia, MediaServiceError, rewriteDuplicatedMedia } from '../../../utils/media-service';
+import { getMediaStorage } from '../../../utils/media-storage';
+import { getMediaAssetRepository, getRepository } from '../../../utils/repository';
 
 export default defineEventHandler(async (event) => {
   const id = getRouterParam(event, 'id') ?? '';
-
   const repository = await getRepository(event);
-
-  const result = await duplicateInstruction(repository, id);
-
-  if (!result.ok) {
+  const source = await repository.getById(id);
+  if (!source) {
     throw createError({
-      statusCode: result.error.code === 'not_found'
-        ? 404
-        : 400,
-      statusMessage: result.error.code === 'not_found'
-        ? 'Instruction not found'
-        : 'Instruction YAML is not valid',
+      statusCode: 404,
+      statusMessage: 'Instruction not found',
     });
   }
 
-  setResponseStatus(event, 201);
+  const parsed = parseInstruction(source.yaml);
+  if (!parsed.ok) {
+    throw createError({
+      statusCode: 400,
+      statusMessage: 'Instruction YAML is not valid',
+    });
+  }
 
-  return result.data;
+  const mediaRepository = await getMediaAssetRepository(event);
+  const targetId = uuidv7();
+  const draftId = uuidv7();
+  const sourceAssetIds = [
+    ...new Set(parsed.data.steps.flatMap(step => [step.image, step.video].filter((assetId): assetId is string => Boolean(assetId)))),
+  ];
+  let copiedAssetIds: string[] = [];
+
+  try {
+    const idMapping = sourceAssetIds.length > 0
+      ? await duplicateInstructionMedia(id, targetId, draftId, sourceAssetIds, mediaRepository, getMediaStorage(event))
+      : {};
+    copiedAssetIds = Object.values(idMapping);
+    const yaml = rewriteDuplicatedMedia(source.yaml, `Copy of ${parsed.data.name}`, idMapping);
+    const result = await createInstruction(repository, { yaml, id: targetId, draftId });
+
+    if (!result.ok) {
+      throw createError({
+        statusCode: result.error.code === 'not_found'
+          ? 404
+          : 400,
+        statusMessage: result.error.code === 'media_invalid'
+          ? 'Source media could not be copied'
+          : 'Instruction YAML is not valid',
+      });
+    }
+
+    setResponseStatus(event, 201);
+    return result.data;
+  } catch (error) {
+    if (copiedAssetIds.length > 0)
+      await discardStagedMedia(copiedAssetIds, mediaRepository, getMediaStorage(event));
+    if (error instanceof MediaServiceError) {
+      throw createError({
+        statusCode: error.statusCode,
+        statusMessage: error.message,
+      });
+    }
+    throw error;
+  }
 });
