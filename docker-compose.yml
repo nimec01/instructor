@@ -1,0 +1,7 @@
+services:
+  s3:
+    image: scireum/s3-ninja:latest
+    ports:
+      - 9090:9000
+    # volumes:
+    #   - ./s3-data:/home/sirius/data
