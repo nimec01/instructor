@@ -1,5 +1,17 @@
 # nuxt-app
 
+## 0.2.0
+
+### Minor Changes
+
+- cb1202d: Add a duplicate action for existing instructions on the home page and the edit page. Duplicating creates a new instruction named "Copy of ..." and redirects to its edit page.
+- 6e9cb3c: Replace embedded editor media with instruction-scoped private asset storage
+
+### Patch Changes
+
+- d28e5ae: Update padding in landing page navbar
+- b50209b: Fix the data directory resolving to `/.data` in production builds. The database path and migrations folder are now resolved from the working directory instead of the bundled module URL, so the Docker container writes to the mounted `/app/.data` volume.
+
 ## 0.1.0
 
 ### Minor Changes
