@@ -109,7 +109,7 @@ function typeLabel(type: string): string {
 
 <template>
   <div class="min-h-screen bg-base-100">
-    <div class="navbar bg-base-200">
+    <div class="navbar bg-base-200 px-6!">
       <div class="navbar-start">
         <span class="text-xl font-bold">{{ t('app.instructions') }}</span>
       </div>
