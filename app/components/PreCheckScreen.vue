@@ -46,14 +46,14 @@ function isHighlighted(name: string) {
 
 <template>
   <div class="flex flex-col items-center justify-center gap-6 p-6">
-    <h2 class="text-2xl font-bold">
+    <h2 class="text-2xl font-bold text-center">
       {{ t('precheck.screenTitle', { name: props.instructionName }) }}
     </h2>
-    <p class="text-base-content/70">
+    <p class="text-base-content/70 text-center">
       {{ t('precheck.screenDescription') }}
     </p>
 
-    <div v-if="props.state.items.length === 0" class="text-base-content/50">
+    <div v-if="props.state.items.length === 0" class="text-base-content/50 text-center">
       {{ t('precheck.noItemsRequired') }}
     </div>
 
