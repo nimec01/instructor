@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import type { DurationRange } from '~/composables/use-instructions';
+import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue';
 import IconCopy from '~icons/tabler/copy';
 import IconPencil from '~icons/tabler/pencil';
 import IconPlayerPlay from '~icons/tabler/player-play';
@@ -7,8 +8,13 @@ import IconPlus from '~icons/tabler/plus';
 import IconSearch from '~icons/tabler/search';
 import { buildSummaries, DURATION_RANGES, filterSummaries } from '~/composables/use-instructions';
 
+definePageMeta({
+  key: route => route.path,
+});
+
 const { t } = useI18n();
 const localePath = useLocalePath();
+const route = useRoute();
 const router = useRouter();
 
 useHead({
@@ -17,9 +23,29 @@ useHead({
 
 const { data: records, status, error } = await useFetch('/api/instructions');
 
-const searchQuery = ref('');
-const selectedTags = ref<string[]>([]);
-const durationRange = ref<DurationRange | ''>('');
+function queryString(value: unknown): string {
+  return typeof value === 'string'
+    ? value
+    : '';
+}
+
+function queryTags(value: unknown): string[] {
+  if (typeof value === 'string')
+    return [value];
+  if (Array.isArray(value))
+    return value.filter((tag): tag is string => typeof tag === 'string');
+  return [];
+}
+
+function queryDuration(value: unknown): DurationRange | '' {
+  return typeof value === 'string' && DURATION_RANGES.includes(value as DurationRange)
+    ? value as DurationRange
+    : '';
+}
+
+const searchQuery = ref(queryString(route.query.q));
+const selectedTags = ref(queryTags(route.query.tag));
+const durationRange = ref(queryDuration(route.query.duration));
 
 const durationLabels: Record<DurationRange, string> = {
   'under15': 'home.durationUnder15',
@@ -76,6 +102,52 @@ function clearFilters() {
   selectedTags.value = [];
   durationRange.value = '';
 }
+
+function updateFilterUrl(query: string, tags: string[], duration: DurationRange | '') {
+  const currentTags = queryTags(route.query.tag);
+  if (
+    query === queryString(route.query.q)
+    && tags.length === currentTags.length
+    && tags.every((tag, index) => tag === currentTags[index])
+    && duration === queryDuration(route.query.duration)
+  ) {
+    return;
+  }
+
+  const location = {
+    query: {
+      ...route.query,
+      q: query || undefined,
+      tag: tags.length > 0
+        ? tags
+        : undefined,
+      duration: duration || undefined,
+    },
+  };
+  void router.replace(location);
+}
+
+watch(
+  [searchQuery, selectedTags, durationRange],
+  ([query, tags, duration], _previous, onCleanup) => {
+    const timeout = setTimeout(updateFilterUrl, 150, query, tags, duration);
+    onCleanup(() => clearTimeout(timeout));
+  },
+  { deep: true },
+);
+
+function syncFiltersFromRoute() {
+  searchQuery.value = queryString(route.query.q);
+  selectedTags.value = queryTags(route.query.tag);
+  durationRange.value = queryDuration(route.query.duration);
+}
+
+function handlePopState() {
+  void nextTick(syncFiltersFromRoute);
+}
+
+onMounted(() => window.addEventListener('popstate', handlePopState));
+onUnmounted(() => window.removeEventListener('popstate', handlePopState));
 
 const duplicatingId = ref<string | null>(null);
 const duplicateError = ref<string | null>(null);

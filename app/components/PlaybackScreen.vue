@@ -109,6 +109,16 @@ const groupSteps = computed<FlatStep[]>(() => {
   }
   return getGroupSteps(currentStep.value.group);
 });
+const concurrentPanelId = 'playback-concurrent-panel';
+const currentConcurrentTabId = computed(() => {
+  if (!currentStep.value)
+    return undefined;
+
+  const index = groupSteps.value.findIndex(step => step.id === currentStep.value?.id);
+  return index < 0
+    ? undefined
+    : `${concurrentPanelId}-tab-${index}`;
+});
 
 const totalTimeLabel = computed(() => {
   if (!session.value) {
@@ -305,18 +315,25 @@ function refreshMedia(instructionId: string, assetId: string) {
               :steps="groupSteps"
               :active-step-id="currentStep.id"
               :session="session"
+              :panel-id="concurrentPanelId"
               @navigate="navigateToStep"
             />
-            <StepCard
-              :step="currentStep"
-              :session="session"
-              :media-urls="mediaUrls"
-              :media-error="mediaError"
-              @complete="completeStep"
-              @skip="skipStep"
-              @toggle-pause="togglePause"
-              @refresh-media="refreshMedia"
-            />
+            <div
+              id="playback-concurrent-panel"
+              :role="currentStep.group ? 'tabpanel' : undefined"
+              :aria-labelledby="currentConcurrentTabId"
+            >
+              <StepCard
+                :step="currentStep"
+                :session="session"
+                :media-urls="mediaUrls"
+                :media-error="mediaError"
+                @complete="completeStep"
+                @skip="skipStep"
+                @toggle-pause="togglePause"
+                @refresh-media="refreshMedia"
+              />
+            </div>
           </div>
         </div>
       </div>

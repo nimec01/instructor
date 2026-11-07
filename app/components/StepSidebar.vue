@@ -77,14 +77,16 @@ function isCurrent(stepId: string): boolean {
       {{ t('playback.steps') }}
     </div>
 
-    <div
+    <button
       v-for="(step, index) in props.steps"
       :key="step.id"
-      class="flex cursor-pointer items-center gap-2 rounded-box px-3 py-2 text-sm transition-colors hover:bg-base-200"
+      type="button"
+      class="btn btn-ghost h-auto min-h-0 w-full justify-start gap-2 rounded-box px-3 py-2 text-left text-sm font-normal normal-case transition-colors hover:bg-base-200"
       :class="[
         getStatusClasses(step.id),
         props.originColorClass(step.originInstructionId),
       ]"
+      :aria-current="isCurrent(step.id) ? 'step' : undefined"
       @click="emit('navigate', step.id); emit('close')"
     >
       <span class="w-5 text-center text-xs">
@@ -95,6 +97,6 @@ function isCurrent(stepId: string): boolean {
       </span>
       <span class="flex-1 truncate">{{ index + 1 }}. {{ step.text }}</span>
       <span v-if="step.optional" class="badge badge-xs badge-ghost">opt</span>
-    </div>
+    </button>
   </aside>
 </template>

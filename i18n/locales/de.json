@@ -12,6 +12,7 @@
     "deleteDialogDescription": "M\u00f6chten Sie diese Anleitung wirklich l\u00f6schen? Dies kann nicht r\u00fcckg\u00e4ngig gemacht werden.",
     "cancel": "Abbrechen",
     "close": "Schlie\u00dfen",
+    "unsavedChangesWarning": "Sie haben ungespeicherte Änderungen. Ohne Speichern verlassen?",
     "start": "Starten",
     "exit": "Beenden",
     "play": "Abspielen",
@@ -36,6 +37,7 @@
     "durationSeparator": "\u00b7 {duration}"
   },
   "editor": {
+    "editorModeLabel": "Editor-Modus",
     "wizard": "Assistent",
     "yaml": "YAML",
     "saveErrorInvalidYaml": "Anleitungs-YAML ist ung\\u00fcltig.",
@@ -116,6 +118,7 @@
     "skip": "\u00dcberspringen",
     "pauseTimer": "Pause",
     "keyboardShortcutsTooltip": "Tastaturk\u00fcrzel (?)",
+    "concurrentBranches": "Parallele Zweige",
     "branchLabel": "Zweig {index}",
     "stepsProgress": "{completed} / {total} Schritte",
     "endsAt": "Endet um {time}"

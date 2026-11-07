@@ -20,12 +20,18 @@ const fetchError = ref<string | null>(null);
 const saveError = ref<string | null>(null);
 
 const editor = useEditor();
+useUnsavedChangesGuard(editor.hasUnsavedChanges, t('app.unsavedChangesWarning'));
+
+function handleBack() {
+  router.push(localePath(`/instruction/${id.value}`));
+}
 
 onMounted(async () => {
   try {
     const record = await $fetch<{ id: string; yaml: string }>(`/api/instructions/${id.value}`);
     editor.updateYamlText(record.yaml);
     editor.switchToWizard();
+    editor.markClean();
   } catch (e) {
     fetchError.value = e instanceof Error
       ? e.message
@@ -85,6 +91,7 @@ async function handleDelete() {
   try {
     await $fetch(`/api/instructions/${id.value}`, { method: 'DELETE' });
     deleteModal.value?.close();
+    editor.markClean();
     router.push(localePath('/'));
   } catch (e) {
     deleteError.value = e instanceof Error
@@ -104,7 +111,7 @@ useHead({
   <div class="min-h-screen bg-base-100">
     <div class="navbar grid grid-cols-[auto_minmax(0,1fr)] gap-x-2 gap-y-1 bg-base-200 px-3 py-2 md:flex md:px-4">
       <div class="navbar-start col-start-1 row-start-1 w-auto md:w-1/2">
-        <button class="btn btn-ghost" @click="router.back()">
+        <button class="btn btn-ghost" @click="handleBack">
           <IconArrowLeft class="h-4 w-4" />
           {{ t('app.back') }}
         </button>

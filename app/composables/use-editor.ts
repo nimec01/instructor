@@ -11,6 +11,7 @@ export function useEditor(existingYaml?: string) {
   const errors = ref<string[]>([]);
   const saving = ref(false);
   const saved = ref(false);
+  const hasUnsavedChanges = ref(false);
   const draftId = ref(uuidv7());
   const mediaPreviewUrls = ref<Record<string, string>>({});
 
@@ -27,6 +28,7 @@ export function useEditor(existingYaml?: string) {
   function applyWizardTemplate(template: 'recipe' | 'chore') {
     wizardState.value = applyTemplate(template);
     errors.value = [];
+    hasUnsavedChanges.value = true;
   }
 
   function switchToYaml() {
@@ -73,6 +75,7 @@ export function useEditor(existingYaml?: string) {
       wizardState.value = input;
     }
     errors.value = [];
+    hasUnsavedChanges.value = true;
   }
 
   function addWizardStep() {
@@ -92,6 +95,11 @@ export function useEditor(existingYaml?: string) {
   function updateYamlText(text: string) {
     yamlText.value = text;
     errors.value = [];
+    hasUnsavedChanges.value = true;
+  }
+
+  function markClean() {
+    hasUnsavedChanges.value = false;
   }
 
   function validateYaml() {
@@ -140,8 +148,10 @@ export function useEditor(existingYaml?: string) {
         result = await createInstructionApi(yaml, draftId.value);
       }
 
-      if (result.ok)
+      if (result.ok) {
         saved.value = true;
+        markClean();
+      }
 
       return result;
     } finally {
@@ -156,6 +166,7 @@ export function useEditor(existingYaml?: string) {
     errors,
     saving,
     saved,
+    hasUnsavedChanges,
     draftId,
     mediaPreviewUrls,
     hasErrors,
@@ -168,6 +179,7 @@ export function useEditor(existingYaml?: string) {
     updateYamlText,
     validateYaml,
     clearErrors,
+    markClean,
     getCurrentYaml,
     save,
   };

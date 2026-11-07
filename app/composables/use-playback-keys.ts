@@ -8,13 +8,13 @@ interface PlaybackActions {
   togglePause: () => void;
 }
 
-function isTextInputFocused(): boolean {
+function isInteractiveElementFocused(): boolean {
   const el = document.activeElement;
   if (!el || el === document.body) {
     return false;
   }
-  const tag = el.tagName;
-  return tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || (el as HTMLElement).isContentEditable;
+  return el.matches('a[href], button, input, select, textarea, [role="button"], [role="tab"]')
+    || (el as HTMLElement).isContentEditable;
 }
 
 export function usePlaybackKeys(
@@ -25,7 +25,7 @@ export function usePlaybackKeys(
     if (phase.value !== 'playing') {
       return;
     }
-    if (isTextInputFocused()) {
+    if (isInteractiveElementFocused()) {
       return;
     }
 
