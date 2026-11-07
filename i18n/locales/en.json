@@ -98,7 +98,7 @@
     "instructionNotFound": "Instruction not found.",
     "resumeMessage": "You have an interrupted session. Resume where you left off or restart.",
     "resumeSession": "Resume",
-    "resumeTimer": "Resume",
+    "resumeTimer": "Continue",
     "restart": "Restart",
     "allStepsCompleted": "All steps completed in {duration}.",
     "backToInstructions": "Back to instructions",

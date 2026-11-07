@@ -134,23 +134,24 @@ export function usePlayback(
   }
 
   function persistSession() {
-    if (!session.value || !storage) {
+    const currentSession = session.value;
+    if (!currentSession || !storage) {
       return;
     }
     // A completed session must not be re-persisted: the watcher fires async
     // after the complete step removes the session from storage, and writing it
     // back here would leave a stale "in progress" session behind.
-    if (isSessionComplete(session.value)) {
+    if (isSessionComplete(currentSession)) {
       storage.remove(STORAGE_KEY_SESSION);
       return;
     }
-    if (session.value.paused) {
-      session.value = {
-        ...session.value,
-        lastUpdatedAt: Date.now(),
-      };
-    }
-    storage.set(STORAGE_KEY_SESSION, session.value);
+    const sessionToPersist = currentSession.paused
+      ? {
+          ...currentSession,
+          lastUpdatedAt: Date.now(),
+        }
+      : currentSession;
+    storage.set(STORAGE_KEY_SESSION, sessionToPersist);
   }
 
   watch(session, persistSession, { deep: true });

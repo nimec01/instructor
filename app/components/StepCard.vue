@@ -37,6 +37,8 @@ const elapsed = computed(() => {
 
 const hasDuration = computed(() => props.step.duration !== undefined);
 
+const isTimerRunning = computed(() => !!props.session && !props.session.paused);
+
 const clockProgress = computed(() => {
   if (!hasDuration.value || !props.step.duration) {
     return 0;
@@ -167,9 +169,9 @@ function refreshMedia(assetId: string | undefined) {
         class="btn btn-ghost"
         @click="emit('togglePause')"
       >
-        <IconPlayerPause v-if="!props.session?.paused" class="h-4 w-4" />
+        <IconPlayerPause v-if="isTimerRunning" class="h-4 w-4" />
         <IconPlayerPlay v-else class="h-4 w-4" />
-        {{ props.session?.paused ? t('playback.resumeTimer') : t('playback.pauseTimer') }}
+        {{ isTimerRunning ? t('playback.pauseTimer') : t('playback.resumeTimer') }}
       </button>
     </div>
   </div>
