@@ -52,11 +52,13 @@ CI runs build first — `pnpm typecheck` depends on `.nuxt/` output from build o
 - A changeset is not required if a change only affects development-related concerns (e.g. tooling, CI, docs, dev dependencies).
 - Changesets live in `.changeset/` and are consumed by `pnpm changeset version` at release time.
 
-## Do not modify tests
+## Test-file changes
 
-- Never edit test files: this includes `tests/`, `e2e/`, and any test helpers, fixtures, or configs (e.g. `vitest.config.ts`, `playwright.config.ts`).
-- Never change, weaken, skip, or delete tests in order to make them pass. If a test fails, fix the implementation, not the test.
-- The only exception: tests may be updated when a deliberate, breaking change to the implementation makes the existing expectation invalid — and even then only update the specific expectation that is no longer correct.
+- For an independent feature, add tests in a new test file. For a subfeature of an existing feature, you may add focused test cases to the relevant existing test file, but leave all existing test cases unchanged.
+- Do not modify existing test helpers, fixtures, or configs (e.g. `vitest.config.ts`, `playwright.config.ts`) to add test coverage. Create new support files when needed.
+- Never change, weaken, skip, or delete tests just to make them pass. If a test fails, fix the implementation, not the test.
+- The only exception is an intentional breaking implementation change that directly causes an existing test failure or makes a specific expectation invalid. Confirm the failure is actually due to the implementation change, then make only the necessary update to the affected expectation or existing test support. Do not use this exception for unrelated failures.
+- Explicitly tell the user which existing test artifacts changed and why.
 
 ## Environment
 
