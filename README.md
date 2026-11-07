@@ -7,8 +7,9 @@ tracking, and support for concurrent tasks.
 
 ## Features
 
-- **Instruction authoring** via a type-aware wizard or raw YAML editor, with
-  validation and bidirectional switching between views.
+- **Instruction authoring** via the same type-aware wizard or raw YAML editor
+  on create and edit pages, with validation, bidirectional switching, and
+  templates available only when creating instructions.
 - **Interactive playback** with per-step countdown/count-up timers, progress
   tracking, pause/resume, and local state persistence across sessions.
 - **Nested instructions** that flatten into the parent flow, with color-coded
