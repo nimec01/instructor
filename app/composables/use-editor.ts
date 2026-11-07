@@ -35,6 +35,7 @@ export function useEditor(existingYaml?: string) {
 
     if (!result.ok) {
       errors.value = result.errors;
+      mode.value = 'yaml';
       return false;
     }
 

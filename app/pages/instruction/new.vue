@@ -2,8 +2,6 @@
 import { computed, ref } from 'vue';
 import IconArrowLeft from '~icons/tabler/arrow-left';
 import IconDeviceFloppy from '~icons/tabler/device-floppy';
-import IconFileText from '~icons/tabler/file-text';
-import IconWand from '~icons/tabler/wand';
 import { useEditor } from '~/composables/use-editor';
 
 definePageMeta({ layout: false });
@@ -61,63 +59,13 @@ useHead({
 
     <div class="flex justify-center p-6">
       <div class="w-full max-w-2xl space-y-4">
-        <!-- View toggle -->
-        <div role="tablist" class="tabs tabs-box">
-          <button
-            role="tab"
-            class="tab"
-            :class="{ 'tab-active': editor.mode.value === 'wizard' }"
-            @click="editor.switchToWizard()"
-          >
-            <IconWand class="h-4 w-4" />
-            {{ t('editor.wizard') }}
-          </button>
-          <button
-            role="tab"
-            class="tab"
-            :class="{ 'tab-active': editor.mode.value === 'yaml' }"
-            @click="editor.switchToYaml()"
-          >
-            <IconFileText class="h-4 w-4" />
-            {{ t('editor.yaml') }}
-          </button>
-        </div>
-
-        <!-- Save error -->
-        <div v-if="saveError" class="alert alert-error">
+        <div v-if="saveError" role="alert" class="alert alert-error">
           <span>{{ saveError }}</span>
         </div>
-
-        <!-- Validation errors -->
-        <div v-if="editor.hasErrors.value" class="alert alert-error">
-          <ul class="list-disc list-inside">
-            <li v-for="(error, index) in editor.errors.value" :key="index" class="text-sm">
-              {{ error }}
-            </li>
-          </ul>
-        </div>
-
-        <!-- Wizard view -->
-        <EditorWizard
-          v-if="editor.mode.value === 'wizard'"
-          :state="editor.wizardState.value"
+        <InstructionAuthoring
+          :editor="editor"
           :is-new="true"
-          :draft-id="editor.draftId.value"
-          :preview-urls="editor.mediaPreviewUrls.value"
-          @update:state="editor.updateWizardState($event)"
           @update:preview-urls="editor.mediaPreviewUrls.value = $event"
-          @add-step="editor.addWizardStep()"
-          @remove-step="editor.removeWizardStep($event)"
-          @apply-template="editor.applyWizardTemplate($event)"
-        />
-
-        <!-- YAML view -->
-        <EditorYaml
-          v-else
-          :model-value="editor.yamlText.value"
-          :errors="editor.errors.value"
-          @update:model-value="editor.updateYamlText($event)"
-          @validate="editor.validateYaml()"
         />
       </div>
     </div>

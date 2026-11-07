@@ -3,7 +3,6 @@ import IconCheck from '~icons/tabler/check';
 
 defineProps<{
   modelValue: string;
-  errors: string[];
 }>();
 
 const emit = defineEmits<{
@@ -27,13 +26,5 @@ const { t } = useI18n();
       <IconCheck class="h-4 w-4" />
       {{ t('editor.validate') }}
     </button>
-
-    <div v-if="errors.length > 0" class="alert alert-error">
-      <ul class="list-disc list-inside">
-        <li v-for="(error, index) in errors" :key="index" class="text-sm">
-          {{ error }}
-        </li>
-      </ul>
-    </div>
   </div>
 </template>
