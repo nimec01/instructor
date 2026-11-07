@@ -78,7 +78,7 @@ function isHighlighted(name: string) {
                 : emit('confirm', item.name)
             "
           >
-          <span class="min-w-0 font-medium break-words">{{ item.name }}</span>
+          <span class="min-w-0 font-medium wrap-break-word">{{ item.name }}</span>
         </label>
         <div class="flex flex-wrap items-center justify-between gap-x-3 gap-y-2 pl-9 @lg:justify-start @lg:pl-0">
           <span class="badge badge-sm badge-ghost">{{ item.type === 'tool' ? t('precheck.toolsLabel') : t('precheck.ingredientsLabel') }}</span>
