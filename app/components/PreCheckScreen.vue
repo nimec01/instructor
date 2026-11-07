@@ -63,14 +63,14 @@ function isHighlighted(name: string) {
       </div>
     </div>
 
-    <div class="w-full max-w-md space-y-2">
+    <div class="w-full max-w-lg space-y-2 @container">
       <div
         v-for="item in props.state.items"
         :key="item.name"
-        class="flex items-center gap-3 rounded-box border p-3"
+        class="flex flex-col gap-2 rounded-box border p-3 @lg:flex-row @lg:items-center @lg:gap-3"
         :class="isHighlighted(item.name) ? 'border-error bg-error/10' : 'border-base-300'"
       >
-        <label class="flex flex-1 cursor-pointer items-center gap-3">
+        <label class="flex min-w-0 cursor-pointer items-center gap-3 @lg:flex-1">
           <input
             type="checkbox"
             class="checkbox checkbox-sm"
@@ -81,20 +81,22 @@ function isHighlighted(name: string) {
                 : emit('confirm', item.name)
             "
           >
-          <span class="font-medium">{{ item.name }}</span>
-          <span class="badge badge-sm badge-ghost ml-2">{{ item.type === 'tool' ? t('precheck.toolsLabel') : t('precheck.ingredientsLabel') }}</span>
+          <span class="min-w-0 font-medium break-words">{{ item.name }}</span>
         </label>
-        <button
-          class="btn btn-xs btn-ghost"
-          :class="props.state.acknowledgedMissing.includes(item.name) ? 'btn-warning' : ''"
-          @click="
-            props.state.acknowledgedMissing.includes(item.name)
-              ? emit('unacknowledge', item.name)
-              : emit('acknowledge', item.name)
-          "
-        >
-          {{ props.state.acknowledgedMissing.includes(item.name) ? t('precheck.missingAcknowledged') : t('precheck.markMissing') }}
-        </button>
+        <div class="flex flex-wrap items-center justify-between gap-x-3 gap-y-2 pl-9 @lg:justify-start @lg:pl-0">
+          <span class="badge badge-sm badge-ghost">{{ item.type === 'tool' ? t('precheck.toolsLabel') : t('precheck.ingredientsLabel') }}</span>
+          <button
+            class="btn btn-xs btn-ghost shrink-0"
+            :class="props.state.acknowledgedMissing.includes(item.name) ? 'btn-warning' : ''"
+            @click="
+              props.state.acknowledgedMissing.includes(item.name)
+                ? emit('unacknowledge', item.name)
+                : emit('acknowledge', item.name)
+            "
+          >
+            {{ props.state.acknowledgedMissing.includes(item.name) ? t('precheck.missingAcknowledged') : t('precheck.markMissing') }}
+          </button>
+        </div>
       </div>
     </div>
 
