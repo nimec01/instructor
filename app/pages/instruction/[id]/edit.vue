@@ -95,35 +95,39 @@ useHead({
 
 <template>
   <div class="min-h-screen bg-base-100">
-    <div class="navbar bg-base-200">
-      <div class="navbar-start">
+    <div class="navbar grid grid-cols-[auto_minmax(0,1fr)] gap-x-2 gap-y-1 bg-base-200 px-3 py-2 md:flex md:px-4">
+      <div class="navbar-start col-start-1 row-start-1 w-auto md:w-1/2">
         <button class="btn btn-ghost" @click="router.back()">
           <IconArrowLeft class="h-4 w-4" />
           {{ t('app.back') }}
         </button>
       </div>
-      <div class="navbar-center">
-        <h1 class="text-xl font-bold">
+      <div class="navbar-center col-start-2 row-start-1 static min-w-0 w-full justify-start md:w-auto md:justify-center">
+        <h1 class="truncate text-lg font-bold md:text-xl">
           {{ t('app.editInstruction') }}
         </h1>
       </div>
-      <div class="navbar-end gap-2">
+      <div class="navbar-end col-span-2 row-start-2 w-full justify-end gap-1 md:w-1/2 md:gap-2">
         <LocaleSwitcher />
         <button
           class="btn btn-ghost btn-sm"
           :disabled="duplicating"
+          :aria-label="t('app.duplicate')"
+          :title="t('app.duplicate')"
           @click="handleDuplicate"
         >
           <span v-if="duplicating" class="loading loading-spinner loading-xs" />
           <IconCopy v-else class="h-4 w-4" />
-          {{ t('app.duplicate') }}
+          <span class="hidden md:inline">{{ t('app.duplicate') }}</span>
         </button>
         <button
-          class="btn btn-ghost btn-sm mr-2"
+          class="btn btn-ghost btn-sm mr-0 md:mr-2"
+          :aria-label="t('app.delete')"
+          :title="t('app.delete')"
           @click="openDeleteModal"
         >
           <IconTrash class="h-4 w-4" />
-          {{ t('app.delete') }}
+          <span class="hidden md:inline">{{ t('app.delete') }}</span>
         </button>
         <button
           class="btn btn-primary btn-sm"
