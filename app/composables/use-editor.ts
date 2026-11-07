@@ -187,17 +187,20 @@ function parseInstructionForValidation(yamlText: string): { ok: true } | { ok: f
   };
 }
 
-function errorCodeFromStatus(error: unknown): string {
-  const status = (error as { status?: number })?.status;
+function errorCodeFromError(error: unknown): string {
+  if (typeof error !== 'object' || error === null)
+    return 'unknown';
 
-  switch (status) {
-    case 400:
-      return 'invalid_yaml';
-    case 404:
-      return 'not_found';
-    default:
-      return 'unknown';
-  }
+  const responseError = error as {
+    data?: { data?: { code?: unknown } };
+    status?: number;
+  };
+  if (typeof responseError.data?.data?.code === 'string')
+    return responseError.data.data.code;
+
+  return responseError.status === 404
+    ? 'not_found'
+    : 'unknown';
 }
 
 async function createInstructionApi(yaml: string, draftId: string): Promise<EditorSaveResult> {
@@ -214,7 +217,7 @@ async function createInstructionApi(yaml: string, draftId: string): Promise<Edit
     return {
       ok: false,
       error: {
-        code: errorCodeFromStatus(e),
+        code: errorCodeFromError(e),
       },
     };
   }
@@ -234,7 +237,7 @@ async function updateInstructionApi(id: string, yaml: string, draftId: string): 
     return {
       ok: false,
       error: {
-        code: errorCodeFromStatus(e),
+        code: errorCodeFromError(e),
       },
     };
   }

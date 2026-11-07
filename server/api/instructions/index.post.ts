@@ -21,6 +21,7 @@ export default defineEventHandler(async (event) => {
     throw createError({
       statusCode: 400,
       statusMessage: statusMessageFor(result.error.code),
+      data: { code: result.error.code },
     });
   }
 

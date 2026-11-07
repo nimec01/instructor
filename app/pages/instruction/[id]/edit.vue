@@ -5,6 +5,7 @@ import IconCopy from '~icons/tabler/copy';
 import IconDeviceFloppy from '~icons/tabler/device-floppy';
 import IconTrash from '~icons/tabler/trash';
 import { useEditor } from '~/composables/use-editor';
+import { saveErrorMessageKey } from '~/lib/editor/save-feedback';
 
 definePageMeta({ layout: false });
 
@@ -37,12 +38,14 @@ onMounted(async () => {
 async function handleSave() {
   saveError.value = null;
   const result = await editor.save(id.value);
-  if (result.ok)
+  if (result.ok) {
     router.push(localePath(`/instruction/${id.value}`));
-  else if (result.error.code === 'invalid_yaml')
-    saveError.value = t('editor.saveErrorInvalidYaml');
-  else if (result.error.code !== 'validation_failed')
-    saveError.value = t('editor.saveErrorUnexpected');
+    return;
+  }
+
+  const messageKey = saveErrorMessageKey(result.error.code);
+  if (messageKey)
+    saveError.value = t(messageKey);
 }
 
 const duplicating = ref(false);

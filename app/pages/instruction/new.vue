@@ -3,6 +3,7 @@ import { computed, ref } from 'vue';
 import IconArrowLeft from '~icons/tabler/arrow-left';
 import IconDeviceFloppy from '~icons/tabler/device-floppy';
 import { useEditor } from '~/composables/use-editor';
+import { saveErrorMessageKey } from '~/lib/editor/save-feedback';
 
 definePageMeta({ layout: false });
 
@@ -16,12 +17,14 @@ const saveError = ref<string | null>(null);
 async function handleSave() {
   saveError.value = null;
   const result = await editor.save(null);
-  if (result.ok)
+  if (result.ok) {
     router.push(localePath(`/instruction/${result.data.id}`));
-  else if (result.error.code === 'invalid_yaml')
-    saveError.value = t('editor.saveErrorInvalidYaml');
-  else if (result.error.code !== 'validation_failed')
-    saveError.value = t('editor.saveErrorUnexpected');
+    return;
+  }
+
+  const messageKey = saveErrorMessageKey(result.error.code);
+  if (messageKey)
+    saveError.value = t(messageKey);
 }
 
 useHead({

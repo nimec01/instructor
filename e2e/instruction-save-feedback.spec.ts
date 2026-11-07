@@ -60,7 +60,15 @@ test('shows a specific message when the server rejects a create as invalid YAML'
   await page.route('**/api/instructions', (route) => {
     if (route.request().method() === 'POST') {
       saveRequests++;
-      return route.fulfill({ status: 400, contentType: 'application/json', body: '{}' });
+      return route.fulfill({
+        status: 400,
+        contentType: 'application/json',
+        body: JSON.stringify({
+          statusCode: 400,
+          statusMessage: 'Instruction YAML is not valid',
+          data: { code: 'invalid_yaml' },
+        }),
+      });
     }
 
     return route.fulfill({ json: [] });
@@ -93,7 +101,15 @@ steps:
       });
     }
 
-    return route.fulfill({ status: 400, contentType: 'application/json', body: '{}' });
+    return route.fulfill({
+      status: 400,
+      contentType: 'application/json',
+      body: JSON.stringify({
+        statusCode: 400,
+        statusMessage: 'Instruction YAML is not valid',
+        data: { code: 'invalid_yaml' },
+      }),
+    });
   });
 
   await page.goto('/instruction/known/edit');
@@ -103,6 +119,40 @@ steps:
   await expect(page.getByRole('alert').last()).toHaveText('Instruction YAML is not valid.');
   await expect(page).toHaveURL(/\/instruction\/known\/edit$/);
   await expect(page.getByLabel('Name')).toHaveValue('Edited Instruction');
+});
+
+test('shows general save feedback for a non-YAML bad request', async ({ page }) => {
+  await page.route('**/api/instructions', route => route.fulfill({ json: [] }));
+  await page.route('**/api/instructions/known', (route) => {
+    if (route.request().method() === 'GET') {
+      return route.fulfill({
+        json: {
+          id: 'known',
+          yaml: `name: Existing Instruction
+steps:
+  - id: step-1
+    text: Keep this step
+`,
+        },
+      });
+    }
+
+    return route.fulfill({
+      status: 400,
+      contentType: 'application/json',
+      body: JSON.stringify({
+        statusCode: 400,
+        statusMessage: 'One or more media assets are unavailable or not staged for this draft',
+        data: { code: 'media_invalid' },
+      }),
+    });
+  });
+
+  await page.goto('/instruction/known/edit');
+  await page.getByLabel('Name').fill('Edited Instruction');
+  await page.getByRole('button', { name: 'Save' }).click();
+
+  await expect(page.getByRole('alert').last()).toHaveText('Failed to save instruction. Please try again.');
 });
 
 test('clears an edit save alert when retrying and shows it again if retry fails', async ({ page }) => {

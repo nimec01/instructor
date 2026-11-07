@@ -24,6 +24,7 @@ export default defineEventHandler(async (event) => {
         ? 404
         : 400,
       statusMessage: statusMessageFor(result.error.code),
+      data: { code: result.error.code },
     });
   }
 
