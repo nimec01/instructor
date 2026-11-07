@@ -148,7 +148,7 @@ function refreshMedia(assetId: string | undefined) {
     <!-- Actions -->
     <div class="mt-6 flex gap-3">
       <button
-        class="btn btn-primary btn-wide"
+        class="btn btn-primary grow"
         @click="emit('complete', props.step.id)"
       >
         <IconCheck class="h-4 w-4" />
