@@ -4,7 +4,7 @@
 
 - Nuxt 4 + Vue 3 + TypeScript
 - Tailwind CSS v4 (Vite plugin, not PostCSS) + daisyUI v5
-- pnpm 11.9.0 (use `pnpm`, not `npm` or `yarn`)
+- pnpm 12 (use `pnpm`, not `npm` or `yarn`)
 - ESLint with `@antfu/eslint-config`
 
 ## Commands
@@ -65,7 +65,7 @@ CI runs build first — `pnpm typecheck` depends on `.nuxt/` output from build o
 - Nuxt MCP server is connected (`opencode.jsonc`) — available for Nuxt API/docs questions
 - Context7 MCP server is connected (`opencode.jsonc`) - available for up-to-date package documentation
 - GitHub MCP server is connected (`opencode.jsonc`) - available for GitHub platform features
-- There are also skills available: `daisyui`, `grill-with-docs`, `nuxt`, `tdd`, `web-design-guidelines`
+- There are also skills available.
 
 ## Agent skills
 
