@@ -7,6 +7,9 @@ trustPolicyExclude:
 
 shellEmulator: true
 
+overrides:
+  '@nuxt/cli@4.0.1': 4.0.3
+
 allowBuilds:
   '@parcel/watcher': false
   esbuild: false
