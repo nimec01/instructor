@@ -29,7 +29,7 @@
     //   "dockerRegistry": true
     // },
     "ghcr.io/nimec01/dev/devcontainer-features/zsh-aliases:0.1.0": {
-      "aliases": "npx=pnpm dlx"
+      "aliases": "npx=pnpm dlx,ncu=pnpm dlx npm-check-updates -i -c 3"
     }
   },
   "customizations": {
