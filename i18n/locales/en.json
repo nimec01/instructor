@@ -38,7 +38,7 @@
     "wizard": "Wizard",
     "yaml": "YAML",
     "saveErrorInvalidYaml": "Instruction YAML is not valid.",
-    "saveErrorUnexpected": "Failed to save instruction.",
+    "saveErrorUnexpected": "Failed to save instruction. Please try again.",
     "loadErrorUnexpected": "Failed to load instruction.",
     "deleteErrorUnexpected": "Failed to delete instruction.",
     "duplicateErrorUnexpected": "Failed to duplicate instruction.",

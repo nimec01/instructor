@@ -38,7 +38,7 @@
     "wizard": "Assistent",
     "yaml": "YAML",
     "saveErrorInvalidYaml": "Anleitungs-YAML ist ung\\u00fcltig.",
-    "saveErrorUnexpected": "Anleitung konnte nicht gespeichert werden.",
+    "saveErrorUnexpected": "Anleitung konnte nicht gespeichert werden. Bitte versuchen Sie es erneut.",
     "loadErrorUnexpected": "Anleitung konnte nicht geladen werden.",
     "deleteErrorUnexpected": "Anleitung konnte nicht gel\\u00f6scht werden.",
     "duplicateErrorUnexpected": "Anleitung konnte nicht dupliziert werden.",

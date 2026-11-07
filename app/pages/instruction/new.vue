@@ -20,7 +20,7 @@ async function handleSave() {
     router.push(localePath(`/instruction/${result.data.id}`));
   else if (result.error.code === 'invalid_yaml')
     saveError.value = t('editor.saveErrorInvalidYaml');
-  else
+  else if (result.error.code !== 'validation_failed')
     saveError.value = t('editor.saveErrorUnexpected');
 }
 

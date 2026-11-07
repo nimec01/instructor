@@ -16,6 +16,7 @@ const id = computed(() => route.params.id as string);
 
 const loading = ref(true);
 const fetchError = ref<string | null>(null);
+const saveError = ref<string | null>(null);
 
 const editor = useEditor();
 
@@ -34,9 +35,14 @@ onMounted(async () => {
 });
 
 async function handleSave() {
+  saveError.value = null;
   const result = await editor.save(id.value);
   if (result.ok)
     router.push(localePath(`/instruction/${id.value}`));
+  else if (result.error.code === 'invalid_yaml')
+    saveError.value = t('editor.saveErrorInvalidYaml');
+  else if (result.error.code !== 'validation_failed')
+    saveError.value = t('editor.saveErrorUnexpected');
 }
 
 const duplicating = ref(false);
@@ -154,6 +160,9 @@ useHead({
 
       <!-- Editor -->
       <div v-else class="w-full max-w-2xl space-y-4">
+        <div v-if="saveError" role="alert" class="alert alert-error">
+          <span>{{ saveError }}</span>
+        </div>
         <div v-if="duplicateError" class="alert alert-error">
           <span>{{ duplicateError }}</span>
         </div>
