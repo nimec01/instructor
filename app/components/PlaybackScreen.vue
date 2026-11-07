@@ -263,6 +263,7 @@ function refreshMedia(instructionId: string, assetId: string) {
           </button>
           <button
             class="btn btn-ghost btn-sm sm:hidden"
+            :aria-label="t('playback.steps')"
             @click="showSidebar = !showSidebar"
           >
             <IconMenu2 class="h-4 w-4" />
@@ -297,7 +298,7 @@ function refreshMedia(instructionId: string, assetId: string) {
         </div>
 
         <!-- Main area -->
-        <main class="flex flex-1 flex-col overflow-y-auto p-4 sm:p-6">
+        <div class="flex flex-1 flex-col overflow-y-auto p-4 sm:p-6">
           <div v-if="currentStep" class="flex flex-1 flex-col items-center gap-4">
             <ConcurrentTabs
               v-if="currentStep.group"
@@ -317,7 +318,7 @@ function refreshMedia(instructionId: string, assetId: string) {
               @refresh-media="refreshMedia"
             />
           </div>
-        </main>
+        </div>
       </div>
 
       <ProgressBar

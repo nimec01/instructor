@@ -16,7 +16,8 @@
     "exit": "Beenden",
     "play": "Abspielen",
     "edit": "Bearbeiten",
-    "duplicate": "Duplizieren"
+    "duplicate": "Duplizieren",
+    "skipToContent": "Zum Inhalt springen"
   },
   "home": {
     "searchPlaceholder": "Nach Namen suchen\u2026",

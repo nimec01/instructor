@@ -278,6 +278,8 @@ watch(referencedAssetIds, async (assetIds) => {
 
       <label class="floating-label">
         <input
+          name="name"
+          autocomplete="off"
           type="text"
           :placeholder="t('editor.namePlaceholder')"
           class="input w-full"
@@ -289,6 +291,8 @@ watch(referencedAssetIds, async (assetIds) => {
 
       <label class="floating-label mt-3">
         <select
+          name="type"
+          autocomplete="off"
           class="select w-full"
           :value="props.state.type"
           @change="updateField('type', ($event.target as HTMLSelectElement).value)"
@@ -301,6 +305,8 @@ watch(referencedAssetIds, async (assetIds) => {
 
       <label class="floating-label mt-3">
         <input
+          name="tags"
+          autocomplete="off"
           type="text"
           :placeholder="t('editor.tagsPlaceholder')"
           class="input w-full"
@@ -312,6 +318,8 @@ watch(referencedAssetIds, async (assetIds) => {
 
       <label class="floating-label mt-3">
         <input
+          name="tools"
+          autocomplete="off"
           type="text"
           :placeholder="t('editor.toolsPlaceholder')"
           class="input w-full"
@@ -323,6 +331,8 @@ watch(referencedAssetIds, async (assetIds) => {
 
       <label class="floating-label mt-3">
         <input
+          name="estimated_duration"
+          autocomplete="off"
           type="text"
           :placeholder="t('editor.estimatedDurationPlaceholder')"
           class="input w-full"
@@ -341,6 +351,8 @@ watch(referencedAssetIds, async (assetIds) => {
 
       <label class="floating-label">
         <input
+          name="ingredients"
+          autocomplete="off"
           type="text"
           :placeholder="t('editor.ingredientsPlaceholder')"
           class="input w-full"
@@ -376,6 +388,8 @@ watch(referencedAssetIds, async (assetIds) => {
 
         <label class="floating-label">
           <input
+            :name="`step-text-${index}`"
+            autocomplete="off"
             type="text"
             :placeholder="t('editor.stepTextPlaceholder')"
             class="input input-sm w-full"
@@ -409,6 +423,8 @@ watch(referencedAssetIds, async (assetIds) => {
 
         <label v-if="hasField(index, 'id', step)" class="floating-label gap-1 h-8">
           <input
+            :name="`step-id-${index}`"
+            autocomplete="off"
             type="text"
             :placeholder="t('editor.stepIdPlaceholder')"
             class="input input-sm w-full"
@@ -423,6 +439,8 @@ watch(referencedAssetIds, async (assetIds) => {
 
         <label v-if="hasField(index, 'duration', step)" class="floating-label gap-1 h-8">
           <input
+            :name="`step-duration-${index}`"
+            autocomplete="off"
             type="text"
             :placeholder="t('editor.durationPlaceholder')"
             class="input input-sm w-full"
@@ -437,6 +455,8 @@ watch(referencedAssetIds, async (assetIds) => {
 
         <label v-if="hasField(index, 'group', step)" class="floating-label gap-1 h-8">
           <input
+            :name="`step-group-${index}`"
+            autocomplete="off"
             type="text"
             :placeholder="t('editor.groupPlaceholder')"
             class="input input-sm w-full"
@@ -451,6 +471,8 @@ watch(referencedAssetIds, async (assetIds) => {
 
         <label v-if="hasField(index, 'instruction', step)" class="floating-label gap-1 h-8">
           <select
+            :name="`step-instruction-${index}`"
+            autocomplete="off"
             class="select select-sm w-full"
             :value="step.instruction"
             @change="updateStep(index, 'instruction', ($event.target as HTMLSelectElement).value)"
@@ -501,9 +523,16 @@ watch(referencedAssetIds, async (assetIds) => {
         <!-- Media -->
         <div v-if="hasField(index, 'media', step)" class="space-y-2">
           <div v-if="step.image && mediaPreview(step.image)" class="relative">
-            <img :src="mediaPreview(step.image)" :alt="t('editor.stepMediaAlt')" class="max-h-32 rounded-box">
+            <img
+              :src="mediaPreview(step.image)"
+              :alt="t('editor.stepMediaAlt')"
+              width="128"
+              height="128"
+              class="max-h-32 rounded-box"
+            >
             <button
               class="btn btn-xs btn-circle btn-error absolute -top-2 -right-2"
+              :aria-label="t('editor.removeMedia')"
               @click="removeStepMedia(index, 'image')"
             >
               <IconTrash />
@@ -514,13 +543,20 @@ watch(referencedAssetIds, async (assetIds) => {
             <video :src="mediaPreview(step.video)" controls class="max-h-32 rounded-box" />
             <button
               class="btn btn-xs btn-circle btn-error absolute -top-2 -right-2"
+              :aria-label="t('editor.removeMedia')"
               @click="removeStepMedia(index, 'video')"
             >
               <IconTrash />
             </button>
           </div>
 
+          <label class="sr-only" :for="`step-media-${index}`">
+            {{ t('editor.addMedia') }}
+          </label>
           <input
+            :id="`step-media-${index}`"
+            :name="`step-media-${index}`"
+            autocomplete="off"
             type="file"
             accept="image/jpeg,image/png,image/webp,image/gif,video/mp4,video/webm"
             class="file-input file-input-sm w-full"

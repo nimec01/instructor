@@ -16,7 +16,8 @@
     "exit": "Exit",
     "play": "Play",
     "edit": "Edit",
-    "duplicate": "Duplicate"
+    "duplicate": "Duplicate",
+    "skipToContent": "Skip to content"
   },
   "home": {
     "searchPlaceholder": "Search by name\u2026",

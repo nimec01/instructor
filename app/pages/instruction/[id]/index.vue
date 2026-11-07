@@ -96,7 +96,7 @@ useHead({
 </script>
 
 <template>
-  <div class="h-screen bg-base-100">
+  <main id="main-content" class="h-screen bg-base-100">
     <!-- Loading -->
     <div v-if="loading" class="flex flex-1 items-center justify-center">
       <span class="loading loading-spinner loading-lg" />
@@ -124,5 +124,5 @@ useHead({
       :instruction-id="id"
       @exit="$router.push(localePath('/'))"
     />
-  </div>
+  </main>
 </template>

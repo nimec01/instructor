@@ -23,7 +23,7 @@ const emit = defineEmits<{
   refreshMedia: [instructionId: string, assetId: string];
 }>();
 
-const { t } = useI18n();
+const { t, locale } = useI18n();
 
 const countdownRemaining = computed(() => {
   const timer = props.session?.timer.stepTimers[props.step.id];
@@ -54,10 +54,10 @@ const endsAt = computed(() => {
 
   const now = Date.now();
   const endTime = new Date(now + countdownRemaining.value * 1000);
-  const hours = endTime.getHours().toString().padStart(2, '0');
-  const minutes = endTime.getMinutes().toString().padStart(2, '0');
-
-  return `${hours}:${minutes}`;
+  return new Intl.DateTimeFormat(locale.value, {
+    hour: '2-digit',
+    minute: '2-digit',
+  }).format(endTime);
 });
 
 const imageUrl = computed(() => props.step.image
@@ -96,6 +96,8 @@ function refreshMedia(assetId: string | undefined) {
         v-if="props.step.image && imageUrl"
         :src="imageUrl"
         :alt="props.step.text"
+        width="640"
+        height="480"
         class="max-h-64 max-w-full rounded-box object-contain"
         @error="refreshMedia(props.step.image)"
       >

@@ -15,9 +15,16 @@ const { t } = useI18n();
 
 <template>
   <div class="space-y-3">
+    <label for="instruction-yaml" class="sr-only">
+      {{ t('editor.yaml') }}
+    </label>
     <textarea
+      id="instruction-yaml"
+      name="yaml"
+      autocomplete="off"
+      spellcheck="false"
       class="textarea h-96 font-mono text-sm w-full"
-      placeholder="{{ t('editor.yamlPlaceholder') }}"
+      :placeholder="t('editor.yamlPlaceholder')"
       :value="modelValue"
       @input="emit('update:modelValue', ($event.target as HTMLTextAreaElement).value)"
     />

@@ -60,7 +60,7 @@ useHead({
       </div>
     </div>
 
-    <div class="flex justify-center p-6">
+    <main id="main-content" class="flex justify-center p-6">
       <div class="w-full max-w-2xl space-y-4">
         <div v-if="saveError" role="alert" class="alert alert-error">
           <span>{{ saveError }}</span>
@@ -71,6 +71,6 @@ useHead({
           @update:preview-urls="editor.mediaPreviewUrls.value = $event"
         />
       </div>
-    </div>
+    </main>
   </div>
 </template>

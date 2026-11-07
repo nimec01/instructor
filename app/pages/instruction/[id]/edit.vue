@@ -148,7 +148,7 @@ useHead({
       </div>
     </div>
 
-    <div class="flex justify-center p-6">
+    <main id="main-content" class="flex justify-center p-6">
       <!-- Loading -->
       <div v-if="loading" class="flex items-center justify-center">
         <span class="loading loading-spinner loading-lg" />
@@ -176,7 +176,7 @@ useHead({
           @update:preview-urls="editor.mediaPreviewUrls.value = $event"
         />
       </div>
-    </div>
+    </main>
 
     <!-- Delete confirmation -->
     <dialog ref="deleteModal" class="modal">

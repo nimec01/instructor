@@ -111,7 +111,9 @@ function typeLabel(type: string): string {
   <div class="min-h-screen bg-base-100">
     <div class="navbar bg-base-200 px-6!">
       <div class="navbar-start">
-        <span class="text-xl font-bold">{{ t('app.instructions') }}</span>
+        <h1 class="text-xl font-bold">
+          {{ t('app.instructions') }}
+        </h1>
       </div>
       <div class="navbar-end gap-2">
         <LocaleSwitcher />
@@ -122,14 +124,20 @@ function typeLabel(type: string): string {
       </div>
     </div>
 
-    <div class="p-6">
+    <main id="main-content" class="p-6">
       <!-- Filter bar -->
       <div v-if="records && records.length > 0" class="mb-4 flex flex-col gap-2 sm:flex-row">
         <div class="relative flex-1">
           <IconSearch class="absolute left-2.5 top-1/2 h-4 w-4 -translate-y-1/2 opacity-50" />
+          <label for="instruction-search" class="sr-only">
+            {{ t('home.searchPlaceholder') }}
+          </label>
           <input
+            id="instruction-search"
             v-model="searchQuery"
+            name="instruction-search"
             type="text"
+            autocomplete="off"
             :placeholder="t('home.searchPlaceholder')"
             class="input input-sm input-bordered pl-8 w-full"
           >
@@ -278,6 +286,6 @@ function typeLabel(type: string): string {
           </div>
         </div>
       </div>
-    </div>
+    </main>
   </div>
 </template>

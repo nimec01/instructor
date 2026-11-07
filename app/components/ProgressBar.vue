@@ -26,6 +26,7 @@ const progressPercent = computed(() => {
     </div>
     <progress
       class="progress progress-primary w-full"
+      :aria-label="t('playback.stepsProgress', { completed: props.session?.completedSteps.length ?? 0, total: props.session?.stepIds.length ?? 0 })"
       :value="progressPercent"
       max="100"
     />
