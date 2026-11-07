@@ -38,14 +38,20 @@ export function initialPreCheckState(items: PreCheckItem[]): PreCheckState {
   };
 }
 
-export function isPreCheckSatisfied(state: PreCheckState): boolean {
-  const requiredNames = state.items.filter(item => item.required).map(item => item.name);
-  if (requiredNames.length === 0) {
-    return true;
-  }
-
+export function getUnresolvedPreCheckItems(state: PreCheckState): string[] {
   const confirmedSet = new Set(state.confirmedItems);
   const acknowledgedSet = new Set(state.acknowledgedMissing);
+  const unresolvedNames = new Set<string>();
 
-  return requiredNames.every(name => confirmedSet.has(name) || acknowledgedSet.has(name));
+  for (const item of state.items) {
+    if (item.required && !confirmedSet.has(item.name) && !acknowledgedSet.has(item.name)) {
+      unresolvedNames.add(item.name);
+    }
+  }
+
+  return [...unresolvedNames];
+}
+
+export function isPreCheckSatisfied(state: PreCheckState): boolean {
+  return getUnresolvedPreCheckItems(state).length === 0;
 }

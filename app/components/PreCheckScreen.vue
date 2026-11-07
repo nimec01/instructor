@@ -2,7 +2,7 @@
 import type { PreCheckState } from '~/lib/playback/precheck';
 import { computed, ref } from 'vue';
 import IconArrowLeft from '~icons/tabler/arrow-left';
-import { isPreCheckSatisfied } from '~/lib/playback/precheck';
+import { getUnresolvedPreCheckItems } from '~/lib/playback/precheck';
 
 const props = defineProps<{
   instructionName: string;
@@ -24,15 +24,12 @@ const { t } = useI18n();
 const showError = ref(false);
 const errorItems = ref<string[]>([]);
 
-const satisfied = computed(() => isPreCheckSatisfied(props.state));
+const unresolvedItems = computed(() => getUnresolvedPreCheckItems(props.state));
 
 function handleStart() {
-  if (!satisfied.value) {
+  if (unresolvedItems.value.length > 0) {
     showError.value = true;
-    const requiredNames = props.state.items.filter(item => item.required).map(item => item.name);
-    const confirmedSet = new Set(props.state.confirmedItems);
-    const acknowledgedSet = new Set(props.state.acknowledgedMissing);
-    errorItems.value = requiredNames.filter(name => !confirmedSet.has(name) && !acknowledgedSet.has(name));
+    errorItems.value = unresolvedItems.value;
     return;
   }
   showError.value = false;
