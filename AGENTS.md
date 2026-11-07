@@ -64,3 +64,17 @@ CI runs build first — `pnpm typecheck` depends on `.nuxt/` output from build o
 - Context7 MCP server is connected (`opencode.jsonc`) - available for up-to-date package documentation
 - GitHub MCP server is connected (`opencode.jsonc`) - available for GitHub platform features
 - There are also skills available: `daisyui`, `grill-with-docs`, `nuxt`, `tdd`, `web-design-guidelines`
+
+## Agent skills
+
+### Issue tracker
+
+Issues are tracked in this repository's GitHub Issues using `gh`. See `docs/agents/issue-tracker.md`.
+
+### Triage labels
+
+Use `needs-triage`, `needs-info`, `ready-for-agent`, `ready-for-human`, and `wontfix`. See `docs/agents/triage-labels.md`.
+
+### Domain docs
+
+Domain documentation uses the single-context layout. See `docs/agents/domain.md`.
