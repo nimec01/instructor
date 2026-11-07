@@ -8,7 +8,7 @@ RUN curl -fsSL https://gh.io/copilot-install | bash
 
 RUN curl -fsSL https://opencode.ai/install | bash
 
-RUN apt update && apt install -y --no-install-recommends vim
+RUN apt update && apt install -y --no-install-recommends vim gh
 
 RUN chsh -s /bin/zsh
 
