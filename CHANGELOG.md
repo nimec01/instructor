@@ -1,11 +1,5 @@
 # nuxt-app
 
-## Unreleased
-
-### Patch Changes
-
-- Show actionable feedback when creating or editing instructions fails to save.
-
 ## 0.2.0
 
 ### Minor Changes

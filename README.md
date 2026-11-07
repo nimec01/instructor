@@ -20,6 +20,8 @@ tracking, and support for concurrent tasks.
   playback starts.
 - **Private media storage** with direct signed uploads, instruction-scoped
   asset IDs in YAML, and lazily signed playback URLs.
+- **Accessibility support** with a localized skip-to-content link, labeled
+  editor controls, and screen-reader progress feedback.
 
 ## Getting started
 
