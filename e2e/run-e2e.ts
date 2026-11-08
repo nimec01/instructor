@@ -10,7 +10,7 @@ const bucket = 'instructor-e2e';
 const accessKeyId = 'instructor-e2e-access-key';
 const secretAccessKey = 'instructor-e2e-secret-key';
 
-async function startE2eServer() {
+async function runE2e() {
   const testDataDirectory = await mkdtemp(join(tmpdir(), 'instructor-e2e-'));
   let s3Mock: StartedS3MockContainer | undefined;
 
@@ -37,9 +37,17 @@ async function startE2eServer() {
       s3Client.destroy();
     }
 
-    const app = spawn('pnpm', ['dev'], {
+    const playwright = spawn('pnpm', [
+      'exec',
+      'playwright',
+      'test',
+      '--pass-with-no-tests',
+      ...process.argv.slice(2),
+    ], {
       env: {
         ...process.env,
+        // Avoid reusing a server that does not have this run's storage config.
+        CI: process.env.CI || 'true',
         DATABASE_URL: `file:${join(testDataDirectory, 'local.db')}`,
         NUXT_MEDIA_STORAGE_ENDPOINT: endpoint,
         NUXT_MEDIA_STORAGE_BUCKET: bucket,
@@ -52,8 +60,8 @@ async function startE2eServer() {
     });
 
     const forwardSignal = (signal: NodeJS.Signals) => {
-      if (app.exitCode === null)
-        app.kill(signal);
+      if (playwright.exitCode === null)
+        playwright.kill(signal);
     };
     const handleInterrupt = () => forwardSignal('SIGINT');
     const handleTermination = () => forwardSignal('SIGTERM');
@@ -62,8 +70,8 @@ async function startE2eServer() {
 
     try {
       const exitCode = await new Promise<number>((resolve, reject) => {
-        app.once('error', reject);
-        app.once('exit', (code, signal) => {
+        playwright.once('error', reject);
+        playwright.once('exit', (code, signal) => {
           resolve(code ?? (signal === 'SIGINT'
             ? 130
             : 1));
@@ -80,7 +88,7 @@ async function startE2eServer() {
   }
 }
 
-startE2eServer().catch((error: unknown) => {
+runE2e().catch((error: unknown) => {
   console.error(error);
   process.exitCode = 1;
 });

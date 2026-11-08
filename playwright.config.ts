@@ -17,10 +17,10 @@ export default defineConfig({
   },
 
   webServer: {
-    command: 'pnpm exec tsx e2e/start-server.ts',
+    command: 'pnpm dev',
     url: 'http://localhost:3000',
     timeout: 120_000,
-    reuseExistingServer: false,
+    reuseExistingServer: !process.env.CI,
   },
 
   projects: [
