@@ -60,6 +60,7 @@
     "@changesets/cli": "3.0.3",
     "@iconify/json": "2.2.553",
     "@playwright/test": "1.64.1",
+    "@testcontainers/s3mock": "12.2.1",
     "@types/js-yaml": "4.0.9",
     "@types/node": "26.6.6",
     "drizzle-kit": "0.31.11",
