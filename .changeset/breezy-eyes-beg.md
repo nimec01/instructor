@@ -1,5 +1,0 @@
----
-"instructor": patch
----
-
-update logo
