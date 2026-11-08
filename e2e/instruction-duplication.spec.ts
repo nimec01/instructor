@@ -212,6 +212,10 @@ test('duplicates a complete recipe with independent media and plays its copied a
     expect(unchangedSource.name).toBe(name);
     expect(unchangedSource.ingredients).toEqual([`1 onion ${suffix}`, `2 tomatoes ${suffix}`]);
 
+    const deleteSourceResponse = await page.request.delete(`/api/instructions/${sourceId}`);
+    expect(deleteSourceResponse.ok()).toBeTruthy();
+    sourceId = undefined;
+
     await page.goto(`/instruction/${duplicateId}`, { waitUntil: 'networkidle' });
     const checklist = page.getByRole('checkbox');
     await expect(checklist).toHaveCount(4);
