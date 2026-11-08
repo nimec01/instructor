@@ -90,11 +90,14 @@ test('duplicates a complete recipe with independent media and plays its copied a
     await page.locator('[name="step-text-0"]').fill(firstStep);
     await page.locator('[name="step-text-1"]').fill(secondStep);
 
+    await page.getByRole('button', { name: 'Add ID' }).nth(1).click();
+    await page.locator('[name="step-id-1"]').fill(`cook-${suffix}`);
     await page.getByRole('button', { name: 'Add duration' }).nth(1).click();
     await page.locator('[name="step-duration-1"]').fill('5m');
     await page.getByRole('button', { name: 'Add group' }).nth(1).click();
     await page.locator('[name="step-group-1"]').fill('prep');
     await page.getByRole('button', { name: 'Mark optional' }).nth(1).click();
+    await page.getByRole('button', { name: 'Add sync end' }).nth(1).click();
     await page.getByRole('button', { name: 'Add media' }).first().click();
 
     const imageCompletePromise = expectMediaUploadCompletes(page);
@@ -157,10 +160,12 @@ test('duplicates a complete recipe with independent media and plays its copied a
           text: firstStep,
         },
         {
+          id: `cook-${suffix}`,
           text: secondStep,
           duration: '5m',
           group: 'prep',
           optional: true,
+          sync_end: true,
         },
       ],
     });
@@ -181,13 +186,40 @@ test('duplicates a complete recipe with independent media and plays its copied a
     await page.goto(`/instruction/${duplicateId}/edit`, { waitUntil: 'networkidle' });
     await expect(page.getByLabel('Ingredients')).toHaveValue(editedIngredients);
     const editedDuplicate = await getInstruction(page, duplicateId);
-    expect(editedDuplicate.ingredients).toEqual([`1 shallot ${suffix}`, `3 tomatoes ${suffix}`]);
-    expect((await getInstruction(page, sourceId)).ingredients).toEqual([`1 onion ${suffix}`, `2 tomatoes ${suffix}`]);
+    expect(editedDuplicate).toMatchObject({
+      name: `Copy of ${name}`,
+      type: 'recipe',
+      tags: ['e2e', 'duplication'],
+      tools: ['knife', 'pan'],
+      estimated_duration: '20m',
+      ingredients: [`1 shallot ${suffix}`, `3 tomatoes ${suffix}`],
+      steps: [
+        { text: firstStep },
+        {
+          id: `cook-${suffix}`,
+          text: secondStep,
+          duration: '5m',
+          group: 'prep',
+          optional: true,
+          sync_end: true,
+        },
+      ],
+    });
+    expect(editedDuplicate.steps[0]?.image).toBe(duplicateInstruction.steps[0]?.image);
+    expect(editedDuplicate.steps[1]?.video).toBe(duplicateInstruction.steps[1]?.video);
+
+    const unchangedSource = await getInstruction(page, sourceId);
+    expect(unchangedSource.name).toBe(name);
+    expect(unchangedSource.ingredients).toEqual([`1 onion ${suffix}`, `2 tomatoes ${suffix}`]);
 
     await page.goto(`/instruction/${duplicateId}`, { waitUntil: 'networkidle' });
     const checklist = page.getByRole('checkbox');
-    for (let index = 0; index < await checklist.count(); index++)
+    await expect(checklist).toHaveCount(4);
+    const checklistCount = await checklist.count();
+    for (let index = 0; index < checklistCount; index++) {
       await checklist.nth(index).check();
+      await expect(checklist.nth(index)).toBeChecked();
+    }
     await page.getByRole('button', { name: 'Start' }).click();
     const playbackImage = page.locator(`img[alt="${firstStep}"]`);
     await expect(playbackImage).toBeVisible();
