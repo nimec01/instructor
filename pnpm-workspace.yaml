@@ -12,5 +12,8 @@ overrides:
 
 allowBuilds:
   '@parcel/watcher': false
+  cpu-features: false
   esbuild: false
+  protobufjs: false
+  ssh2: false
   workerd: true
