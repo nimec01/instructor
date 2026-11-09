@@ -30,6 +30,31 @@ const NO_ITEMS: InstructionBase = {
 
 describe('precheck', () => {
   describe('createPreCheckItems', () => {
+    it('marks named optional tools and ingredients as optional while keeping legacy entries required', () => {
+      const instruction: Instruction = {
+        name: 'Optional pasta',
+        type: 'recipe',
+        tools: [
+          'Pot',
+          { name: 'Scale', optional: true },
+        ],
+        ingredients: [
+          'Pasta',
+          { name: 'Parmesan', optional: true },
+        ],
+        steps: [
+          { id: 's1', text: 'Cook' },
+        ],
+      };
+
+      expect(createPreCheckItems(instruction)).toEqual([
+        { type: 'tool', name: 'Pot', required: true },
+        { type: 'tool', name: 'Scale', required: false },
+        { type: 'ingredient', name: 'Pasta', required: true },
+        { type: 'ingredient', name: 'Parmesan', required: false },
+      ]);
+    });
+
     it('extracts tools as required items', () => {
       const items = createPreCheckItems(CHORE);
 
@@ -62,15 +87,37 @@ describe('precheck', () => {
       expect(state.items).toEqual(items);
       expect(state.confirmedItems).toEqual([]);
       expect(state.acknowledgedMissing).toEqual([]);
+      expect(state.skippedItems).toEqual([]);
     });
   });
 
   describe('isPreCheckSatisfied', () => {
+    it('does not block on optional items but still requires required items to be resolved', () => {
+      const items = createPreCheckItems({
+        name: 'Optional task',
+        tools: [
+          { name: 'Optional brush', optional: true },
+          'Required cloth',
+        ],
+        steps: [
+          { id: 's1', text: 'Clean' },
+        ],
+      });
+      const state = initialPreCheckState(items);
+
+      expect(isPreCheckSatisfied(state)).toBe(false);
+      expect(isPreCheckSatisfied({
+        ...state,
+        confirmedItems: ['Required cloth'],
+      })).toBe(true);
+    });
+
     it('returns true when no items exist', () => {
       const state: PreCheckState = {
         items: [],
         confirmedItems: [],
         acknowledgedMissing: [],
+        skippedItems: [],
       };
 
       expect(isPreCheckSatisfied(state)).toBe(true);
@@ -90,6 +137,7 @@ describe('precheck', () => {
         ],
         confirmedItems: ['Pot', 'Pasta'],
         acknowledgedMissing: [],
+        skippedItems: [],
       };
 
       expect(isPreCheckSatisfied(state)).toBe(true);
@@ -102,6 +150,7 @@ describe('precheck', () => {
         ],
         confirmedItems: [],
         acknowledgedMissing: ['Pot'],
+        skippedItems: [],
       };
 
       expect(isPreCheckSatisfied(state)).toBe(true);
@@ -115,6 +164,7 @@ describe('precheck', () => {
         ],
         confirmedItems: ['Pot'],
         acknowledgedMissing: ['Pasta'],
+        skippedItems: [],
       };
 
       expect(isPreCheckSatisfied(state)).toBe(true);
@@ -129,6 +179,7 @@ describe('precheck', () => {
         ],
         confirmedItems: ['Pot'],
         acknowledgedMissing: [],
+        skippedItems: [],
       };
 
       expect(isPreCheckSatisfied(state)).toBe(false);

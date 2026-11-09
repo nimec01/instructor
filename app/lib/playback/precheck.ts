@@ -1,4 +1,4 @@
-import type { InstructionBase } from '~/lib/instruction/schema';
+import type { InstructionBase, InstructionItem } from '~/lib/instruction/schema';
 
 export interface PreCheckItem {
   type: 'tool' | 'ingredient';
@@ -10,6 +10,17 @@ export interface PreCheckState {
   items: PreCheckItem[];
   confirmedItems: string[];
   acknowledgedMissing: string[];
+  skippedItems: string[];
+}
+
+function addPreCheckItem(items: PreCheckItem[], type: PreCheckItem['type'], entry: InstructionItem) {
+  const name = typeof entry === 'string'
+    ? entry
+    : entry.name;
+  const required = typeof entry === 'string'
+    || entry.optional !== true;
+
+  items.push({ type, name, required });
 }
 
 export function createPreCheckItems(instruction: InstructionBase): PreCheckItem[] {
@@ -17,13 +28,13 @@ export function createPreCheckItems(instruction: InstructionBase): PreCheckItem[
 
   if (instruction.tools) {
     for (const tool of instruction.tools) {
-      items.push({ type: 'tool', name: tool, required: true });
+      addPreCheckItem(items, 'tool', tool);
     }
   }
 
   if ('ingredients' in instruction && Array.isArray(instruction.ingredients)) {
     for (const ingredient of instruction.ingredients) {
-      items.push({ type: 'ingredient', name: ingredient, required: true });
+      addPreCheckItem(items, 'ingredient', ingredient);
     }
   }
 
@@ -35,6 +46,7 @@ export function initialPreCheckState(items: PreCheckItem[]): PreCheckState {
     items,
     confirmedItems: [],
     acknowledgedMissing: [],
+    skippedItems: [],
   };
 }
 

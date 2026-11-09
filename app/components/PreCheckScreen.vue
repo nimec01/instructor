@@ -12,6 +12,8 @@ const props = defineProps<{
 
 const emit = defineEmits<{
   confirm: [name: string];
+  skipOptional: [name: string];
+  unskipOptional: [name: string];
   acknowledge: [name: string];
   unconfirm: [name: string];
   unacknowledge: [name: string];
@@ -82,7 +84,10 @@ function isHighlighted(name: string) {
         </label>
         <div class="flex flex-wrap items-center justify-between gap-x-3 gap-y-2 pl-9 @lg:justify-start @lg:pl-0">
           <span class="badge badge-sm badge-ghost">{{ item.type === 'tool' ? t('precheck.toolsLabel') : t('precheck.ingredientsLabel') }}</span>
+          <span v-if="!item.required" class="badge badge-sm badge-soft badge-primary">{{ t('precheck.optionalLabel') }}</span>
+          <span v-if="props.state.skippedItems.includes(item.name)" class="badge badge-sm badge-ghost">{{ t('precheck.optionalSkipped') }}</span>
           <button
+            v-if="item.required"
             class="btn btn-xs btn-ghost shrink-0"
             :class="props.state.acknowledgedMissing.includes(item.name) ? 'btn-warning' : ''"
             @click="
@@ -92,6 +97,17 @@ function isHighlighted(name: string) {
             "
           >
             {{ props.state.acknowledgedMissing.includes(item.name) ? t('precheck.missingAcknowledged') : t('precheck.markMissing') }}
+          </button>
+          <button
+            v-else
+            class="btn btn-xs btn-ghost shrink-0"
+            @click="
+              props.state.skippedItems.includes(item.name)
+                ? emit('unskipOptional', item.name)
+                : emit('skipOptional', item.name)
+            "
+          >
+            {{ props.state.skippedItems.includes(item.name) ? t('precheck.undoSkip') : t('precheck.skipOptional') }}
           </button>
         </div>
       </div>

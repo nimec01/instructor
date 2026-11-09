@@ -11,7 +11,8 @@ test('creates an instruction in the editor and retains its values after reload',
     await page.goto('/instruction/new', { waitUntil: 'networkidle' });
     await page.getByLabel('Name').fill(name);
     await page.getByLabel('Tags').fill(tag);
-    await page.getByLabel('Tools').fill(tool);
+    await page.getByRole('button', { name: 'Add tool' }).click();
+    await page.getByRole('textbox', { name: 'Tool 1', exact: true }).fill(tool);
     await page.getByLabel('Text').fill('Stir the test mixture');
     await page.getByRole('button', { name: 'Add duration' }).click();
     await page.getByLabel('Duration', { exact: true }).fill('2m');
@@ -30,7 +31,7 @@ test('creates an instruction in the editor and retains its values after reload',
 
     await expect(page.getByLabel('Name')).toHaveValue(name);
     await expect(page.getByLabel('Tags')).toHaveValue(tag);
-    await expect(page.getByLabel('Tools')).toHaveValue(tool);
+    await expect(page.getByRole('textbox', { name: 'Tool 1', exact: true })).toHaveValue(tool);
     await expect(page.getByLabel('Text')).toHaveValue('Stir the test mixture');
     await expect(page.getByLabel('Duration', { exact: true })).toHaveValue('2m');
   } finally {
@@ -73,7 +74,7 @@ steps:
 
     await expect(page.getByLabel('Name')).toHaveValue(updatedName);
     await expect(page.getByLabel('Tags')).toHaveValue(`seeded-${suffix}`);
-    await expect(page.getByLabel('Tools')).toHaveValue(`test-tool-${suffix}`);
+    await expect(page.getByRole('textbox', { name: 'Tool 1', exact: true })).toHaveValue(`test-tool-${suffix}`);
     await expect(page.getByLabel('Text')).toHaveValue(updatedStep);
   } finally {
     await page.request.delete(`/api/instructions/${instruction.id}`);

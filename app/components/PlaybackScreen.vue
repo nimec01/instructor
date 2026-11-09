@@ -40,6 +40,8 @@ const {
   resume,
   startPlayback,
   confirmPreCheckItem,
+  skipOptionalPreCheckItem,
+  unskipOptionalPreCheckItem,
   acknowledgeMissing,
   unconfirmPreCheckItem,
   unacknowledgeMissing,
@@ -206,6 +208,8 @@ function refreshMedia(instructionId: string, assetId: string) {
         :state="precheck"
         :can-proceed="true"
         @confirm="confirmPreCheckItem"
+        @skip-optional="skipOptionalPreCheckItem"
+        @unskip-optional="unskipOptionalPreCheckItem"
         @acknowledge="acknowledgeMissing"
         @unconfirm="unconfirmPreCheckItem"
         @unacknowledge="unacknowledgeMissing"

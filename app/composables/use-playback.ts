@@ -29,6 +29,8 @@ export interface UsePlaybackReturn {
   resume: () => void;
   startPlayback: (restart?: boolean) => void;
   confirmPreCheckItem: (name: string) => void;
+  skipOptionalPreCheckItem: (name: string) => void;
+  unskipOptionalPreCheckItem: (name: string) => void;
   acknowledgeMissing: (name: string) => void;
   unconfirmPreCheckItem: (name: string) => void;
   unacknowledgeMissing: (name: string) => void;
@@ -281,6 +283,29 @@ export function usePlayback(
     precheckState.value = {
       ...state,
       confirmedItems: [...state.confirmedItems, name],
+      skippedItems: state.skippedItems.filter(itemName => itemName !== name),
+    };
+  }
+
+  function skipOptionalPreCheckItem(name: string) {
+    const state = precheckState.value;
+    const item = state.items.find(candidate => candidate.name === name);
+    if (!item || item.required || state.skippedItems.includes(name)) {
+      return;
+    }
+    precheckState.value = {
+      ...state,
+      confirmedItems: state.confirmedItems.filter(itemName => itemName !== name),
+      acknowledgedMissing: state.acknowledgedMissing.filter(itemName => itemName !== name),
+      skippedItems: [...state.skippedItems, name],
+    };
+  }
+
+  function unskipOptionalPreCheckItem(name: string) {
+    const state = precheckState.value;
+    precheckState.value = {
+      ...state,
+      skippedItems: state.skippedItems.filter(itemName => itemName !== name),
     };
   }
 
@@ -331,6 +356,8 @@ export function usePlayback(
     resume,
     startPlayback,
     confirmPreCheckItem,
+    skipOptionalPreCheckItem,
+    unskipOptionalPreCheckItem,
     acknowledgeMissing,
     unconfirmPreCheckItem,
     unacknowledgeMissing,

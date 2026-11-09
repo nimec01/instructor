@@ -10,14 +10,19 @@ export interface WizardStep {
   optional: boolean;
 }
 
+export interface WizardItem {
+  name: string;
+  optional: boolean;
+}
+
 export interface WizardState {
   name: string;
   type: string;
   tags: string;
-  tools: string;
+  tools: WizardItem[];
   estimated_duration: string;
   steps: WizardStep[];
-  ingredients: string;
+  ingredients: WizardItem[];
 }
 
 export type EditorMode = 'wizard' | 'yaml';

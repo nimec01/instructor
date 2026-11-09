@@ -3,8 +3,8 @@ import { expect, test } from '@playwright/test';
 test('creates a recipe from its template and retains ingredient edits after reload', async ({ page }) => {
   const suffix = Date.now();
   const name = `E2E Recipe Authoring ${suffix}`;
-  const originalIngredients = `1 onion ${suffix}, 2 tomatoes ${suffix}`;
-  const updatedIngredients = `1 shallot ${suffix}, 3 tomatoes ${suffix}`;
+  const originalIngredients = [`1 onion ${suffix}`, `2 tomatoes ${suffix}`];
+  const updatedIngredients = [`1 shallot ${suffix}`, `3 tomatoes ${suffix}`];
   let instructionId: string | undefined;
 
   try {
@@ -12,7 +12,10 @@ test('creates a recipe from its template and retains ingredient edits after relo
     await page.getByRole('button', { name: 'Recipe template' }).click();
     await expect(page.getByLabel('Type')).toHaveValue('recipe');
     await page.getByLabel('Name').fill(name);
-    await page.getByLabel('Ingredients').fill(originalIngredients);
+    await page.getByRole('button', { name: 'Add ingredient' }).click();
+    await page.getByRole('button', { name: 'Add ingredient' }).click();
+    await page.getByRole('textbox', { name: 'Ingredient 1', exact: true }).fill(originalIngredients[0]!);
+    await page.getByRole('textbox', { name: 'Ingredient 2', exact: true }).fill(originalIngredients[1]!);
     await page.getByLabel('Text').nth(0).fill('Prepare the ingredients');
     await page.getByLabel('Text').nth(1).fill('Cook the recipe');
 
@@ -28,9 +31,11 @@ test('creates a recipe from its template and retains ingredient edits after relo
 
     await page.goto(`/instruction/${instructionId}/edit`, { waitUntil: 'networkidle' });
     await expect(page.getByLabel('Type')).toHaveValue('recipe');
-    await expect(page.getByLabel('Ingredients')).toHaveValue(originalIngredients);
+    await expect(page.getByRole('textbox', { name: 'Ingredient 1', exact: true })).toHaveValue(originalIngredients[0]!);
+    await expect(page.getByRole('textbox', { name: 'Ingredient 2', exact: true })).toHaveValue(originalIngredients[1]!);
 
-    await page.getByLabel('Ingredients').fill(updatedIngredients);
+    await page.getByRole('textbox', { name: 'Ingredient 1', exact: true }).fill(updatedIngredients[0]!);
+    await page.getByRole('textbox', { name: 'Ingredient 2', exact: true }).fill(updatedIngredients[1]!);
     const updateResponsePromise = page.waitForResponse(response =>
       response.request().method() === 'PUT'
       && new URL(response.url()).pathname === `/api/instructions/${instructionId}`,
@@ -43,7 +48,8 @@ test('creates a recipe from its template and retains ingredient edits after relo
     await page.goto(`/instruction/${instructionId}/edit`, { waitUntil: 'networkidle' });
     await page.reload();
     await expect(page.getByLabel('Type')).toHaveValue('recipe');
-    await expect(page.getByLabel('Ingredients')).toHaveValue(updatedIngredients);
+    await expect(page.getByRole('textbox', { name: 'Ingredient 1', exact: true })).toHaveValue(updatedIngredients[0]!);
+    await expect(page.getByRole('textbox', { name: 'Ingredient 2', exact: true })).toHaveValue(updatedIngredients[1]!);
   } finally {
     if (instructionId)
       await page.request.delete(`/api/instructions/${instructionId}`);

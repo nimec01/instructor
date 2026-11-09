@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import type { InstructionSummary } from '~/composables/use-instructions';
-import type { WizardState, WizardStep } from '~/lib/editor/types';
+import type { WizardItem, WizardState, WizardStep } from '~/lib/editor/types';
 import { computed, ref, watch } from 'vue';
 import IconBrush from '~icons/tabler/brush';
 import IconChefHat from '~icons/tabler/chef-hat';
@@ -56,6 +56,29 @@ function updateStep(index: number, field: keyof WizardStep, value: string | bool
       : step,
   );
   emit('update:state', { ...props.state, steps });
+}
+
+function addItem(field: 'tools' | 'ingredients') {
+  updateField(field, [
+    ...props.state[field],
+    { name: '', optional: false },
+  ]);
+}
+
+function updateItem(field: 'tools' | 'ingredients', index: number, item: Partial<WizardItem>) {
+  const entries = props.state[field].map((entry, entryIndex) =>
+    entryIndex === index
+      ? {
+          ...entry,
+          ...item,
+        }
+      : entry,
+  );
+  updateField(field, entries);
+}
+
+function removeItem(field: 'tools' | 'ingredients', index: number) {
+  updateField(field, props.state[field].filter((_, itemIndex) => itemIndex !== index));
 }
 
 function hasField(index: number, field: OptionalField, step: WizardStep): boolean {
@@ -318,19 +341,6 @@ watch(referencedAssetIds, async (assetIds) => {
 
       <label class="floating-label mt-3">
         <input
-          name="tools"
-          autocomplete="off"
-          type="text"
-          :placeholder="t('editor.toolsPlaceholder')"
-          class="input w-full"
-          :value="props.state.tools"
-          @input="updateField('tools', ($event.target as HTMLInputElement).value)"
-        >
-        <span>{{ t('editor.toolsLabel') }}</span>
-      </label>
-
-      <label class="floating-label mt-3">
-        <input
           name="estimated_duration"
           autocomplete="off"
           type="text"
@@ -343,24 +353,106 @@ watch(referencedAssetIds, async (assetIds) => {
       </label>
     </fieldset>
 
+    <!-- Tools -->
+    <fieldset class="fieldset">
+      <legend class="fieldset-legend">
+        {{ t('editor.toolsLabel') }}
+      </legend>
+
+      <div
+        v-for="(tool, index) in props.state.tools"
+        :key="index"
+        class="flex flex-wrap items-end gap-3"
+      >
+        <label class="floating-label min-w-48 flex-1">
+          <input
+            :name="`tool-${index}`"
+            autocomplete="off"
+            type="text"
+            :placeholder="t('editor.itemNamePlaceholder')"
+            class="input w-full"
+            :aria-label="t('editor.toolNameLabel', { index: index + 1 })"
+            :value="tool.name"
+            @input="updateItem('tools', index, { name: ($event.target as HTMLInputElement).value })"
+          >
+          <span>{{ t('editor.toolNameLabel', { index: index + 1 }) }}</span>
+        </label>
+        <label class="label cursor-pointer gap-2">
+          <input
+            type="checkbox"
+            class="checkbox checkbox-sm"
+            :aria-label="t('editor.optionalToolLabel', { index: index + 1 })"
+            :checked="tool.optional"
+            @change="updateItem('tools', index, { optional: ($event.target as HTMLInputElement).checked })"
+          >
+          <span>{{ t('editor.optionalLabel') }}</span>
+        </label>
+        <button
+          type="button"
+          class="btn btn-ghost btn-sm"
+          :aria-label="t('editor.removeTool', { index: index + 1 })"
+          @click="removeItem('tools', index)"
+        >
+          <IconTrash class="h-4 w-4" />
+          {{ t('editor.removeStep') }}
+        </button>
+      </div>
+
+      <button type="button" class="btn btn-sm btn-outline" @click="addItem('tools')">
+        <IconPlus class="h-4 w-4" />
+        {{ t('editor.addTool') }}
+      </button>
+    </fieldset>
+
     <!-- Ingredients (recipe only) -->
     <fieldset v-if="props.state.type === 'recipe'" class="fieldset">
       <legend class="fieldset-legend">
         {{ t('editor.ingredientsLabel') }}
       </legend>
 
-      <label class="floating-label">
-        <input
-          name="ingredients"
-          autocomplete="off"
-          type="text"
-          :placeholder="t('editor.ingredientsPlaceholder')"
-          class="input w-full"
-          :value="props.state.ingredients"
-          @input="updateField('ingredients', ($event.target as HTMLInputElement).value)"
+      <div
+        v-for="(ingredient, index) in props.state.ingredients"
+        :key="index"
+        class="flex flex-wrap items-end gap-3"
+      >
+        <label class="floating-label min-w-48 flex-1">
+          <input
+            :name="`ingredient-${index}`"
+            autocomplete="off"
+            type="text"
+            :placeholder="t('editor.itemNamePlaceholder')"
+            class="input w-full"
+            :aria-label="t('editor.ingredientNameLabel', { index: index + 1 })"
+            :value="ingredient.name"
+            @input="updateItem('ingredients', index, { name: ($event.target as HTMLInputElement).value })"
+          >
+          <span>{{ t('editor.ingredientNameLabel', { index: index + 1 }) }}</span>
+        </label>
+        <label class="label cursor-pointer gap-2">
+          <input
+            type="checkbox"
+            class="checkbox checkbox-sm"
+            :aria-label="t('editor.optionalIngredientLabel', { index: index + 1 })"
+            :checked="ingredient.optional"
+            @change="updateItem('ingredients', index, { optional: ($event.target as HTMLInputElement).checked })"
+          >
+          <span>{{ t('editor.optionalLabel') }}</span>
+        </label>
+        <button
+          type="button"
+          class="btn btn-ghost btn-sm"
+          :aria-label="t('editor.removeIngredient', { index: index + 1 })"
+          @click="removeItem('ingredients', index)"
         >
-        <span>{{ t('editor.ingredientsLabel') }}</span>
-      </label>
+          <IconTrash class="h-4 w-4" />
+          {{ t('editor.removeStep') }}
+        </button>
+      </div>
+
+      <button type="button" class="btn btn-sm btn-outline" @click="addItem('ingredients')">
+        <IconPlus class="h-4 w-4" />
+        {{ t('editor.addIngredient') }}
+      </button>
     </fieldset>
 
     <!-- Steps -->

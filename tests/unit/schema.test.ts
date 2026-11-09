@@ -122,6 +122,34 @@ describe('instructionBaseSchema', () => {
     expect(InstructionBaseSchema.parse(full)).toEqual(full);
   });
 
+  it('accepts named optional tools alongside legacy strings', () => {
+    const instruction = {
+      ...validInstruction,
+      tools: [
+        'pot',
+        { name: 'scale', optional: true },
+      ],
+    };
+
+    expect(InstructionBaseSchema.parse(instruction)).toEqual(instruction);
+  });
+
+  it('accepts named optional ingredients alongside legacy strings', () => {
+    const recipe = {
+      name: 'Pasta Dinner',
+      type: 'recipe',
+      ingredients: [
+        'pasta',
+        { name: 'parmesan', optional: true },
+      ],
+      steps: [
+        { id: 's1', text: 'Boil water' },
+      ],
+    };
+
+    expect(RecipeInstructionSchema.parse(recipe)).toEqual(recipe);
+  });
+
   it('rejects instruction with an id key', () => {
     // A document-level id is no longer part of the format; the schema is
     // strict and treats it as an unknown key.

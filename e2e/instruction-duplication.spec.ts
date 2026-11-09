@@ -74,7 +74,8 @@ test('duplicates a complete recipe with independent media and plays its copied a
   const name = `E2E Duplication ${suffix}`;
   const firstStep = `Prepare ingredients ${suffix}`;
   const secondStep = `Cook the recipe ${suffix}`;
-  const editedIngredients = `1 shallot ${suffix}, 3 tomatoes ${suffix}`;
+  const originalIngredients = [`1 onion ${suffix}`, `2 tomatoes ${suffix}`];
+  const editedIngredients = [`1 shallot ${suffix}`, `3 tomatoes ${suffix}`];
   let sourceId: string | undefined;
   let duplicateId: string | undefined;
 
@@ -84,9 +85,15 @@ test('duplicates a complete recipe with independent media and plays its copied a
     await page.getByRole('button', { name: 'Recipe template' }).click();
     await page.getByLabel('Name').fill(name);
     await page.locator('[name="tags"]').fill('e2e, duplication');
-    await page.locator('[name="tools"]').fill('knife, pan');
+    await page.getByRole('button', { name: 'Add tool' }).click();
+    await page.getByRole('button', { name: 'Add tool' }).click();
+    await page.getByRole('textbox', { name: 'Tool 1', exact: true }).fill('knife');
+    await page.getByRole('textbox', { name: 'Tool 2', exact: true }).fill('pan');
     await page.locator('[name="estimated_duration"]').fill('20m');
-    await page.getByLabel('Ingredients').fill(`1 onion ${suffix}, 2 tomatoes ${suffix}`);
+    await page.getByRole('button', { name: 'Add ingredient' }).click();
+    await page.getByRole('button', { name: 'Add ingredient' }).click();
+    await page.getByRole('textbox', { name: 'Ingredient 1', exact: true }).fill(originalIngredients[0]!);
+    await page.getByRole('textbox', { name: 'Ingredient 2', exact: true }).fill(originalIngredients[1]!);
     await page.locator('[name="step-text-0"]').fill(firstStep);
     await page.locator('[name="step-text-1"]').fill(secondStep);
 
@@ -140,9 +147,11 @@ test('duplicates a complete recipe with independent media and plays its copied a
     expect(duplicateId).not.toBe(sourceId);
     await expect(page).toHaveURL(new RegExp(`/instruction/${duplicateId}/edit$`));
     await expect(page.getByLabel('Name')).toHaveValue(`Copy of ${name}`);
-    await expect(page.getByLabel('Ingredients')).toHaveValue(`1 onion ${suffix}, 2 tomatoes ${suffix}`);
+    await expect(page.getByRole('textbox', { name: 'Ingredient 1', exact: true })).toHaveValue(originalIngredients[0]!);
+    await expect(page.getByRole('textbox', { name: 'Ingredient 2', exact: true })).toHaveValue(originalIngredients[1]!);
     await expect(page.locator('[name="tags"]')).toHaveValue('e2e, duplication');
-    await expect(page.locator('[name="tools"]')).toHaveValue('knife, pan');
+    await expect(page.getByRole('textbox', { name: 'Tool 1', exact: true })).toHaveValue('knife');
+    await expect(page.getByRole('textbox', { name: 'Tool 2', exact: true })).toHaveValue('pan');
     await expect(page.locator('[name="estimated_duration"]')).toHaveValue('20m');
     await expect(page.locator('img[alt="Step media"]')).toBeVisible();
     await expect(page.locator('video').first()).toBeVisible();
@@ -154,7 +163,7 @@ test('duplicates a complete recipe with independent media and plays its copied a
       tags: ['e2e', 'duplication'],
       tools: ['knife', 'pan'],
       estimated_duration: '20m',
-      ingredients: [`1 onion ${suffix}`, `2 tomatoes ${suffix}`],
+      ingredients: originalIngredients,
       steps: [
         {
           text: firstStep,
@@ -174,7 +183,8 @@ test('duplicates a complete recipe with independent media and plays its copied a
     expect(duplicateInstruction.steps[1]?.video).toBeTruthy();
     expect(duplicateInstruction.steps[1]?.video).not.toBe(sourceInstruction.steps[1]?.video);
 
-    await page.getByLabel('Ingredients').fill(editedIngredients);
+    await page.getByRole('textbox', { name: 'Ingredient 1', exact: true }).fill(editedIngredients[0]!);
+    await page.getByRole('textbox', { name: 'Ingredient 2', exact: true }).fill(editedIngredients[1]!);
     const updateResponsePromise = page.waitForResponse(response =>
       response.request().method() === 'PUT'
       && new URL(response.url()).pathname === `/api/instructions/${duplicateId}`,
@@ -184,7 +194,8 @@ test('duplicates a complete recipe with independent media and plays its copied a
     expect(updateResponse.ok()).toBeTruthy();
 
     await page.goto(`/instruction/${duplicateId}/edit`, { waitUntil: 'networkidle' });
-    await expect(page.getByLabel('Ingredients')).toHaveValue(editedIngredients);
+    await expect(page.getByRole('textbox', { name: 'Ingredient 1', exact: true })).toHaveValue(editedIngredients[0]!);
+    await expect(page.getByRole('textbox', { name: 'Ingredient 2', exact: true })).toHaveValue(editedIngredients[1]!);
     const editedDuplicate = await getInstruction(page, duplicateId);
     expect(editedDuplicate).toMatchObject({
       name: `Copy of ${name}`,
@@ -192,7 +203,7 @@ test('duplicates a complete recipe with independent media and plays its copied a
       tags: ['e2e', 'duplication'],
       tools: ['knife', 'pan'],
       estimated_duration: '20m',
-      ingredients: [`1 shallot ${suffix}`, `3 tomatoes ${suffix}`],
+      ingredients: editedIngredients,
       steps: [
         { text: firstStep },
         {
@@ -210,7 +221,7 @@ test('duplicates a complete recipe with independent media and plays its copied a
 
     const unchangedSource = await getInstruction(page, sourceId);
     expect(unchangedSource.name).toBe(name);
-    expect(unchangedSource.ingredients).toEqual([`1 onion ${suffix}`, `2 tomatoes ${suffix}`]);
+    expect(unchangedSource.ingredients).toEqual(originalIngredients);
 
     const deleteSourceResponse = await page.request.delete(`/api/instructions/${sourceId}`);
     expect(deleteSourceResponse.ok()).toBeTruthy();

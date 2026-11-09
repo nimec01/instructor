@@ -31,11 +31,21 @@ export const StepSchema = z
 
 export type Step = z.infer<typeof StepSchema>;
 
+export const InstructionItemSchema = z.union([
+  z.string(),
+  z.object({
+    name: z.string(),
+    optional: z.boolean().optional(),
+  }).strict(),
+]);
+
+export type InstructionItem = z.infer<typeof InstructionItemSchema>;
+
 export const InstructionBaseSchema = z.object({
   name: z.string(),
   type: z.string().optional(),
   tags: z.array(z.string()).optional(),
-  tools: z.array(z.string()).optional(),
+  tools: z.array(InstructionItemSchema).optional(),
   estimated_duration: DurationString.optional(),
   steps: z.array(StepSchema).min(1),
 }).strict();
@@ -51,7 +61,7 @@ export type GenericInstruction = InstructionBase & { type?: undefined };
 
 export const RecipeInstructionSchema = InstructionBaseSchema.extend({
   type: z.literal('recipe'),
-  ingredients: z.array(z.string()).min(1),
+  ingredients: z.array(InstructionItemSchema).min(1),
 }).strict();
 
 export type RecipeInstruction = z.infer<typeof RecipeInstructionSchema>;

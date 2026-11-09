@@ -1,4 +1,5 @@
-import type { WizardState, WizardStep } from './types';
+import type { WizardItem, WizardState, WizardStep } from './types';
+import type { InstructionItem } from '~/lib/instruction/schema';
 import { dump as dumpYaml } from 'js-yaml';
 import { parseInstruction } from '~/lib/instruction/yaml';
 
@@ -21,12 +22,12 @@ export function createEmptyWizardState(): WizardState {
     name: '',
     type: '',
     tags: '',
-    tools: '',
+    tools: [],
     estimated_duration: '',
     steps: [
       emptyStep(),
     ],
-    ingredients: '',
+    ingredients: [],
   };
 }
 
@@ -80,6 +81,24 @@ function parseCommaSeparated(value: string): string[] | undefined {
     : undefined;
 }
 
+function wizardItemsToYaml(items: WizardItem[]): (string | { name: string; optional: true })[] {
+  return items
+    .map(item => ({
+      ...item,
+      name: item.name.trim(),
+    }))
+    .filter(item => item.name.length > 0)
+    .map(item => item.optional
+      ? { name: item.name, optional: true as const }
+      : item.name);
+}
+
+function yamlItemsToWizard(items: InstructionItem[] | undefined): WizardItem[] {
+  return (items ?? []).map(item => typeof item === 'string'
+    ? { name: item, optional: false }
+    : { name: item.name, optional: item.optional ?? false });
+}
+
 export function wizardToYaml(state: WizardState): string {
   const doc: Record<string, unknown> = {};
 
@@ -92,8 +111,8 @@ export function wizardToYaml(state: WizardState): string {
   if (tags)
     doc.tags = tags;
 
-  const tools = parseCommaSeparated(state.tools);
-  if (tools)
+  const tools = wizardItemsToYaml(state.tools);
+  if (tools.length > 0)
     doc.tools = tools;
 
   if (state.estimated_duration)
@@ -102,8 +121,8 @@ export function wizardToYaml(state: WizardState): string {
   doc.steps = state.steps.map(cleanStepForYaml);
 
   if (state.type === 'recipe') {
-    const ingredients = parseCommaSeparated(state.ingredients);
-    if (ingredients)
+    const ingredients = wizardItemsToYaml(state.ingredients);
+    if (ingredients.length > 0)
       doc.ingredients = ingredients;
   }
 
@@ -130,7 +149,7 @@ export function yamlToWizard(yamlText: string): WizardResult {
   state.name = inst.name;
   state.type = inst.type ?? '';
   state.tags = inst.tags?.join(', ') ?? '';
-  state.tools = inst.tools?.join(', ') ?? '';
+  state.tools = yamlItemsToWizard(inst.tools);
   state.estimated_duration = inst.estimated_duration ?? '';
 
   state.steps = inst.steps.map((step) => {
@@ -158,7 +177,7 @@ export function yamlToWizard(yamlText: string): WizardResult {
     state.steps.push(emptyStep());
 
   if (inst.type === 'recipe' && 'ingredients' in inst) {
-    state.ingredients = inst.ingredients.join(', ');
+    state.ingredients = yamlItemsToWizard(inst.ingredients);
   }
 
   return { ok: true, data: state };

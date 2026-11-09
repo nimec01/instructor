@@ -22,12 +22,12 @@ describe('editor conversion', () => {
       expect(state.name).toBe('');
       expect(state.type).toBe('');
       expect(state.tags).toBe('');
-      expect(state.tools).toBe('');
+      expect(state.tools).toEqual([]);
       expect(state.estimated_duration).toBe('');
       expect(state.steps).toHaveLength(1);
       expect(firstStep(state).id).toBe('');
       expect(firstStep(state).text).toBe('');
-      expect(state.ingredients).toBe('');
+      expect(state.ingredients).toEqual([]);
     });
   });
 
@@ -73,7 +73,7 @@ describe('editor conversion', () => {
       const state = createEmptyWizardState();
       state.name = 'My Recipe';
       state.type = 'recipe';
-      state.ingredients = 'Flour, Sugar, Butter';
+      state.ingredients = ['Flour', 'Sugar', 'Butter'].map(name => ({ name, optional: false }));
       firstStep(state).id = 'step-1';
       firstStep(state).text = 'Mix ingredients';
       firstStep(state).duration = '10m';
@@ -191,7 +191,10 @@ steps:
       expect(result.ok).toBe(true);
       if (result.ok) {
         expect(result.data.type).toBe('recipe');
-        expect(result.data.ingredients).toBe('Spaghetti, Marinara');
+        expect(result.data.ingredients).toEqual([
+          { name: 'Spaghetti', optional: false },
+          { name: 'Marinara', optional: false },
+        ]);
       }
     });
 
@@ -246,10 +249,50 @@ steps: []
   });
 
   describe('round-trip', () => {
+    it('preserves optional tools and ingredients through YAML and wizard conversion', () => {
+      const yaml = `name: Optional Pasta
+type: recipe
+tools:
+  - Pot
+  - name: Colander
+    optional: true
+ingredients:
+  - Pasta
+  - name: Parmesan
+    optional: true
+steps:
+  - id: cook
+    text: Cook the pasta
+`;
+
+      const wizard = yamlToWizard(yaml);
+
+      expect(wizard.ok).toBe(true);
+      if (!wizard.ok)
+        return;
+
+      expect(wizard.data.tools).toEqual([
+        { name: 'Pot', optional: false },
+        { name: 'Colander', optional: true },
+      ]);
+      expect(wizard.data.ingredients).toEqual([
+        { name: 'Pasta', optional: false },
+        { name: 'Parmesan', optional: true },
+      ]);
+
+      const roundTripped = yamlToWizard(wizardToYaml(wizard.data));
+
+      expect(roundTripped.ok).toBe(true);
+      if (roundTripped.ok) {
+        expect(roundTripped.data.tools).toEqual(wizard.data.tools);
+        expect(roundTripped.data.ingredients).toEqual(wizard.data.ingredients);
+      }
+    });
+
     it('preserves data through wizard -> YAML -> wizard', () => {
       const original = applyTemplate('recipe');
       original.name = 'Round Trip Recipe';
-      original.ingredients = 'Eggs, Milk, Flour';
+      original.ingredients = ['Eggs', 'Milk', 'Flour'].map(name => ({ name, optional: false }));
       firstStep(original).id = 'mix';
       firstStep(original).text = 'Mix the batter';
       firstStep(original).duration = '10m';
@@ -264,7 +307,11 @@ steps: []
       if (roundTripped.ok) {
         expect(roundTripped.data.name).toBe('Round Trip Recipe');
         expect(roundTripped.data.type).toBe('recipe');
-        expect(roundTripped.data.ingredients).toBe('Eggs, Milk, Flour');
+        expect(roundTripped.data.ingredients).toEqual([
+          { name: 'Eggs', optional: false },
+          { name: 'Milk', optional: false },
+          { name: 'Flour', optional: false },
+        ]);
         expect(roundTripped.data.steps).toHaveLength(2);
         expect(firstStep(roundTripped.data).id).toBe('mix');
         expect(firstStep(roundTripped.data).duration).toBe('10m');

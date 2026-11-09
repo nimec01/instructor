@@ -2,7 +2,7 @@ import type { DurationString, Instruction } from '~/lib/instruction/schema';
 import type { PlaybackPlan } from '~/lib/playback/types';
 import { describe, expect, it, vi } from 'vitest';
 import { nextTick, ref } from 'vue';
-import { usePlayback } from '~/composables/use-playback';
+import { isPreCheckSatisfied, usePlayback } from '~/composables/use-playback';
 import { createMemoryStorage } from '~/lib/playback/storage';
 
 const roughGuide: PlaybackPlan = {
@@ -362,6 +362,29 @@ describe('usePlayback', () => {
 
     expect(pb.precheck.value.confirmedItems).toContain('Large pot');
     expect(pb.precheck.value.acknowledgedMissing).toContain('Spaghetti');
+  });
+
+  it('skips optional precheck items without bypassing unresolved required items', () => {
+    const instruction = ref(makeInstruction({
+      tools: ['Large pot'],
+      ingredients: [
+        'Spaghetti',
+        { name: 'Parmesan', optional: true },
+      ],
+    }));
+    const plan = ref(roughGuide);
+    const pb = usePlayback(instruction, plan, 'pasta', createMemoryStorage());
+
+    pb.skipOptionalPreCheckItem('Parmesan');
+
+    expect(pb.precheck.value.skippedItems).toContain('Parmesan');
+    expect(pb.precheck.value.skippedItems).not.toContain('Large pot');
+    expect(isPreCheckSatisfied(pb.precheck.value)).toBe(false);
+
+    pb.confirmPreCheckItem('Large pot');
+    pb.acknowledgeMissing('Spaghetti');
+
+    expect(isPreCheckSatisfied(pb.precheck.value)).toBe(true);
   });
 
   it('pauses and resumes the session', () => {
