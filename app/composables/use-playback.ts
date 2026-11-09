@@ -67,7 +67,7 @@ export function usePlayback(
 
   watch(precheckItems, resetPrecheckState);
 
-  const stepIds = computed(() => plan.value?.flatSteps.map(s => s.id) ?? []);
+  const stepIds = computed(() => getPlaybackStepIds(plan.value));
   const concurrentGroupStepIds = computed(() => plan.value?.concurrentGroups.map(group => group.steps.map(step => step.id)) ?? []);
   const stepDurations = computed<Record<string, number>>(() => {
     const result: Record<string, number> = {};
@@ -91,13 +91,54 @@ export function usePlayback(
   let initialSession: PlaybackSession | undefined;
   if (hasSaved && savedSession && typeof savedSession === 'object') {
     const loaded = savedSession as PlaybackSession;
+    const currentStepId = loaded.stepIds[loaded.currentStepIndex];
+    if (
+      currentStepId
+      && loaded.stepIds.length === stepIds.value.length
+      && stepIds.value.every(stepId => loaded.stepIds.includes(stepId))
+    ) {
+      loaded.stepIds = stepIds.value;
+      loaded.currentStepIndex = stepIds.value.indexOf(currentStepId);
+
+      const currentStep = plan.value?.flatSteps.find(step => step.id === currentStepId);
+      const isWaitingForSyncStart = currentStep?.syncStartOffset !== undefined
+        && currentStep.syncStartOffset > loaded.timer.totalElapsed
+        && (loaded.timer.stepTimers[currentStepId]?.elapsed ?? 0) === 0;
+      if (isWaitingForSyncStart) {
+        const done = new Set([
+          ...loaded.completedSteps,
+          ...loaded.skippedSteps,
+        ]);
+        const parentStepId = stepIds.value.find((stepId) => {
+          const step = plan.value?.flatSteps.find(candidate => candidate.id === stepId);
+          return step?.syncStartOffset === undefined && !done.has(stepId);
+        });
+        if (parentStepId) {
+          loaded.currentStepIndex = stepIds.value.indexOf(parentStepId);
+          loaded.timer = { ...loaded.timer, currentStepId: parentStepId };
+        }
+      }
+    }
     loaded.concurrentGroupStepIds ??= concurrentGroupStepIds.value;
     if (typeof loaded.lastUpdatedAt === 'number') {
       const now = Date.now();
       const elapsedMs = now - loaded.lastUpdatedAt;
       if (elapsedMs > 0) {
         const elapsedSeconds = elapsedMs / 1000;
-        loaded.timer = adjustTimerForElapsedTime(loaded.timer, elapsedSeconds, getRunningStepIds(loaded));
+        const done = new Set([
+          ...loaded.completedSteps,
+          ...loaded.skippedSteps,
+        ]);
+        const activeSyncStepIds = getSyncStartSteps(plan.value)
+          .filter(step => done.has(step.id)
+            || (loaded.timer.stepTimers[step.id]?.elapsed ?? 0) > 0
+            || loaded.lateSyncStartStepIds?.includes(step.id))
+          .map(step => step.id);
+        loaded.timer = adjustTimerForElapsedTime(
+          loaded.timer,
+          elapsedSeconds,
+          getRunningStepIds(loaded, activeSyncStepIds, getScheduledSyncSteps(plan.value)),
+        );
         loaded.lastUpdatedAt = now;
       }
     }
@@ -112,10 +153,6 @@ export function usePlayback(
 
   const lateSyncStartStepIds = computed(() => session.value?.lateSyncStartStepIds ?? []);
 
-  function getSyncStartSteps(): FlatStep[] {
-    return plan.value?.flatSteps.filter(step => step.syncStartOffset !== undefined) ?? [];
-  }
-
   function initializeSyncStartSteps(currentSession: PlaybackSession): PlaybackSession {
     const done = new Set([
       ...currentSession.completedSteps,
@@ -124,7 +161,7 @@ export function usePlayback(
     const active = new Set(activeSyncStartStepIds.value);
     const late = new Set(currentSession.lateSyncStartStepIds ?? []);
 
-    for (const step of getSyncStartSteps()) {
+    for (const step of getSyncStartSteps(plan.value)) {
       if (done.has(step.id) || (currentSession.timer.stepTimers[step.id]?.elapsed ?? 0) > 0) {
         active.add(step.id);
       } else if (step.syncStartOffset! <= currentSession.timer.totalElapsed) {
@@ -160,8 +197,8 @@ export function usePlayback(
       const previousTimer = currentSession.timer;
       const increment = (Date.now() - timerOffset.value) / 1000;
       const nextTotalElapsed = previousTimer.totalElapsed + increment;
-      const scheduledStepIds = getSyncStartSteps().map(step => step.id);
-      const pendingSyncStarts = getSyncStartSteps()
+      const scheduledSyncSteps = getScheduledSyncSteps(plan.value);
+      const pendingSyncStarts = getSyncStartSteps(plan.value)
         .filter(step => !activeSyncStartStepIds.value.includes(step.id) && step.syncStartOffset! <= nextTotalElapsed)
         .sort((a, b) => a.syncStartOffset! - b.syncStartOffset!);
       let nextTimer = previousTimer;
@@ -175,7 +212,7 @@ export function usePlayback(
           nextTimer = tickTimer(
             nextTimer,
             startAt,
-            getRunningStepIds(currentSession, activeSyncStartStepIds.value, scheduledStepIds),
+            getRunningStepIds(currentSession, activeSyncStartStepIds.value, scheduledSyncSteps),
           );
           tickFrom = startAt;
         }
@@ -189,7 +226,7 @@ export function usePlayback(
       nextTimer = tickTimer(
         nextTimer,
         nextTotalElapsed,
-        getRunningStepIds(currentSession, activeSyncStartStepIds.value, scheduledStepIds),
+        getRunningStepIds(currentSession, activeSyncStartStepIds.value, scheduledSyncSteps),
       );
       session.value = {
         ...currentSession,
@@ -440,15 +477,22 @@ export { isPreCheckSatisfied };
 function getRunningStepIds(
   session: PlaybackSession,
   syncStartStepIds: string[] = [],
-  scheduledStepIds: string[] = [],
+  scheduledSyncSteps: FlatStep[] = [],
 ): string[] {
   const currentStepId = session.stepIds[session.currentStepIndex];
   const done = new Set([
     ...session.completedSteps,
     ...session.skippedSteps,
   ]);
+  const activeSyncStartOrigins = new Set(
+    scheduledSyncSteps
+      .filter(step => syncStartStepIds.includes(step.id))
+      .map(step => step.originInstructionId),
+  );
   const waitingSyncStartStepIds = new Set(
-    scheduledStepIds.filter(stepId => !syncStartStepIds.includes(stepId)),
+    scheduledSyncSteps
+      .filter(step => !activeSyncStartOrigins.has(step.originInstructionId))
+      .map(step => step.id),
   );
   const group = currentStepId
     ? session.concurrentGroupStepIds?.find(stepIds => stepIds.includes(currentStepId))
@@ -468,4 +512,27 @@ function getRunningStepIds(
       ...syncStartStepIds.filter(stepId => !done.has(stepId)),
     ]),
   ];
+}
+
+function getSyncStartSteps(plan: PlaybackPlan | null): FlatStep[] {
+  const scheduledOrigins = new Set<string>();
+  return getScheduledSyncSteps(plan).filter((step) => {
+    if (scheduledOrigins.has(step.originInstructionId)) {
+      return false;
+    }
+    scheduledOrigins.add(step.originInstructionId);
+    return true;
+  });
+}
+
+function getScheduledSyncSteps(plan: PlaybackPlan | null): FlatStep[] {
+  return plan?.flatSteps.filter(step => step.syncStartOffset !== undefined) ?? [];
+}
+
+function getPlaybackStepIds(plan: PlaybackPlan | null): string[] {
+  const flatSteps = plan?.flatSteps ?? [];
+  return [
+    ...flatSteps.filter(step => step.syncStartOffset === undefined),
+    ...flatSteps.filter(step => step.syncStartOffset !== undefined),
+  ].map(step => step.id);
 }

@@ -91,7 +91,7 @@ describe('buildPlaybackPlan', () => {
     expect(childStep!.syncStartOffset).toBe(1200);
   });
 
-  it('preserves authored order and schedules only the first nested step', () => {
+  it('preserves authored order and schedules each nested step at the same offset', () => {
     const parent: InstructionBase = {
       name: 'Parent',
       estimated_duration: '30m' as DurationString,
@@ -132,7 +132,7 @@ describe('buildPlaybackPlan', () => {
       'after',
     ]);
     expect(plan.data.flatSteps.find(step => step.id === 'child-1')?.syncStartOffset).toBe(1200);
-    expect(plan.data.flatSteps.find(step => step.id === 'child-2')?.syncStartOffset).toBeUndefined();
+    expect(plan.data.flatSteps.find(step => step.id === 'child-2')?.syncStartOffset).toBe(1200);
   });
 
   it('degrades sync_end when parent has no estimated_duration', () => {

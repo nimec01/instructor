@@ -117,11 +117,15 @@ const totalTimeLabel = computed(() => {
 });
 
 const currentAndNextMedia = computed(() => {
-  const index = session.value?.currentStepIndex;
-  if (index === undefined)
+  const currentSession = session.value;
+  if (!currentSession)
     return [];
 
-  const steps = [props.plan.flatSteps[index], props.plan.flatSteps[index + 1]].filter((step): step is FlatStep => Boolean(step));
+  const stepIds = currentSession.stepIds;
+  const index = currentSession.currentStepIndex;
+  const steps = [stepIds[index], stepIds[index + 1]]
+    .map(stepId => props.plan.flatSteps.find(step => step.id === stepId))
+    .filter((step): step is FlatStep => Boolean(step));
   return [
     ...new Map(steps.flatMap(step => [step.image, step.video]
       .filter((assetId): assetId is string => Boolean(assetId))

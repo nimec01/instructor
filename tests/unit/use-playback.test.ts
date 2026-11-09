@@ -209,7 +209,7 @@ describe('usePlayback', () => {
     }
   });
 
-  it('does not start a scheduled nested step before its target even when it is first', () => {
+  it('runs parent work while a scheduled nested step authored first waits and starts', () => {
     vi.useFakeTimers();
     vi.setSystemTime(new Date('2026-01-01T00:00:00Z'));
     const plan: PlaybackPlan = {
@@ -239,7 +239,63 @@ describe('usePlayback', () => {
       expect(pb.session.value?.timer.stepTimers.nested?.elapsed).toBe(0);
 
       vi.advanceTimersByTime(1000);
+      expect(pb.currentStep.value?.id).toBe('parent');
+      expect(pb.session.value?.stepIds).toEqual(['parent', 'nested']);
+      expect(pb.session.value?.timer.stepTimers.parent?.elapsed).toBeCloseTo(6);
       expect(pb.session.value?.timer.stepTimers.nested?.elapsed).toBeCloseTo(1);
+    } finally {
+      vi.clearAllTimers();
+      vi.useRealTimers();
+    }
+  });
+
+  it('resumes saved playback on parent work before a not-yet-due nested step', () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date('2026-01-01T00:00:00Z'));
+    const plan: PlaybackPlan = {
+      flatSteps: [
+        {
+          id: 'nested',
+          text: 'Nested work',
+          originInstructionId: 'child',
+          syncStartOffset: 5,
+        },
+        {
+          id: 'parent',
+          text: 'Parent work',
+          originInstructionId: 'pasta',
+        },
+      ],
+      concurrentGroups: [],
+    };
+    const storage = createMemoryStorage();
+    storage.set('session', {
+      instructionId: 'pasta',
+      stepIds: ['nested', 'parent'],
+      durations: {},
+      currentStepIndex: 0,
+      completedSteps: [],
+      skippedSteps: [],
+      timer: {
+        stepTimers: {
+          nested: { elapsed: 0, complete: false },
+          parent: { elapsed: 0, complete: false },
+        },
+        currentStepId: 'nested',
+        totalElapsed: 0,
+      },
+      paused: false,
+      lastUpdatedAt: Date.now(),
+    });
+    const pb = usePlayback(ref(makeInstruction()), ref(plan), 'pasta', storage);
+
+    try {
+      pb.startPlayback();
+      vi.advanceTimersByTime(1000);
+
+      expect(pb.currentStep.value?.id).toBe('parent');
+      expect(pb.session.value?.timer.stepTimers.parent?.elapsed).toBeCloseTo(1);
+      expect(pb.session.value?.timer.stepTimers.nested?.elapsed).toBe(0);
     } finally {
       vi.clearAllTimers();
       vi.useRealTimers();
