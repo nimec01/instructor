@@ -12,18 +12,20 @@ need clear rules for what happens to timers in these situations.
 
 ## Decision
 
-- A duration is displayed as a human-readable countdown (e.g. `10:00`
-  counting down to `0:00`).
-- The current step also tracks time spent on that step (count-up timer).
-- The playback screen shows total time elapsed for the full instruction.
-- When navigating back to a previous step, that step's timer is reset.
-  The current step's timer is preserved.
-- When a concurrent branch has a running timer and the user is on another
-  branch, the timer continues running in the background and is visible in
-  the concurrent-tabs view.
+- A step's `duration` is displayed as a human-readable countdown (e.g.
+  `10:00` counting down to `0:00`), alongside elapsed time on that step.
+- Playback tracks total elapsed time separately from the instruction's
+  `estimated_duration`. When an estimate exists, the progress area displays
+  elapsed time against that estimate; the estimate is not a countdown timer.
+- Navigating to a step outside the active concurrent group resets the target
+  step's timer, while switching between unfinished steps in the active group
+  preserves their timers.
+- All unfinished steps in an active concurrent group accrue elapsed time and
+  count down simultaneously, including while another branch is selected.
 
 ## Consequences
 
-- The user always knows how much time is left on the active step.
-- Going back is non-destructive to the current step's timer state.
-- Concurrent timers running across branches do not block each other.
+- The user can distinguish a step's remaining duration, its elapsed time, and
+  total instruction elapsed time.
+- Concurrent branch timers run independently; selecting a different branch
+  does not pause the others.

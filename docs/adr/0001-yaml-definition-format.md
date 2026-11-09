@@ -6,25 +6,27 @@ Accepted
 
 ## Context
 
-Instructions are the primary data artifact of the app. They must be
-human-readable and ideally hand-editable, so a user can author or review an
-instruction with no special tooling. At the same time, the format must express
-a structured model: steps, durations, media, nested instruction references,
-concurrent groups, tools, ingredients, and metadata.
+Instructions are the primary data artifact of the app. Their authored content
+must be human-readable and editable in the app. At the same time, the format
+must express a structured model: steps, durations, media, nested instruction
+references, concurrent groups, tools, ingredients, and metadata.
 
 ## Decision
 
-Instructions are defined as YAML files. The file name matches the instruction
-ID (for example `pasta-dinner.yaml` for `id: pasta-dinner`). YAML is chosen
-over alternatives such as JSON (no comments, no anchors, less readable),
-TOML (weaker support for nesting/tags), and a bespoke format (no tooling
-benefits).
+Instruction content is authored as YAML and stored in the `yaml` field of a
+database instruction record. The record's database ID identifies the
+instruction; YAML is not stored in ID-named files. The YAML document is the
+source of truth, and searchable metadata columns are derived from it on write.
+YAML is chosen over alternatives such as JSON (no comments, no anchors, less
+readable), TOML (weaker support for nesting/tags), and a bespoke format (no
+tooling benefits).
 
 ## Consequences
 
-- Instructions can be versioned, diffed, and reviewed like source files.
-- A single parser can validate structure and surface overlapping data.
+- The database record is the persistence boundary; file-based versioning and
+  file-path resolution are not part of the instruction model.
+- A single parser validates structure and derives mirrored metadata.
 - YAML's anchors/aliases are available for advanced authoring but are not
   required by the editor.
-- The editor needs a raw YAML mode in addition to the wizard to stay aligned
-  with the source of truth.
+- The editor provides a raw YAML mode alongside the wizard, both editing the
+  stored YAML source of truth.

@@ -16,19 +16,27 @@ A step has the following fields:
 
 | Field | Type | Required | Notes |
 |---|---|---|---|
-| `id` | string | no | When provided, unique within the instruction; otherwise playback uses a positional ID |
+| `id` | string | no | When provided, unique within the instruction; otherwise playback derives an ID from its position |
 | `text` | string | yes | The instruction message; a timer must attach to a message |
 | `duration` | duration | no | Human-readable (`10m`); drives a countdown timer |
-| `image` / `video` | media key | no | References a top-level media asset |
-| `instruction` | instruction id | no | Starts a nested instruction at this step |
+| `image` / `video` | media UUID | no | References an instruction-scoped media asset |
+| `instruction` | database ID | no | References another instruction, expanded in playback at this point |
 | `group` | string | no | Concurrent-group membership |
 | `optional` | boolean | no | Default false; shown but skippable in playback |
 
-Selecting an explicit reference by ID over inline sub-instructions keeps every
-leaf step a single, renderable action and keeps the document readable.
+Referencing another instruction by database ID rather than embedding its YAML
+keeps every leaf step a single, renderable action and the document readable.
+
+Tools and recipe ingredients are pre-playback checklist items. A plain string
+is required; an item can instead be written as `{ name: ..., optional: true }`
+to make it optional. Step IDs are optional in authored YAML; playback derives a
+positional ID when one is omitted.
 
 ## Consequences
 
 - A durationless step has no timer; it is simply confirmed when done.
 - An optional step can be skipped without being marked complete.
-- Media keys keep step files small and let one asset be reused across steps.
+- Optional checklist items can be skipped; required items must be confirmed or
+  explicitly acknowledged as missing before playback starts.
+- Media UUIDs keep the YAML small and refer to private assets owned by the
+  instruction.

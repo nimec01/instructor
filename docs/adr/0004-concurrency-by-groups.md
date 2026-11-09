@@ -13,15 +13,15 @@ finish before continuing (activity-diagram join semantics).
 
 ## Decision
 
-Parallelism is expressed by an explicit `group` identifier on steps. Steps
-with the same `group` run concurrently; steps without a `group` belong to the
-implicit default group and run in sequence. Playback presents each concurrent
-group's branches as tabs, where each tab shows the currently active step of
-that branch. The player waits for all branches in a group to complete before
-proceeding to the next step (fork-join).
+Parallelism is expressed by an explicit `group` identifier on steps. A group
+is a contiguous run in the step list; each step in that run is one
+single-step branch. Steps without a `group` run in sequence. Playback presents
+the group's branches as tabs, and waits for every step in the group to be
+completed or skipped before proceeding (fork-join).
 
 Within an instruction, a group identifier may appear in only one contiguous
-run; each step in that run is one branch of the concurrent group.
+run. A branch containing multiple sequential steps is not currently supported.
+Its design is tracked in [#47](https://github.com/nimec01/instructor/issues/47).
 
 An explicit group identifier was chosen over a nested `concurrent` block
 because it keeps the step list flat, which is easier to author from a wizard
@@ -31,5 +31,5 @@ and easier for a human to read.
 
 - Grouping is visible directly on each step in the raw YAML.
 - The wizard must be able to assign steps to groups.
-- Tabs keep one branch active at a time while still signaling that multiple
-  steps remain.
+- Tabs let the user select one branch step at a time; unfinished branch timers
+  continue while another branch is selected.

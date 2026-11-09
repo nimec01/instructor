@@ -13,20 +13,29 @@ reference allows this.
 
 ## Decision
 
-When a nested-instruction reference carries `sync_end: true`, the scheduler
-computes the latest possible start time for that sub-instruction such that
-it ends at the same time as the parent instruction, using the
-`estimated_duration` of both.
+When a nested-instruction reference carries `sync_end: true`, playback
+calculates a scheduled start offset as the parent's `estimated_duration`
+minus the nested instruction's `estimated_duration`. The nested instruction's
+steps are scheduled at that offset so their estimated end aligns with the
+parent's estimated end.
 
 When `sync_end` is absent or false, the nested instruction starts as soon
 as its step is reached in the linear flow.
 
-If `estimated_duration` is missing from either the parent or the nested
-instruction, `sync_end` has no scheduling effect and the nested instruction
-starts at its step position, identical to the `sync_end: false` case.
+If `estimated_duration` is missing from either instruction, `sync_end` has no
+scheduling effect and the nested instruction starts in normal flow order. If
+the calculated offset is in the past (the nested estimate is longer than the
+remaining parent estimate), it starts immediately and playback indicates the
+late start.
 
 ## Consequences
 
-- `sync_end` is purely a scheduling hint and does not change the step order.
-- The computed start time is displayed during playback as informational.
-- Missing `estimated_duration` degrades gracefully rather than erroring.
+- `sync_end` is an estimate-based scheduling hint, not a guarantee of
+  simultaneous completion; actual elapsed time can differ from either
+  estimate.
+- Scheduled nested steps are placed after the unscheduled steps in playback
+  order, and their scheduled start is reflected in playback.
+- The progress area distinguishes total elapsed time from the parent's
+  estimated duration.
+- Missing estimates fall back to normal flow order rather than causing an
+  error.

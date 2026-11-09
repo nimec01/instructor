@@ -3,38 +3,44 @@
 ## Instruction
 
 A standalone definition of a sequence of actions with an optional purpose
-(such as a recipe or a chore). Instructions are authored as human-readable
-YAML files. Each instruction has a unique ID and is the primary entity the
-app manages.
+(such as a recipe or a chore). An instruction's human-readable YAML content is
+stored in the database record's `yaml` field, with the record's database ID
+identifying it. The YAML is the source of truth; derived metadata is not
+authored separately.
 
 ## Step
 
 The smallest unit of action within an instruction. A step always carries a
-human-readable message and may reference an optional timer (duration), media,
-a nested instruction, a concurrent group, or an optional flag.
+human-readable message and may reference an optional timer (duration), private
+instruction-scoped media asset by UUID, another instruction by database ID, a
+concurrent group, or an optional flag. An authored step ID is optional;
+playback derives one from the step's position when absent.
 
 ## Nested Instruction
 
 An instruction referenced by a step of another instruction. Referencing an
 instruction through a step starts that instruction at that point in the
-parent's flow. The editor flattens nested instructions into the parent flow,
-and their steps are visually distinguished (color-coded) during playback.
+parent's flow. Playback expands nested instructions into the parent flow, and
+their steps are visually distinguished by a deterministic color derived from
+the referenced instruction's ID.
 
 ## Concurrent Group
 
-A set of steps that are meant to be carried out in parallel. Steps sharing a
-group identifier are presented as concurrently running branches. Playback
-waits for all branches in a group to complete before proceeding (fork-join /
-activity-diagram semantics). A step not assigned to a group belongs to the
-implicit "default" group.
+A contiguous set of steps meant to be carried out in parallel. Each step is
+one single-step branch, presented in a tab; unfinished branch timers continue
+running while another branch is selected. Playback waits for every branch to
+complete or be skipped before proceeding (fork-join semantics). A step not
+assigned to a group runs in sequence. Multi-step branches are not currently
+supported; see [#47](https://github.com/nimec01/instructor/issues/47).
 
 ## sync_end
 
-An optional flag on a nested-instruction reference. When set, the scheduler
-places the nested instruction such that it ends at the same time as the parent
-instruction, instead of starting it immediately when its step is reached. This
-is used to keep a composed instruction efficient, so the user does not idle
-between the last sub-task and the finish.
+An optional flag on a nested-instruction reference. When set, playback uses
+the parent's and nested instruction's `estimated_duration` values to schedule
+the nested instruction's start so their estimated end times align. If either
+estimate is missing, normal flow order is used; if the calculated start is in
+the past, the nested instruction starts immediately and playback indicates the
+late start. Actual elapsed time may differ from the estimates.
 
 ## Instruction Type
 
@@ -46,33 +52,36 @@ such as `ingredients` are only meaningful when the matching type is declared.
 ## Tool
 
 A reusable physical item required by an instruction, for example a knife or a
-cutting board. Tools are confirmed by the user before playback starts. They
-are distinct from ingredients in that they are not consumed.
+cutting board. Tools are listed in the pre-playback checklist and are distinct
+from ingredients in that they are not consumed. Required items must be
+confirmed or acknowledged as missing; optional items can be skipped.
 
 ## Ingredient
 
 A consumable item used by a recipe, carrying a name, an amount, and a unit.
-Ingredients are presented on a checklist that the user confirms before
-starting playback.
+Ingredients are presented on the pre-playback checklist. Plain-string items
+are required; an item may be marked optional and skipped.
 
 ## Media Asset
 
-A named image or video referenced by a step. Media are declared once in a
-top-level map and referenced by key from individual steps.
+A private image or video asset owned by one instruction. A step's `image` or
+`video` field contains the asset's UUID; the YAML contains no top-level media
+map, local path, object key, or signed URL.
 
 ## Duration
 
-A human-readable length of time (for example `10m` or `1h30m`). When present
-on a step it drives a countdown timer during playback. When present on an
-instruction it is the estimated total time, used for scheduling and progress
-(estimated end time).
+A human-readable length of time (for example `10m` or `1h30m`). A step's
+duration drives a countdown and an elapsed-time counter. The instruction's
+`estimated_duration` is an estimate, not a timer: playback shows total elapsed
+time against it and uses it with `sync_end` to schedule nested instructions.
 
 ## Playback
 
 The interactive mode in which a user is guided step by step through an
-instruction. Playback includes a pre-check (confirming tools and ingredients),
+instruction. Playback includes a pre-check for tools and ingredients,
 current-step guidance, timers, progress, navigation back, and pause/resume
-with locally persisted state.
+with locally persisted state. Steps can be completed using the button or
+Space/Right Arrow; optional steps can also be skipped.
 
 ## Editor
 
