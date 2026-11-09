@@ -1,5 +1,24 @@
 # nuxt-app
 
+## 0.3.0
+
+### Minor Changes
+
+- 99155c7: Share the Instruction authoring flow between create and edit.
+- 3008730: Sync instruction filters with the URL, protect unsaved editor changes, and improve keyboard navigation in editor and playback controls.
+
+### Patch Changes
+
+- d2e7382: update logo
+- 2c6fd38: Improve accessibility of navigation, forms, progress, and media in the app.
+- 18fb450: Show consistent, actionable save errors when creating or editing instructions.
+- 2af9773: Show "Continue" instead of "Pause" when a step timer is paused.
+- d94a5ef: Wrap pre-check item controls below long names on small screens
+- 8f24cd8: Center text in pre check screen
+- db71ef7: Improve mobile instruction editor navigation layout
+- 95662d2: Fix overflow of pause/resume button on mobile
+- 30a1650: unify pre-check eligibility and missing-item feedback
+
 ## 0.2.0
 
 ### Minor Changes
