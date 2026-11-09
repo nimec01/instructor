@@ -22,6 +22,30 @@ function mapZodErrors(zodError: ZodError): ValidationError[] {
   }));
 }
 
+function validateUniqueStepIds(instruction: Instruction): InstructionResult {
+  const seen = new Set<string>();
+  const errors: ValidationError[] = [];
+
+  instruction.steps.forEach((step, index) => {
+    if (step.id === undefined)
+      return;
+
+    if (seen.has(step.id)) {
+      errors.push({
+        path: `steps.${index}.id`,
+        message: `Step ID "${step.id}" must be unique within an instruction.`,
+      });
+      return;
+    }
+
+    seen.add(step.id);
+  });
+
+  return errors.length > 0
+    ? { ok: false, errors }
+    : { ok: true, data: instruction };
+}
+
 export function serializeInstruction(instruction: Instruction): string {
   return dumpYaml(instruction, { lineWidth: -1, noRefs: true });
 }
@@ -57,7 +81,7 @@ export function parseInstruction(yamlText: string): InstructionResult {
 
     if (record.type === 'recipe') {
       const validated = RecipeInstructionSchema.parse(record);
-      return { ok: true, data: validated };
+      return validateUniqueStepIds(validated);
     }
 
     // Generic instruction: reject non-recipe type values
@@ -71,7 +95,7 @@ export function parseInstruction(yamlText: string): InstructionResult {
     }
 
     const validated = InstructionBaseSchema.strict().parse(record);
-    return { ok: true, data: validated as Instruction };
+    return validateUniqueStepIds(validated as Instruction);
   } catch (error) {
     if (error && typeof error === 'object' && 'issues' in error) {
       return {

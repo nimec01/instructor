@@ -165,6 +165,73 @@ steps:
     }
   });
 
+  it('does not add an id to a step when parsing YAML without one', () => {
+    const result = parseInstruction(`
+name: Test
+steps:
+  - text: Missing ID
+`);
+
+    expect(result.ok).toBe(true);
+    if (result.ok) {
+      expect(result.data.steps[0]).not.toHaveProperty('id');
+    }
+  });
+
+  it('rejects duplicate explicit step IDs within one instruction', () => {
+    const result = parseInstruction(`
+name: Test
+steps:
+  - id: repeated
+    text: First step
+  - id: repeated
+    text: Second step
+`);
+
+    expect(result.ok).toBe(false);
+    if (!result.ok) {
+      expect(result.errors).toContainEqual({
+        path: 'steps.1.id',
+        message: 'Step ID "repeated" must be unique within an instruction.',
+      });
+    }
+  });
+
+  it('rejects duplicate explicit step IDs in a recipe instruction', () => {
+    const result = parseInstruction(`
+name: Test recipe
+type: recipe
+ingredients:
+  - Ingredient
+steps:
+  - id: repeated
+    text: First step
+  - id: repeated
+    text: Second step
+`);
+
+    expect(result.ok).toBe(false);
+    if (!result.ok) {
+      expect(result.errors[0]!.path).toBe('steps.1.id');
+    }
+  });
+
+  it('accepts distinct explicit step IDs within one instruction', () => {
+    const result = parseInstruction(`
+name: Test
+steps:
+  - id: first
+    text: First step
+  - id: second
+    text: Second step
+`);
+
+    expect(result.ok).toBe(true);
+    if (result.ok) {
+      expect(result.data.steps.map(step => step.id)).toEqual(['first', 'second']);
+    }
+  });
+
   it('rejects step without text', () => {
     const yaml = `
 name: Test

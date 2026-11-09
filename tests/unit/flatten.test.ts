@@ -3,6 +3,25 @@ import { describe, expect, it } from 'vitest';
 import { flattenSteps } from '~/lib/playback/flatten';
 
 describe('flattenSteps', () => {
+  it('uses stable positional IDs for steps without explicit IDs', () => {
+    const instruction: InstructionBase = {
+      name: 'Steps without IDs',
+      steps: [
+        { text: 'First' },
+        { id: 'named', text: 'Named step' },
+        { text: 'Third' },
+      ],
+    };
+
+    const result = flattenSteps(instruction, 'uuid-no-ids', () => undefined);
+
+    expect(result.ok).toBe(true);
+    if (!result.ok)
+      return;
+
+    expect(result.data.map(step => step.id)).toEqual(['step-1', 'named', 'step-3']);
+  });
+
   it('returns steps unchanged when there are no nested instructions', () => {
     const instruction: InstructionBase = {
       name: 'Simple',

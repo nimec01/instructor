@@ -16,7 +16,7 @@ A step has the following fields:
 
 | Field | Type | Required | Notes |
 |---|---|---|---|
-| `id` | string | yes | Unique within the instruction |
+| `id` | string | no | When provided, unique within the instruction; otherwise playback uses a positional ID |
 | `text` | string | yes | The instruction message; a timer must attach to a message |
 | `duration` | duration | no | Human-readable (`10m`); drives a countdown timer |
 | `image` / `video` | media key | no | References a top-level media asset |
