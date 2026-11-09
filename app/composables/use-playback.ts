@@ -65,6 +65,7 @@ export function usePlayback(
   watch(precheckItems, resetPrecheckState);
 
   const stepIds = computed(() => plan.value?.flatSteps.map(s => s.id) ?? []);
+  const concurrentGroupStepIds = computed(() => plan.value?.concurrentGroups.map(group => group.steps.map(step => step.id)) ?? []);
   const stepDurations = computed<Record<string, number>>(() => {
     const result: Record<string, number> = {};
     if (!plan.value) {
@@ -87,12 +88,13 @@ export function usePlayback(
   let initialSession: PlaybackSession | undefined;
   if (hasSaved && savedSession && typeof savedSession === 'object') {
     const loaded = savedSession as PlaybackSession;
+    loaded.concurrentGroupStepIds ??= concurrentGroupStepIds.value;
     if (typeof loaded.lastUpdatedAt === 'number') {
       const now = Date.now();
       const elapsedMs = now - loaded.lastUpdatedAt;
       if (elapsedMs > 0) {
         const elapsedSeconds = elapsedMs / 1000;
-        loaded.timer = adjustTimerForElapsedTime(loaded.timer, elapsedSeconds);
+        loaded.timer = adjustTimerForElapsedTime(loaded.timer, elapsedSeconds, getRunningStepIds(loaded));
         loaded.lastUpdatedAt = now;
       }
     }
@@ -120,7 +122,11 @@ export function usePlayback(
       // totalElapsed would add the accumulated time back on every tick.
       const previousTimer = session.value.timer;
       const increment = (Date.now() - timerOffset.value) / 1000;
-      const nextTimer = tickTimer(previousTimer, previousTimer.totalElapsed + increment);
+      const nextTimer = tickTimer(
+        previousTimer,
+        previousTimer.totalElapsed + increment,
+        getRunningStepIds(session.value),
+      );
       session.value = { ...session.value, timer: nextTimer };
       timerOffset.value = Date.now();
     }, 100);
@@ -236,6 +242,7 @@ export function usePlayback(
         instructionId,
         stepIds: stepIds.value,
         durations: stepDurations.value,
+        concurrentGroupStepIds: concurrentGroupStepIds.value,
       });
     }
     phase.value = 'playing';
@@ -331,3 +338,19 @@ export function usePlayback(
 }
 
 export { isPreCheckSatisfied };
+
+function getRunningStepIds(session: PlaybackSession): string[] {
+  const currentStepId = session.stepIds[session.currentStepIndex];
+  if (!currentStepId)
+    return [];
+
+  const group = session.concurrentGroupStepIds?.find(stepIds => stepIds.includes(currentStepId));
+  if (!group)
+    return [currentStepId];
+
+  const done = new Set([
+    ...session.completedSteps,
+    ...session.skippedSteps,
+  ]);
+  return group.filter(stepId => !done.has(stepId));
+}

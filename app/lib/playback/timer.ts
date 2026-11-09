@@ -21,25 +21,31 @@ export function createTimerState(
   return { stepTimers, currentStepId, totalElapsed: 0 };
 }
 
-export function tickTimer(state: TimerState, now: number): TimerState {
+export function tickTimer(
+  state: TimerState,
+  now: number,
+  runningStepIds: string[] = [state.currentStepId],
+): TimerState {
   const delta = now - state.totalElapsed;
   if (delta <= 0) {
     return state;
   }
 
   const stepTimers = { ...state.stepTimers };
-  const current = { ...stepTimers[state.currentStepId]! };
+  for (const stepId of new Set(runningStepIds)) {
+    const current = { ...stepTimers[stepId]! };
 
-  current.elapsed += delta;
+    current.elapsed += delta;
 
-  if (current.countdownRemaining !== undefined) {
-    current.countdownRemaining = Math.max(0, current.countdownRemaining - delta);
-    if (current.countdownRemaining === 0) {
-      current.complete = true;
+    if (current.countdownRemaining !== undefined) {
+      current.countdownRemaining = Math.max(0, current.countdownRemaining - delta);
+      if (current.countdownRemaining === 0) {
+        current.complete = true;
+      }
     }
-  }
 
-  stepTimers[state.currentStepId] = current;
+    stepTimers[stepId] = current;
+  }
 
   return {
     stepTimers,
@@ -48,48 +54,51 @@ export function tickTimer(state: TimerState, now: number): TimerState {
   };
 }
 
-export function adjustTimerForElapsedTime(state: TimerState, elapsedSeconds: number): TimerState {
+export function adjustTimerForElapsedTime(
+  state: TimerState,
+  elapsedSeconds: number,
+  runningStepIds: string[] = [state.currentStepId],
+): TimerState {
   if (elapsedSeconds <= 0) {
     return state;
   }
 
   const stepTimers = { ...state.stepTimers };
-  const current = stepTimers[state.currentStepId];
+  for (const stepId of new Set(runningStepIds)) {
+    const current = stepTimers[stepId];
+    if (!current)
+      continue;
 
-  if (!current) {
-    return {
-      ...state,
-      totalElapsed: state.totalElapsed + elapsedSeconds,
-    };
-  }
+    const updatedCurrent = { ...current };
 
-  const updatedCurrent = { ...current };
+    updatedCurrent.elapsed += elapsedSeconds;
 
-  updatedCurrent.elapsed += elapsedSeconds;
-
-  if (updatedCurrent.countdownRemaining !== undefined) {
-    updatedCurrent.countdownRemaining = Math.max(0, updatedCurrent.countdownRemaining - elapsedSeconds);
-    if (updatedCurrent.countdownRemaining === 0) {
-      updatedCurrent.complete = true;
+    if (updatedCurrent.countdownRemaining !== undefined) {
+      updatedCurrent.countdownRemaining = Math.max(0, updatedCurrent.countdownRemaining - elapsedSeconds);
+      if (updatedCurrent.countdownRemaining === 0) {
+        updatedCurrent.complete = true;
+      }
     }
-  }
 
-  stepTimers[state.currentStepId] = updatedCurrent;
+    stepTimers[stepId] = updatedCurrent;
+  }
 
   return {
-    ...state,
     stepTimers,
+    currentStepId: state.currentStepId,
     totalElapsed: state.totalElapsed + elapsedSeconds,
   };
 }
 
-export function navigateToStep(state: TimerState, stepId: string): TimerState {
+export function navigateToStep(state: TimerState, stepId: string, resetTarget = true): TimerState {
   if (stepId === state.currentStepId) {
     return state;
   }
 
   const stepTimers = { ...state.stepTimers };
-  stepTimers[stepId] = createStepTimer(stepTimers[stepId]!.duration);
+  if (resetTarget) {
+    stepTimers[stepId] = createStepTimer(stepTimers[stepId]!.duration);
+  }
 
   return {
     stepTimers,

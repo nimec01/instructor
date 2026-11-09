@@ -4,6 +4,7 @@ import { createTimerState, navigateToStep as timerNavigateToStep } from './timer
 export interface PlaybackSession {
   instructionId: string;
   stepIds: string[];
+  concurrentGroupStepIds?: string[][];
   durations: Record<string, number>;
   currentStepIndex: number;
   completedSteps: string[];
@@ -14,7 +15,7 @@ export interface PlaybackSession {
 }
 
 export type SessionAction
-  = | { type: 'start'; instructionId: string; stepIds: string[]; durations?: Record<string, number> }
+  = | { type: 'start'; instructionId: string; stepIds: string[]; durations?: Record<string, number>; concurrentGroupStepIds?: string[][] }
     | { type: 'completeStep'; stepId: string }
     | { type: 'skipStep'; stepId: string }
     | { type: 'pause' }
@@ -39,14 +40,87 @@ function findNextUncompletedIndex(
   return stepIds.length;
 }
 
+function constrainToConcurrentGroupBarrier(
+  session: PlaybackSession,
+  candidateIndex: number,
+  completedSteps: string[],
+  skippedSteps: string[],
+): number {
+  const done = new Set([
+    ...completedSteps,
+    ...skippedSteps,
+  ]);
+  let constrainedIndex = candidateIndex;
+
+  for (const groupStepIds of session.concurrentGroupStepIds ?? []) {
+    for (const stepId of groupStepIds) {
+      const stepIndex = session.stepIds.indexOf(stepId);
+      if (stepIndex >= 0 && stepIndex < constrainedIndex && !done.has(stepId)) {
+        constrainedIndex = stepIndex;
+      }
+    }
+  }
+
+  return constrainedIndex;
+}
+
+function findNextIndexAfterGroupAction(
+  session: PlaybackSession,
+  stepId: string,
+  completedSteps: string[],
+  skippedSteps: string[],
+  startIndex: number,
+): number {
+  const groupStepIds = session.concurrentGroupStepIds?.find(group => group.includes(stepId));
+  let nextIndex: number;
+  if (!groupStepIds) {
+    nextIndex = findNextUncompletedIndex(session.stepIds, completedSteps, skippedSteps, startIndex);
+  } else {
+    const done = new Set([
+      ...completedSteps,
+      ...skippedSteps,
+    ]);
+    const groupIndices = groupStepIds
+      .map(groupStepId => session.stepIds.indexOf(groupStepId))
+      .filter(index => index >= 0);
+
+    nextIndex = -1;
+    for (const index of groupIndices) {
+      if (!done.has(session.stepIds[index]!)) {
+        nextIndex = index;
+        break;
+      }
+    }
+
+    if (nextIndex < 0) {
+      const lastGroupIndex = Math.max(...groupIndices);
+      nextIndex = findNextUncompletedIndex(
+        session.stepIds,
+        completedSteps,
+        skippedSteps,
+        Math.max(startIndex, lastGroupIndex + 1),
+      );
+    }
+  }
+
+  return constrainToConcurrentGroupBarrier(
+    session,
+    nextIndex,
+    completedSteps,
+    skippedSteps,
+  );
+}
+
 function startSession(
   instructionId: string,
   stepIds: string[],
   durations?: Record<string, number>,
+  concurrentGroupStepIds?: string[][],
 ): PlaybackSession {
   return {
     instructionId,
     stepIds,
+    concurrentGroupStepIds,
     durations: durations ?? {},
     currentStepIndex: 0,
     completedSteps: [],
@@ -62,8 +136,9 @@ function completeStep(session: PlaybackSession, stepId: string): PlaybackSession
     ? session.completedSteps
     : [...session.completedSteps, stepId];
 
-  const currentStepIndex = findNextUncompletedIndex(
-    session.stepIds,
+  const currentStepIndex = findNextIndexAfterGroupAction(
+    session,
+    stepId,
     completedSteps,
     session.skippedSteps,
     session.currentStepIndex,
@@ -88,7 +163,15 @@ function skipStep(session: PlaybackSession, stepId: string): PlaybackSession {
   const isCurrentStep = session.stepIds[session.currentStepIndex] === stepId;
   let currentStepIndex = session.currentStepIndex;
 
-  if (isCurrentStep) {
+  if (session.concurrentGroupStepIds?.some(group => group.includes(stepId))) {
+    currentStepIndex = findNextIndexAfterGroupAction(
+      session,
+      stepId,
+      session.completedSteps,
+      skippedSteps,
+      session.currentStepIndex,
+    );
+  } else if (isCurrentStep) {
     currentStepIndex = findNextUncompletedIndex(
       session.stepIds,
       session.completedSteps,
@@ -99,6 +182,13 @@ function skipStep(session: PlaybackSession, stepId: string): PlaybackSession {
     const skippedIndex = session.stepIds.indexOf(stepId);
     currentStepIndex = skippedIndex;
   }
+
+  currentStepIndex = constrainToConcurrentGroupBarrier(
+    session,
+    currentStepIndex,
+    session.completedSteps,
+    skippedSteps,
+  );
 
   const currentStepId = session.stepIds[currentStepIndex] ?? session.timer.currentStepId;
 
@@ -148,7 +238,13 @@ function navigate(session: PlaybackSession, stepId: string): PlaybackSession {
       },
     };
   }
-  timer = timerNavigateToStep(timer, stepId);
+  const targetGroup = session.concurrentGroupStepIds?.find(group => group.includes(stepId));
+  const done = new Set([
+    ...session.completedSteps,
+    ...session.skippedSteps,
+  ]);
+  const isActiveGroup = targetGroup?.some(groupStepId => !done.has(groupStepId)) ?? false;
+  timer = timerNavigateToStep(timer, stepId, !isActiveGroup);
   const currentStepIndex = session.stepIds.indexOf(stepId);
 
   return {
@@ -173,6 +269,9 @@ export function sessionReducer(
         : [],
       action.type === 'start'
         ? action.durations
+        : undefined,
+      action.type === 'start'
+        ? action.concurrentGroupStepIds
         : undefined,
     );
   }

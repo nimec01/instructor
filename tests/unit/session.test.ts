@@ -54,6 +54,51 @@ describe('session reducer', () => {
       expect(next.currentStepIndex).toBe(1);
     });
 
+    it('does not pass a concurrent group with an unfinished branch', () => {
+      let session = sessionReducer(undefined, {
+        type: 'start',
+        instructionId: 'inst-1',
+        stepIds: [
+          'before',
+          'branch-a',
+          'branch-b',
+          'after',
+        ],
+        concurrentGroupStepIds: [
+          ['branch-a', 'branch-b'],
+        ],
+      });
+
+      session = sessionReducer(session, { type: 'completeStep', stepId: 'before' });
+      session = sessionReducer(session, { type: 'navigateToStep', stepId: 'branch-b' });
+      session = sessionReducer(session, { type: 'completeStep', stepId: 'branch-b' });
+
+      expect(session.currentStepIndex).toBe(1);
+      expect(session.stepIds[session.currentStepIndex]).toBe('branch-a');
+
+      session = sessionReducer(session, { type: 'completeStep', stepId: 'branch-a' });
+
+      expect(session.currentStepIndex).toBe(3);
+      expect(session.stepIds[session.currentStepIndex]).toBe('after');
+    });
+
+    it('does not complete a later step before unfinished concurrent branches', () => {
+      let session = sessionReducer(undefined, {
+        type: 'start',
+        instructionId: 'inst-1',
+        stepIds: ['branch-a', 'branch-b', 'after'],
+        concurrentGroupStepIds: [
+          ['branch-a', 'branch-b'],
+        ],
+      });
+
+      session = sessionReducer(session, { type: 'navigateToStep', stepId: 'after' });
+      session = sessionReducer(session, { type: 'completeStep', stepId: 'after' });
+
+      expect(session.currentStepIndex).toBe(0);
+      expect(isSessionComplete(session)).toBe(false);
+    });
+
     it('marks the session complete when finishing the last step', () => {
       let session = createTestSession();
       session = sessionReducer(session, { type: 'completeStep', stepId: 's1' });
@@ -84,6 +129,45 @@ describe('session reducer', () => {
 
       expect(session.skippedSteps).toEqual(['s2']);
       expect(session.currentStepIndex).toBe(1);
+    });
+
+    it('does not pass a concurrent group with an unfinished branch after skipping', () => {
+      let session = sessionReducer(undefined, {
+        type: 'start',
+        instructionId: 'inst-1',
+        stepIds: ['branch-a', 'branch-b', 'after'],
+        concurrentGroupStepIds: [
+          ['branch-a', 'branch-b'],
+        ],
+      });
+
+      session = sessionReducer(session, { type: 'navigateToStep', stepId: 'branch-b' });
+      session = sessionReducer(session, { type: 'skipStep', stepId: 'branch-b' });
+
+      expect(session.currentStepIndex).toBe(0);
+      expect(session.stepIds[session.currentStepIndex]).toBe('branch-a');
+
+      session = sessionReducer(session, { type: 'skipStep', stepId: 'branch-a' });
+
+      expect(session.currentStepIndex).toBe(2);
+      expect(session.stepIds[session.currentStepIndex]).toBe('after');
+    });
+
+    it('does not skip past unfinished concurrent branches to a later step', () => {
+      let session = sessionReducer(undefined, {
+        type: 'start',
+        instructionId: 'inst-1',
+        stepIds: ['branch-a', 'branch-b', 'after'],
+        concurrentGroupStepIds: [
+          ['branch-a', 'branch-b'],
+        ],
+      });
+
+      session = sessionReducer(session, { type: 'navigateToStep', stepId: 'after' });
+      session = sessionReducer(session, { type: 'skipStep', stepId: 'after' });
+
+      expect(session.currentStepIndex).toBe(0);
+      expect(isSessionComplete(session)).toBe(false);
     });
 
     it('marks the session complete when skipping the last uncompleted step', () => {

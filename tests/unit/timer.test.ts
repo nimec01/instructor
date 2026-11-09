@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  adjustTimerForElapsedTime,
   createTimerState,
   isStepComplete,
   navigateToStep,
@@ -116,6 +117,37 @@ describe('timer', () => {
   });
 
   describe('concurrent branch timers', () => {
+    it('adjusts every active branch timer when restoring elapsed time', () => {
+      const state = createTimerState(
+        ['branch-a', 'branch-b'],
+        'branch-a',
+        { 'branch-a': 10, 'branch-b': 10 },
+      );
+
+      const after = adjustTimerForElapsedTime(state, 3, ['branch-a', 'branch-b']);
+
+      expect(after.stepTimers['branch-a']!.elapsed).toBe(3);
+      expect(after.stepTimers['branch-a']!.countdownRemaining).toBe(7);
+      expect(after.stepTimers['branch-b']!.elapsed).toBe(3);
+      expect(after.stepTimers['branch-b']!.countdownRemaining).toBe(7);
+      expect(after.totalElapsed).toBe(3);
+    });
+
+    it('ticks every active branch while a concurrent group is running', () => {
+      const state = createTimerState(
+        ['branch-a', 'branch-b'],
+        'branch-a',
+        { 'branch-a': 10, 'branch-b': 10 },
+      );
+
+      const after = tickTimer(state, 3, ['branch-a', 'branch-b']);
+
+      expect(after.stepTimers['branch-a']!.elapsed).toBe(3);
+      expect(after.stepTimers['branch-a']!.countdownRemaining).toBe(7);
+      expect(after.stepTimers['branch-b']!.elapsed).toBe(3);
+      expect(after.stepTimers['branch-b']!.countdownRemaining).toBe(7);
+    });
+
     it('keeps background branch timers untouched while current step advances', () => {
       const state = createTimerState(
         ['s1', 's2-branch-a', 's2-branch-b'],

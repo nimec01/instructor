@@ -232,6 +232,44 @@ steps:
     }
   });
 
+  it('rejects a concurrent group ID reused after a different step', () => {
+    const result = parseInstruction(`
+name: Test
+steps:
+  - id: first
+    text: First branch
+    group: parallel
+  - id: middle
+    text: Middle step
+  - id: second
+    text: Second branch
+    group: parallel
+`);
+
+    expect(result.ok).toBe(false);
+    if (!result.ok) {
+      expect(result.errors).toContainEqual({
+        path: 'steps.2.group',
+        message: 'Concurrent group "parallel" must be contiguous within an instruction.',
+      });
+    }
+  });
+
+  it('accepts a concurrent group ID used in one contiguous run', () => {
+    const result = parseInstruction(`
+name: Test
+steps:
+  - id: first
+    text: First branch
+    group: parallel
+  - id: second
+    text: Second branch
+    group: parallel
+`);
+
+    expect(result.ok).toBe(true);
+  });
+
   it('rejects step without text', () => {
     const yaml = `
 name: Test

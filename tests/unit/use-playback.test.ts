@@ -1,6 +1,6 @@
 import type { DurationString, Instruction } from '~/lib/instruction/schema';
 import type { PlaybackPlan } from '~/lib/playback/types';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { nextTick, ref } from 'vue';
 import { usePlayback } from '~/composables/use-playback';
 import { createMemoryStorage } from '~/lib/playback/storage';
@@ -78,6 +78,67 @@ describe('usePlayback', () => {
     expect(pb.session.value?.stepIds).toEqual(['s1', 's2', 's3']);
     expect(pb.currentStep.value?.id).toBe('s1');
     expect(pb.currentStep.value?.text).toBe('Boil water');
+  });
+
+  it('runs every timed branch while another concurrent tab is selected', () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date('2026-01-01T00:00:00Z'));
+    const before = {
+      id: 'before',
+      text: 'Before',
+      duration: 10,
+      originInstructionId: 'pasta',
+    };
+    const branchA = {
+      id: 'branch-a',
+      text: 'Branch A',
+      duration: 10,
+      group: 'work',
+      originInstructionId: 'pasta',
+    };
+    const branchB = {
+      id: 'branch-b',
+      text: 'Branch B',
+      duration: 10,
+      group: 'work',
+      originInstructionId: 'pasta',
+    };
+    const plan: PlaybackPlan = {
+      flatSteps: [before, branchA, branchB],
+      concurrentGroups: [
+        {
+          group: 'work',
+          steps: [branchA, branchB],
+        },
+      ],
+    };
+    const pb = usePlayback(ref(makeInstruction()), ref(plan), 'pasta', createMemoryStorage());
+
+    try {
+      pb.startPlayback();
+      vi.advanceTimersByTime(2000);
+
+      expect(pb.session.value?.timer.stepTimers.before?.elapsed).toBeCloseTo(2);
+      expect(pb.session.value?.timer.stepTimers['branch-a']?.elapsed).toBe(0);
+      expect(pb.session.value?.timer.stepTimers['branch-b']?.elapsed).toBe(0);
+
+      pb.completeStep('before');
+      vi.advanceTimersByTime(2000);
+
+      expect(pb.session.value?.timer.stepTimers['branch-a']?.elapsed).toBeCloseTo(2);
+      expect(pb.session.value?.timer.stepTimers['branch-b']?.elapsed).toBeCloseTo(2);
+
+      pb.navigateToStep('branch-b');
+      vi.advanceTimersByTime(1000);
+
+      expect(pb.currentStep.value?.id).toBe('branch-b');
+      expect(pb.session.value?.timer.stepTimers['branch-a']?.elapsed).toBeCloseTo(3);
+      expect(pb.session.value?.timer.stepTimers['branch-b']?.elapsed).toBeCloseTo(3);
+      expect(pb.session.value?.timer.stepTimers['branch-a']?.countdownRemaining).toBeCloseTo(7);
+    } finally {
+      vi.clearAllTimers();
+      vi.useRealTimers();
+    }
   });
 
   it('enters resume phase when a saved session exists for the same instruction', () => {

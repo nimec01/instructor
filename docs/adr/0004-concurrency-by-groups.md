@@ -20,6 +20,9 @@ group's branches as tabs, where each tab shows the currently active step of
 that branch. The player waits for all branches in a group to complete before
 proceeding to the next step (fork-join).
 
+Within an instruction, a group identifier may appear in only one contiguous
+run; each step in that run is one branch of the concurrent group.
+
 An explicit group identifier was chosen over a nested `concurrent` block
 because it keeps the step list flat, which is easier to author from a wizard
 and easier for a human to read.

@@ -22,23 +22,34 @@ function mapZodErrors(zodError: ZodError): ValidationError[] {
   }));
 }
 
-function validateUniqueStepIds(instruction: Instruction): InstructionResult {
-  const seen = new Set<string>();
+function validateInstruction(instruction: Instruction): InstructionResult {
+  const seenStepIds = new Set<string>();
+  const seenGroupIds = new Set<string>();
   const errors: ValidationError[] = [];
+  let previousGroupId: string | undefined;
 
   instruction.steps.forEach((step, index) => {
-    if (step.id === undefined)
-      return;
-
-    if (seen.has(step.id)) {
+    if (step.id !== undefined && seenStepIds.has(step.id)) {
       errors.push({
         path: `steps.${index}.id`,
         message: `Step ID "${step.id}" must be unique within an instruction.`,
       });
-      return;
+    } else if (step.id !== undefined) {
+      seenStepIds.add(step.id);
     }
 
-    seen.add(step.id);
+    if (step.group !== undefined && step.group !== previousGroupId) {
+      if (seenGroupIds.has(step.group)) {
+        errors.push({
+          path: `steps.${index}.group`,
+          message: `Concurrent group "${step.group}" must be contiguous within an instruction.`,
+        });
+      } else {
+        seenGroupIds.add(step.group);
+      }
+    }
+
+    previousGroupId = step.group;
   });
 
   return errors.length > 0
@@ -81,7 +92,7 @@ export function parseInstruction(yamlText: string): InstructionResult {
 
     if (record.type === 'recipe') {
       const validated = RecipeInstructionSchema.parse(record);
-      return validateUniqueStepIds(validated);
+      return validateInstruction(validated);
     }
 
     // Generic instruction: reject non-recipe type values
@@ -95,7 +106,7 @@ export function parseInstruction(yamlText: string): InstructionResult {
     }
 
     const validated = InstructionBaseSchema.strict().parse(record);
-    return validateUniqueStepIds(validated as Instruction);
+    return validateInstruction(validated as Instruction);
   } catch (error) {
     if (error && typeof error === 'object' && 'issues' in error) {
       return {

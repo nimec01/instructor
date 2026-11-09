@@ -3,6 +3,7 @@ import type { PlaybackSession } from '~/lib/playback/session';
 import type { FlatStep } from '~/lib/playback/types';
 import { computed, ref } from 'vue';
 import IconCheck from '~icons/tabler/check';
+import { formatDuration } from '~/lib/instruction/duration';
 
 const props = defineProps<{
   steps: FlatStep[];
@@ -42,6 +43,14 @@ function handleTabKeydown(event: KeyboardEvent, currentIndex: number) {
     tabButtons.value[nextIndex]?.focus();
   }
 }
+
+function getCountdown(step: FlatStep): string | undefined {
+  if (step.duration === undefined)
+    return undefined;
+
+  const remaining = props.session?.timer.stepTimers[step.id]?.countdownRemaining;
+  return formatDuration(Math.ceil(remaining ?? step.duration));
+}
 </script>
 
 <template>
@@ -65,6 +74,9 @@ function handleTabKeydown(event: KeyboardEvent, currentIndex: number) {
         @keydown="handleTabKeydown($event, index)"
       >
         {{ t('playback.branchLabel', { index: index + 1 }) }}
+        <span v-if="getCountdown(branchStep)" class="badge badge-sm ml-2">
+          {{ getCountdown(branchStep) }}
+        </span>
         <IconCheck
           v-if="props.session?.completedSteps.includes(branchStep.id)"
           class="ml-1 h-3.5 w-3.5 inline-block"
