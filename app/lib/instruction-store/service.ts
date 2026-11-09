@@ -92,9 +92,15 @@ async function saveInstructionRecord(
   repository: InstructionRepository,
   record: InstructionRecord,
   mode: 'create' | 'update',
+  instruction: Instruction,
   assetIds: string[],
   draftId?: string,
-): Promise<{ ok: true; record: InstructionRecord; cleanupObjectKeys: string[] } | { ok: false; code: 'not_found' | 'media_invalid' }> {
+): Promise<{ ok: true; record: InstructionRecord; cleanupObjectKeys: string[] } | { ok: false; code: StoreErrorCode }> {
+  const nestedError = await validateNestedInstructions(repository, instruction);
+  if (nestedError) {
+    return { ok: false, code: nestedError };
+  }
+
   if (repository.saveWithMedia) {
     return repository.saveWithMedia(record, { mode, assetIds, draftId });
   }
@@ -149,14 +155,6 @@ export async function createInstruction(
     };
   }
 
-  const nestedError = await validateNestedInstructions(repository, parsed.instruction);
-  if (nestedError) {
-    return {
-      ok: false,
-      error: { code: nestedError },
-    };
-  }
-
   const record: InstructionRecord = {
     id: input.id ?? uuidv7(),
     yaml: input.yaml,
@@ -169,6 +167,7 @@ export async function createInstruction(
     repository,
     record,
     'create',
+    parsed.instruction,
     getAssetIds(parsed.instruction),
     input.draftId,
   );
@@ -211,15 +210,7 @@ export async function duplicateInstruction(
     };
   }
 
-  const nestedError = await validateNestedInstructions(repository, parsed.instruction);
-  if (nestedError) {
-    return {
-      ok: false,
-      error: { code: nestedError },
-    };
-  }
-
-  const duplicated = {
+  const duplicated: Instruction = {
     ...parsed.instruction,
     name: `Copy of ${parsed.instruction.name}`,
   };
@@ -233,7 +224,7 @@ export async function duplicateInstruction(
   };
 
   const duplicatedAssetIds = getAssetIds(duplicated);
-  const saved = await saveInstructionRecord(repository, record, 'create', duplicatedAssetIds);
+  const saved = await saveInstructionRecord(repository, record, 'create', duplicated, duplicatedAssetIds);
   if (!saved.ok) {
     return {
       ok: false,
@@ -274,14 +265,6 @@ export async function updateInstruction(
     };
   }
 
-  const nestedError = await validateNestedInstructions(repository, parsed.instruction);
-  if (nestedError) {
-    return {
-      ok: false,
-      error: { code: nestedError },
-    };
-  }
-
   const updatedRecord: InstructionRecord = {
     ...existing,
     yaml: input.yaml,
@@ -293,6 +276,7 @@ export async function updateInstruction(
     repository,
     updatedRecord,
     'update',
+    parsed.instruction,
     getAssetIds(parsed.instruction),
     input.draftId,
   );
