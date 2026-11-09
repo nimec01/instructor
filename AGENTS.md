@@ -41,6 +41,7 @@ CI runs build first — `pnpm typecheck` depends on `.nuxt/` output from build o
 
 ## Conventions
 
+- For every implementation task, create a new Git branch and a dedicated worktree before editing. The worktree may be created under `/workspaces/`; after creating it, do all work for that task only from within that worktree.
 - Single quotes, semicolons, 2-space indent, 1tbs brace style (enforced by ESLint)
 - daisyUI skills live under `.agents/skills/daisyui/` — consult component docs there before creating UI
 - `tsconfig.json` uses Nuxt-generated references in `.nuxt/`; do not edit manually
