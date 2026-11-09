@@ -73,6 +73,7 @@ CI runs build first — `pnpm typecheck` depends on `.nuxt/` output from build o
 ### Issue tracker
 
 Issues are tracked in this repository's GitHub Issues using `gh`. See `docs/agents/issue-tracker.md`.
+When implementing a ticket, always add a closing line to the commit message in the format `Closes #<ticket-number>`.
 
 ### Triage labels
 
