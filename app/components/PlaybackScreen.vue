@@ -32,6 +32,7 @@ const {
   precheck,
   currentStep,
   elapsedFormatted,
+  lateSyncStartStepIds,
   completeStep,
   skipStep,
   navigateToStep,
@@ -88,6 +89,10 @@ const groupSteps = computed<FlatStep[]>(() => {
     return [];
   }
   return getGroupSteps(currentStep.value.group);
+});
+const lateSyncStartSteps = computed(() => {
+  const lateStepIds = new Set(lateSyncStartStepIds.value);
+  return props.plan.flatSteps.filter(step => lateStepIds.has(step.id));
 });
 const concurrentPanelId = 'playback-concurrent-panel';
 const currentConcurrentTabId = computed(() => {
@@ -268,6 +273,7 @@ function refreshMedia(instructionId: string, assetId: string) {
         <StepSidebar
           :steps="props.plan.flatSteps"
           :session="session"
+          :late-sync-start-step-ids="lateSyncStartStepIds"
           :origin-color-class="originColorClass"
           :mobile="false"
           @navigate="navigateToStep"
@@ -282,6 +288,7 @@ function refreshMedia(instructionId: string, assetId: string) {
           <StepSidebar
             :steps="props.plan.flatSteps"
             :session="session"
+            :late-sync-start-step-ids="lateSyncStartStepIds"
             :origin-color-class="originColorClass"
             :mobile="true"
             @navigate="navigateToStep"
@@ -291,6 +298,16 @@ function refreshMedia(instructionId: string, assetId: string) {
 
         <!-- Main area -->
         <div class="flex flex-1 flex-col overflow-y-auto p-4 sm:p-6">
+          <div
+            v-if="lateSyncStartSteps.length"
+            role="status"
+            class="mb-4 flex justify-center"
+            aria-live="polite"
+          >
+            <span class="badge badge-warning h-auto whitespace-normal px-3 py-2 text-center">
+              {{ t('playback.syncStartLate', { steps: lateSyncStartSteps.map(step => step.text).join(', ') }) }}
+            </span>
+          </div>
           <div v-if="currentStep" class="flex flex-1 flex-col items-center gap-4">
             <ConcurrentTabs
               v-if="currentStep.group"

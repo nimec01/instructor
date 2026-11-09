@@ -21,6 +21,7 @@ export interface UsePlaybackReturn {
   isComplete: ComputedRef<boolean>;
   elapsedFormatted: ComputedRef<string>;
   hasSavedSession: ComputedRef<boolean>;
+  lateSyncStartStepIds: ComputedRef<string[]>;
   completeStep: (stepId: string) => void;
   skipStep: (stepId: string) => void;
   navigateToStep: (stepId: string) => void;
@@ -106,7 +107,40 @@ export function usePlayback(
   const session = ref<PlaybackSession | undefined>(initialSession);
   const phase = ref<PlaybackPhase>(hasSaved ? 'resume' : 'precheck');
   const timerOffset = ref(0);
+  const activeSyncStartStepIds = ref<string[]>([]);
   let timerInterval: ReturnType<typeof setInterval> | null = null;
+
+  const lateSyncStartStepIds = computed(() => session.value?.lateSyncStartStepIds ?? []);
+
+  function getSyncStartSteps(): FlatStep[] {
+    return plan.value?.flatSteps.filter(step => step.syncStartOffset !== undefined) ?? [];
+  }
+
+  function initializeSyncStartSteps(currentSession: PlaybackSession): PlaybackSession {
+    const done = new Set([
+      ...currentSession.completedSteps,
+      ...currentSession.skippedSteps,
+    ]);
+    const active = new Set(activeSyncStartStepIds.value);
+    const late = new Set(currentSession.lateSyncStartStepIds ?? []);
+
+    for (const step of getSyncStartSteps()) {
+      if (done.has(step.id) || (currentSession.timer.stepTimers[step.id]?.elapsed ?? 0) > 0) {
+        active.add(step.id);
+      } else if (step.syncStartOffset! <= currentSession.timer.totalElapsed) {
+        active.add(step.id);
+        if (step.syncStartOffset! < currentSession.timer.totalElapsed) {
+          late.add(step.id);
+        }
+      }
+    }
+
+    activeSyncStartStepIds.value = [...active];
+    return {
+      ...currentSession,
+      lateSyncStartStepIds: [...late],
+    };
+  }
 
   function startTimer() {
     if (timerInterval) {
@@ -122,14 +156,46 @@ export function usePlayback(
       // increment. tickTimer treats its argument as the new cumulative total
       // and derives the delta itself; passing a value that already includes
       // totalElapsed would add the accumulated time back on every tick.
-      const previousTimer = session.value.timer;
+      const currentSession = session.value;
+      const previousTimer = currentSession.timer;
       const increment = (Date.now() - timerOffset.value) / 1000;
-      const nextTimer = tickTimer(
-        previousTimer,
-        previousTimer.totalElapsed + increment,
-        getRunningStepIds(session.value),
+      const nextTotalElapsed = previousTimer.totalElapsed + increment;
+      const scheduledStepIds = getSyncStartSteps().map(step => step.id);
+      const pendingSyncStarts = getSyncStartSteps()
+        .filter(step => !activeSyncStartStepIds.value.includes(step.id) && step.syncStartOffset! <= nextTotalElapsed)
+        .sort((a, b) => a.syncStartOffset! - b.syncStartOffset!);
+      let nextTimer = previousTimer;
+      let tickFrom = previousTimer.totalElapsed;
+      const late = new Set(currentSession.lateSyncStartStepIds ?? []);
+
+      for (const step of pendingSyncStarts) {
+        const offset = step.syncStartOffset!;
+        const startAt = Math.max(tickFrom, Math.min(offset, nextTotalElapsed));
+        if (startAt > tickFrom) {
+          nextTimer = tickTimer(
+            nextTimer,
+            startAt,
+            getRunningStepIds(currentSession, activeSyncStartStepIds.value, scheduledStepIds),
+          );
+          tickFrom = startAt;
+        }
+
+        activeSyncStartStepIds.value = [...activeSyncStartStepIds.value, step.id];
+        if (offset < previousTimer.totalElapsed) {
+          late.add(step.id);
+        }
+      }
+
+      nextTimer = tickTimer(
+        nextTimer,
+        nextTotalElapsed,
+        getRunningStepIds(currentSession, activeSyncStartStepIds.value, scheduledStepIds),
       );
-      session.value = { ...session.value, timer: nextTimer };
+      session.value = {
+        ...currentSession,
+        timer: nextTimer,
+        lateSyncStartStepIds: [...late],
+      };
       timerOffset.value = Date.now();
     }, 100);
   }
@@ -231,6 +297,7 @@ export function usePlayback(
     }
     if (restart) {
       session.value = undefined;
+      activeSyncStartStepIds.value = [];
       resetPrecheckState();
       phase.value = 'precheck';
       return;
@@ -246,6 +313,9 @@ export function usePlayback(
         durations: stepDurations.value,
         concurrentGroupStepIds: concurrentGroupStepIds.value,
       });
+    }
+    if (session.value) {
+      session.value = initializeSyncStartSteps(session.value);
     }
     phase.value = 'playing';
     timerOffset.value = Date.now();
@@ -348,6 +418,7 @@ export function usePlayback(
     isComplete,
     elapsedFormatted,
     hasSavedSession,
+    lateSyncStartStepIds,
     completeStep,
     skipStep,
     navigateToStep,
@@ -366,18 +437,35 @@ export function usePlayback(
 
 export { isPreCheckSatisfied };
 
-function getRunningStepIds(session: PlaybackSession): string[] {
+function getRunningStepIds(
+  session: PlaybackSession,
+  syncStartStepIds: string[] = [],
+  scheduledStepIds: string[] = [],
+): string[] {
   const currentStepId = session.stepIds[session.currentStepIndex];
-  if (!currentStepId)
-    return [];
-
-  const group = session.concurrentGroupStepIds?.find(stepIds => stepIds.includes(currentStepId));
-  if (!group)
-    return [currentStepId];
-
   const done = new Set([
     ...session.completedSteps,
     ...session.skippedSteps,
   ]);
-  return group.filter(stepId => !done.has(stepId));
+  const waitingSyncStartStepIds = new Set(
+    scheduledStepIds.filter(stepId => !syncStartStepIds.includes(stepId)),
+  );
+  const group = currentStepId
+    ? session.concurrentGroupStepIds?.find(stepIds => stepIds.includes(currentStepId))
+    : undefined;
+  let runningStepIds: string[];
+  if (group) {
+    runningStepIds = group.filter(stepId => !done.has(stepId) && !waitingSyncStartStepIds.has(stepId));
+  } else if (currentStepId && !waitingSyncStartStepIds.has(currentStepId)) {
+    runningStepIds = [currentStepId];
+  } else {
+    runningStepIds = [];
+  }
+
+  return [
+    ...new Set([
+      ...runningStepIds,
+      ...syncStartStepIds.filter(stepId => !done.has(stepId)),
+    ]),
+  ];
 }

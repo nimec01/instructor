@@ -141,6 +141,145 @@ describe('usePlayback', () => {
     }
   });
 
+  it('starts sync_end work at its target while the parent step remains active', () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date('2026-01-01T00:00:00Z'));
+    const parentStep = {
+      id: 'parent',
+      text: 'Parent work',
+      originInstructionId: 'pasta',
+    };
+    const nestedStep = {
+      id: 'nested',
+      text: 'Nested work',
+      originInstructionId: 'child',
+      syncStartOffset: 5,
+    };
+    const plan: PlaybackPlan = {
+      flatSteps: [parentStep, nestedStep],
+      concurrentGroups: [],
+    };
+    const pb = usePlayback(ref(makeInstruction()), ref(plan), 'pasta', createMemoryStorage());
+
+    try {
+      pb.startPlayback();
+      vi.advanceTimersByTime(7000);
+
+      expect(pb.currentStep.value?.id).toBe('parent');
+      expect(pb.session.value?.timer.stepTimers.parent?.elapsed).toBeCloseTo(7);
+      expect(pb.session.value?.timer.stepTimers.nested?.elapsed).toBeCloseTo(2);
+      expect(pb.lateSyncStartStepIds.value).toEqual([]);
+    } finally {
+      vi.clearAllTimers();
+      vi.useRealTimers();
+    }
+  });
+
+  it('starts overdue sync_end work immediately and exposes its late status', () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date('2026-01-01T00:00:00Z'));
+    const plan: PlaybackPlan = {
+      flatSteps: [
+        {
+          id: 'parent',
+          text: 'Parent work',
+          originInstructionId: 'pasta',
+        },
+        {
+          id: 'nested',
+          text: 'Nested work',
+          originInstructionId: 'child',
+          syncStartOffset: -5,
+        },
+      ],
+      concurrentGroups: [],
+    };
+    const pb = usePlayback(ref(makeInstruction()), ref(plan), 'pasta', createMemoryStorage());
+
+    try {
+      pb.startPlayback();
+      vi.advanceTimersByTime(2000);
+
+      expect(pb.currentStep.value?.id).toBe('parent');
+      expect(pb.session.value?.timer.stepTimers.nested?.elapsed).toBeCloseTo(2);
+      expect(pb.lateSyncStartStepIds.value).toEqual(['nested']);
+    } finally {
+      vi.clearAllTimers();
+      vi.useRealTimers();
+    }
+  });
+
+  it('does not start a scheduled nested step before its target even when it is first', () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date('2026-01-01T00:00:00Z'));
+    const plan: PlaybackPlan = {
+      flatSteps: [
+        {
+          id: 'nested',
+          text: 'Nested work',
+          originInstructionId: 'child',
+          syncStartOffset: 5,
+        },
+        {
+          id: 'parent',
+          text: 'Parent work',
+          originInstructionId: 'pasta',
+        },
+      ],
+      concurrentGroups: [],
+    };
+    const pb = usePlayback(ref(makeInstruction()), ref(plan), 'pasta', createMemoryStorage());
+
+    try {
+      pb.startPlayback();
+      vi.advanceTimersByTime(3000);
+      expect(pb.session.value?.timer.stepTimers.nested?.elapsed).toBe(0);
+
+      vi.advanceTimersByTime(2000);
+      expect(pb.session.value?.timer.stepTimers.nested?.elapsed).toBe(0);
+
+      vi.advanceTimersByTime(1000);
+      expect(pb.session.value?.timer.stepTimers.nested?.elapsed).toBeCloseTo(1);
+    } finally {
+      vi.clearAllTimers();
+      vi.useRealTimers();
+    }
+  });
+
+  it('uses the reference position when a nested step has no sync schedule', () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date('2026-01-01T00:00:00Z'));
+    const plan: PlaybackPlan = {
+      flatSteps: [
+        {
+          id: 'parent',
+          text: 'Parent work',
+          originInstructionId: 'pasta',
+        },
+        {
+          id: 'nested',
+          text: 'Nested work',
+          originInstructionId: 'child',
+        },
+      ],
+      concurrentGroups: [],
+    };
+    const pb = usePlayback(ref(makeInstruction()), ref(plan), 'pasta', createMemoryStorage());
+
+    try {
+      pb.startPlayback();
+      pb.completeStep('parent');
+      vi.advanceTimersByTime(1000);
+
+      expect(pb.currentStep.value?.id).toBe('nested');
+      expect(pb.session.value?.timer.stepTimers.nested?.elapsed).toBeCloseTo(1);
+      expect(pb.lateSyncStartStepIds.value).toEqual([]);
+    } finally {
+      vi.clearAllTimers();
+      vi.useRealTimers();
+    }
+  });
+
   it('enters resume phase when a saved session exists for the same instruction', () => {
     const instruction = ref(makeInstruction());
     const plan = ref(roughGuide);

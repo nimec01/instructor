@@ -53,12 +53,11 @@ function applySyncEnd(
     const nestedDuration = parseDuration(nested.estimated_duration);
     const offset = parentDuration - nestedDuration;
 
-    for (const flatStep of flatSteps) {
-      // A step references the nested document by uuid; the reference is what
-      // the expanded steps are attributed to.
-      if (flatStep.originInstructionId === step.instruction) {
-        flatStep.syncStartOffset = offset;
-      }
+    // A step references the nested document by uuid; the reference is what
+    // the expanded steps are attributed to. Schedule only its first step.
+    const firstNestedStep = flatSteps.find(flatStep => flatStep.originInstructionId === step.instruction);
+    if (firstNestedStep) {
+      firstNestedStep.syncStartOffset = offset;
     }
   }
 }

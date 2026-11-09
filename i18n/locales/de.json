@@ -130,7 +130,9 @@
     "concurrentBranches": "Parallele Zweige",
     "branchLabel": "Zweig {index}",
     "stepsProgress": "{completed} / {total} Schritte",
-    "endsAt": "Endet um {time}"
+    "endsAt": "Endet um {time}",
+    "late": "Verspätet",
+    "syncStartLate": "Verspätet gestartet: {steps}"
   },
   "precheck": {
     "screenTitle": "Vorpr\u00fcfung: {name}",

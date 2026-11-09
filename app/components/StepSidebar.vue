@@ -10,6 +10,7 @@ import IconX from '~icons/tabler/x';
 const props = defineProps<{
   steps: FlatStep[];
   session: PlaybackSession | undefined;
+  lateSyncStartStepIds: string[];
   originColorClass: (originInstructionId: string) => string;
   mobile: boolean;
 }>();
@@ -96,6 +97,7 @@ function isCurrent(stepId: string): boolean {
         <IconPlayerPlay v-else-if="isCurrent(step.id)" class="h-3.5 w-3.5 inline-block" />
       </span>
       <span class="flex-1 truncate">{{ index + 1 }}. {{ step.text }}</span>
+      <span v-if="props.lateSyncStartStepIds.includes(step.id)" class="badge badge-warning badge-xs">{{ t('playback.late') }}</span>
       <span v-if="step.optional" class="badge badge-xs badge-ghost">opt</span>
     </button>
   </aside>

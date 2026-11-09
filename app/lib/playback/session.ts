@@ -9,6 +9,7 @@ export interface PlaybackSession {
   currentStepIndex: number;
   completedSteps: string[];
   skippedSteps: string[];
+  lateSyncStartStepIds?: string[];
   timer: TimerState;
   paused: boolean;
   lastUpdatedAt?: number;

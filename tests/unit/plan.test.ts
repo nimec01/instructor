@@ -91,6 +91,50 @@ describe('buildPlaybackPlan', () => {
     expect(childStep!.syncStartOffset).toBe(1200);
   });
 
+  it('preserves authored order and schedules only the first nested step', () => {
+    const parent: InstructionBase = {
+      name: 'Parent',
+      estimated_duration: '30m' as DurationString,
+      steps: [
+        { id: 'before', text: 'Before' },
+        {
+          id: 'reference',
+          text: 'Nested work',
+          instruction: 'child',
+          sync_end: true,
+        },
+        { id: 'after', text: 'After' },
+      ],
+    };
+    const child: InstructionBase = {
+      name: 'Child',
+      estimated_duration: '10m' as DurationString,
+      steps: [
+        { id: 'child-1', text: 'First child step' },
+        { id: 'child-2', text: 'Second child step' },
+      ],
+    };
+
+    const plan = buildPlaybackPlan(parent, 'uuid-parent', (id) => {
+      if (id === 'child') {
+        return child;
+      }
+      return undefined;
+    });
+
+    if (!plan.ok || plan.kind !== 'plan')
+      throw new Error('Expected plan');
+
+    expect(plan.data.flatSteps.map(step => step.id)).toEqual([
+      'before',
+      'child-1',
+      'child-2',
+      'after',
+    ]);
+    expect(plan.data.flatSteps.find(step => step.id === 'child-1')?.syncStartOffset).toBe(1200);
+    expect(plan.data.flatSteps.find(step => step.id === 'child-2')?.syncStartOffset).toBeUndefined();
+  });
+
   it('degrades sync_end when parent has no estimated_duration', () => {
     const parent: InstructionBase = {
       name: 'Parent',

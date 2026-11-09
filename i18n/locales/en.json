@@ -130,7 +130,9 @@
     "concurrentBranches": "Concurrent branches",
     "branchLabel": "Branch {index}",
     "stepsProgress": "{completed} / {total} steps",
-    "endsAt": "Ends at {time}"
+    "endsAt": "Ends at {time}",
+    "late": "Late",
+    "syncStartLate": "Started late: {steps}"
   },
   "precheck": {
     "screenTitle": "Pre-check: {name}",
