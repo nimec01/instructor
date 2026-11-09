@@ -14,7 +14,8 @@ tracking, and support for concurrent tasks.
 - **Interactive playback** with per-step countdown/count-up timers, progress
   tracking, pause/resume, and local state persistence across sessions.
 - **Nested instructions** that flatten into the parent flow, with color-coded
-  origins in the step list.
+  origins in the step list. `sync_end` starts nested work at its latest start
+  time when both instructions have duration estimates; late starts are flagged.
 - **Concurrent groups** for parallel steps with fork-join semantics.
 - **Pre-check screen** to confirm required tools and ingredients before
   playback starts.
