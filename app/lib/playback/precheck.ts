@@ -1,6 +1,7 @@
 import type { InstructionBase, InstructionItem } from '~/lib/instruction/schema';
 
 export interface PreCheckItem {
+  id: string;
   type: 'tool' | 'ingredient';
   name: string;
   required: boolean;
@@ -8,9 +9,9 @@ export interface PreCheckItem {
 
 export interface PreCheckState {
   items: PreCheckItem[];
-  confirmedItems: string[];
-  acknowledgedMissing: string[];
-  skippedItems: string[];
+  confirmedItemIds: string[];
+  acknowledgedMissingItemIds: string[];
+  skippedItemIds: string[];
 }
 
 function addPreCheckItem(items: PreCheckItem[], type: PreCheckItem['type'], entry: InstructionItem) {
@@ -20,7 +21,12 @@ function addPreCheckItem(items: PreCheckItem[], type: PreCheckItem['type'], entr
   const required = typeof entry === 'string'
     || entry.optional !== true;
 
-  items.push({ type, name, required });
+  items.push({
+    id: `${type}-${items.length}`,
+    type,
+    name,
+    required,
+  });
 }
 
 export function createPreCheckItems(instruction: InstructionBase): PreCheckItem[] {
@@ -44,26 +50,26 @@ export function createPreCheckItems(instruction: InstructionBase): PreCheckItem[
 export function initialPreCheckState(items: PreCheckItem[]): PreCheckState {
   return {
     items,
-    confirmedItems: [],
-    acknowledgedMissing: [],
-    skippedItems: [],
+    confirmedItemIds: [],
+    acknowledgedMissingItemIds: [],
+    skippedItemIds: [],
   };
 }
 
-export function getUnresolvedPreCheckItems(state: PreCheckState): string[] {
-  const confirmedSet = new Set(state.confirmedItems);
-  const acknowledgedSet = new Set(state.acknowledgedMissing);
-  const unresolvedNames = new Set<string>();
+export function getUnresolvedPreCheckItemIds(state: PreCheckState): string[] {
+  const confirmedIds = new Set(state.confirmedItemIds);
+  const acknowledgedIds = new Set(state.acknowledgedMissingItemIds);
+  const unresolvedIds = new Set<string>();
 
   for (const item of state.items) {
-    if (item.required && !confirmedSet.has(item.name) && !acknowledgedSet.has(item.name)) {
-      unresolvedNames.add(item.name);
+    if (item.required && !confirmedIds.has(item.id) && !acknowledgedIds.has(item.id)) {
+      unresolvedIds.add(item.id);
     }
   }
 
-  return [...unresolvedNames];
+  return [...unresolvedIds];
 }
 
 export function isPreCheckSatisfied(state: PreCheckState): boolean {
-  return getUnresolvedPreCheckItems(state).length === 0;
+  return getUnresolvedPreCheckItemIds(state).length === 0;
 }

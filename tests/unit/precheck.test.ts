@@ -48,10 +48,30 @@ describe('precheck', () => {
       };
 
       expect(createPreCheckItems(instruction)).toEqual([
-        { type: 'tool', name: 'Pot', required: true },
-        { type: 'tool', name: 'Scale', required: false },
-        { type: 'ingredient', name: 'Pasta', required: true },
-        { type: 'ingredient', name: 'Parmesan', required: false },
+        {
+          id: 'tool-0',
+          type: 'tool',
+          name: 'Pot',
+          required: true,
+        },
+        {
+          id: 'tool-1',
+          type: 'tool',
+          name: 'Scale',
+          required: false,
+        },
+        {
+          id: 'ingredient-2',
+          type: 'ingredient',
+          name: 'Pasta',
+          required: true,
+        },
+        {
+          id: 'ingredient-3',
+          type: 'ingredient',
+          name: 'Parmesan',
+          required: false,
+        },
       ]);
     });
 
@@ -59,7 +79,12 @@ describe('precheck', () => {
       const items = createPreCheckItems(CHORE);
 
       expect(items).toEqual([
-        { type: 'tool', name: 'Cloth', required: true },
+        {
+          id: 'tool-0',
+          type: 'tool',
+          name: 'Cloth',
+          required: true,
+        },
       ]);
     });
 
@@ -67,10 +92,30 @@ describe('precheck', () => {
       const items = createPreCheckItems(RECIPE);
 
       expect(items).toEqual([
-        { type: 'tool', name: 'Pot', required: true },
-        { type: 'tool', name: 'Colander', required: true },
-        { type: 'ingredient', name: 'Spaghetti', required: true },
-        { type: 'ingredient', name: 'Marinara', required: true },
+        {
+          id: 'tool-0',
+          type: 'tool',
+          name: 'Pot',
+          required: true,
+        },
+        {
+          id: 'tool-1',
+          type: 'tool',
+          name: 'Colander',
+          required: true,
+        },
+        {
+          id: 'ingredient-2',
+          type: 'ingredient',
+          name: 'Spaghetti',
+          required: true,
+        },
+        {
+          id: 'ingredient-3',
+          type: 'ingredient',
+          name: 'Marinara',
+          required: true,
+        },
       ]);
     });
 
@@ -85,9 +130,9 @@ describe('precheck', () => {
       const state = initialPreCheckState(items);
 
       expect(state.items).toEqual(items);
-      expect(state.confirmedItems).toEqual([]);
-      expect(state.acknowledgedMissing).toEqual([]);
-      expect(state.skippedItems).toEqual([]);
+      expect(state.confirmedItemIds).toEqual([]);
+      expect(state.acknowledgedMissingItemIds).toEqual([]);
+      expect(state.skippedItemIds).toEqual([]);
     });
   });
 
@@ -108,16 +153,35 @@ describe('precheck', () => {
       expect(isPreCheckSatisfied(state)).toBe(false);
       expect(isPreCheckSatisfied({
         ...state,
-        confirmedItems: ['Required cloth'],
+        confirmedItemIds: [items[1]!.id],
+      })).toBe(true);
+    });
+
+    it('keeps same-named required and optional items independent', () => {
+      const state = initialPreCheckState(createPreCheckItems({
+        name: 'Same-named tools',
+        tools: [
+          { name: 'Scale', optional: true },
+          'Scale',
+        ],
+        steps: [
+          { id: 's1', text: 'Measure' },
+        ],
+      }));
+
+      expect(state.items[0]!.id).not.toBe(state.items[1]!.id);
+      expect(isPreCheckSatisfied({
+        ...state,
+        confirmedItemIds: [state.items[1]!.id],
       })).toBe(true);
     });
 
     it('returns true when no items exist', () => {
       const state: PreCheckState = {
         items: [],
-        confirmedItems: [],
-        acknowledgedMissing: [],
-        skippedItems: [],
+        confirmedItemIds: [],
+        acknowledgedMissingItemIds: [],
+        skippedItemIds: [],
       };
 
       expect(isPreCheckSatisfied(state)).toBe(true);
@@ -132,12 +196,22 @@ describe('precheck', () => {
     it('returns true when all required items are confirmed', () => {
       const state: PreCheckState = {
         items: [
-          { type: 'tool', name: 'Pot', required: true },
-          { type: 'ingredient', name: 'Pasta', required: true },
+          {
+            id: 'tool-0',
+            type: 'tool',
+            name: 'Pot',
+            required: true,
+          },
+          {
+            id: 'ingredient-1',
+            type: 'ingredient',
+            name: 'Pasta',
+            required: true,
+          },
         ],
-        confirmedItems: ['Pot', 'Pasta'],
-        acknowledgedMissing: [],
-        skippedItems: [],
+        confirmedItemIds: ['tool-0', 'ingredient-1'],
+        acknowledgedMissingItemIds: [],
+        skippedItemIds: [],
       };
 
       expect(isPreCheckSatisfied(state)).toBe(true);
@@ -146,11 +220,16 @@ describe('precheck', () => {
     it('returns true when all required items are acknowledged as missing', () => {
       const state: PreCheckState = {
         items: [
-          { type: 'tool', name: 'Pot', required: true },
+          {
+            id: 'tool-0',
+            type: 'tool',
+            name: 'Pot',
+            required: true,
+          },
         ],
-        confirmedItems: [],
-        acknowledgedMissing: ['Pot'],
-        skippedItems: [],
+        confirmedItemIds: [],
+        acknowledgedMissingItemIds: ['tool-0'],
+        skippedItemIds: [],
       };
 
       expect(isPreCheckSatisfied(state)).toBe(true);
@@ -159,12 +238,22 @@ describe('precheck', () => {
     it('returns true when required items are a mix of confirmed and acknowledged', () => {
       const state: PreCheckState = {
         items: [
-          { type: 'tool', name: 'Pot', required: true },
-          { type: 'ingredient', name: 'Pasta', required: true },
+          {
+            id: 'tool-0',
+            type: 'tool',
+            name: 'Pot',
+            required: true,
+          },
+          {
+            id: 'ingredient-1',
+            type: 'ingredient',
+            name: 'Pasta',
+            required: true,
+          },
         ],
-        confirmedItems: ['Pot'],
-        acknowledgedMissing: ['Pasta'],
-        skippedItems: [],
+        confirmedItemIds: ['tool-0'],
+        acknowledgedMissingItemIds: ['ingredient-1'],
+        skippedItemIds: [],
       };
 
       expect(isPreCheckSatisfied(state)).toBe(true);
@@ -173,13 +262,28 @@ describe('precheck', () => {
     it('returns false when some required items are neither confirmed nor acknowledged', () => {
       const state: PreCheckState = {
         items: [
-          { type: 'tool', name: 'Pot', required: true },
-          { type: 'ingredient', name: 'Pasta', required: true },
-          { type: 'tool', name: 'Colander', required: true },
+          {
+            id: 'tool-0',
+            type: 'tool',
+            name: 'Pot',
+            required: true,
+          },
+          {
+            id: 'ingredient-1',
+            type: 'ingredient',
+            name: 'Pasta',
+            required: true,
+          },
+          {
+            id: 'tool-2',
+            type: 'tool',
+            name: 'Colander',
+            required: true,
+          },
         ],
-        confirmedItems: ['Pot'],
-        acknowledgedMissing: [],
-        skippedItems: [],
+        confirmedItemIds: ['tool-0'],
+        acknowledgedMissingItemIds: [],
+        skippedItemIds: [],
       };
 
       expect(isPreCheckSatisfied(state)).toBe(false);

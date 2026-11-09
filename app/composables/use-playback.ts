@@ -28,12 +28,12 @@ export interface UsePlaybackReturn {
   pause: () => void;
   resume: () => void;
   startPlayback: (restart?: boolean) => void;
-  confirmPreCheckItem: (name: string) => void;
-  skipOptionalPreCheckItem: (name: string) => void;
-  unskipOptionalPreCheckItem: (name: string) => void;
-  acknowledgeMissing: (name: string) => void;
-  unconfirmPreCheckItem: (name: string) => void;
-  unacknowledgeMissing: (name: string) => void;
+  confirmPreCheckItem: (itemId: string) => void;
+  skipOptionalPreCheckItem: (itemId: string) => void;
+  unskipOptionalPreCheckItem: (itemId: string) => void;
+  acknowledgeMissing: (itemId: string) => void;
+  unconfirmPreCheckItem: (itemId: string) => void;
+  unacknowledgeMissing: (itemId: string) => void;
 }
 
 function formatElapsed(seconds: number): string {
@@ -275,64 +275,64 @@ export function usePlayback(
 
   const hasSavedSession = computed(() => hasSaved);
 
-  function confirmPreCheckItem(name: string) {
+  function confirmPreCheckItem(itemId: string) {
     const state = precheckState.value;
-    if (state.confirmedItems.includes(name)) {
+    if (state.confirmedItemIds.includes(itemId)) {
       return;
     }
     precheckState.value = {
       ...state,
-      confirmedItems: [...state.confirmedItems, name],
-      skippedItems: state.skippedItems.filter(itemName => itemName !== name),
+      confirmedItemIds: [...state.confirmedItemIds, itemId],
+      skippedItemIds: state.skippedItemIds.filter(id => id !== itemId),
     };
   }
 
-  function skipOptionalPreCheckItem(name: string) {
+  function skipOptionalPreCheckItem(itemId: string) {
     const state = precheckState.value;
-    const item = state.items.find(candidate => candidate.name === name);
-    if (!item || item.required || state.skippedItems.includes(name)) {
+    const item = state.items.find(candidate => candidate.id === itemId);
+    if (!item || item.required || state.skippedItemIds.includes(itemId)) {
       return;
     }
     precheckState.value = {
       ...state,
-      confirmedItems: state.confirmedItems.filter(itemName => itemName !== name),
-      acknowledgedMissing: state.acknowledgedMissing.filter(itemName => itemName !== name),
-      skippedItems: [...state.skippedItems, name],
+      confirmedItemIds: state.confirmedItemIds.filter(id => id !== itemId),
+      acknowledgedMissingItemIds: state.acknowledgedMissingItemIds.filter(id => id !== itemId),
+      skippedItemIds: [...state.skippedItemIds, itemId],
     };
   }
 
-  function unskipOptionalPreCheckItem(name: string) {
+  function unskipOptionalPreCheckItem(itemId: string) {
     const state = precheckState.value;
     precheckState.value = {
       ...state,
-      skippedItems: state.skippedItems.filter(itemName => itemName !== name),
+      skippedItemIds: state.skippedItemIds.filter(id => id !== itemId),
     };
   }
 
-  function acknowledgeMissing(name: string) {
+  function acknowledgeMissing(itemId: string) {
     const state = precheckState.value;
-    if (state.acknowledgedMissing.includes(name)) {
+    if (state.acknowledgedMissingItemIds.includes(itemId)) {
       return;
     }
     precheckState.value = {
       ...state,
-      acknowledgedMissing: [...state.acknowledgedMissing, name],
+      acknowledgedMissingItemIds: [...state.acknowledgedMissingItemIds, itemId],
     };
   }
 
-  function unconfirmPreCheckItem(name: string) {
+  function unconfirmPreCheckItem(itemId: string) {
     const state = precheckState.value;
     precheckState.value = {
       ...state,
-      confirmedItems: state.confirmedItems.filter(n => n !== name),
+      confirmedItemIds: state.confirmedItemIds.filter(id => id !== itemId),
     };
   }
 
-  function unacknowledgeMissing(name: string) {
+  function unacknowledgeMissing(itemId: string) {
     const state = precheckState.value;
     precheckState.value = {
       ...state,
-      acknowledgedMissing: state.acknowledgedMissing.filter(n => n !== name),
+      acknowledgedMissingItemIds: state.acknowledgedMissingItemIds.filter(id => id !== itemId),
     };
   }
 

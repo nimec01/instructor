@@ -356,12 +356,14 @@ describe('usePlayback', () => {
     const instruction = ref(makeInstruction());
     const plan = ref(roughGuide);
     const pb = usePlayback(instruction, plan, 'pasta', createMemoryStorage());
+    const pot = pb.precheck.value.items.find(item => item.name === 'Large pot')!;
+    const spaghetti = pb.precheck.value.items.find(item => item.name === 'Spaghetti')!;
 
-    pb.confirmPreCheckItem('Large pot');
-    pb.acknowledgeMissing('Spaghetti');
+    pb.confirmPreCheckItem(pot.id);
+    pb.acknowledgeMissing(spaghetti.id);
 
-    expect(pb.precheck.value.confirmedItems).toContain('Large pot');
-    expect(pb.precheck.value.acknowledgedMissing).toContain('Spaghetti');
+    expect(pb.precheck.value.confirmedItemIds).toContain(pot.id);
+    expect(pb.precheck.value.acknowledgedMissingItemIds).toContain(spaghetti.id);
   });
 
   it('skips optional precheck items without bypassing unresolved required items', () => {
@@ -374,16 +376,45 @@ describe('usePlayback', () => {
     }));
     const plan = ref(roughGuide);
     const pb = usePlayback(instruction, plan, 'pasta', createMemoryStorage());
+    const pot = pb.precheck.value.items.find(item => item.name === 'Large pot')!;
+    const spaghetti = pb.precheck.value.items.find(item => item.name === 'Spaghetti')!;
+    const parmesan = pb.precheck.value.items.find(item => item.name === 'Parmesan')!;
 
-    pb.skipOptionalPreCheckItem('Parmesan');
+    pb.skipOptionalPreCheckItem(parmesan.id);
 
-    expect(pb.precheck.value.skippedItems).toContain('Parmesan');
-    expect(pb.precheck.value.skippedItems).not.toContain('Large pot');
+    expect(pb.precheck.value.skippedItemIds).toContain(parmesan.id);
+    expect(pb.precheck.value.skippedItemIds).not.toContain(pot.id);
     expect(isPreCheckSatisfied(pb.precheck.value)).toBe(false);
 
-    pb.confirmPreCheckItem('Large pot');
-    pb.acknowledgeMissing('Spaghetti');
+    pb.confirmPreCheckItem(pot.id);
+    pb.acknowledgeMissing(spaghetti.id);
 
+    expect(isPreCheckSatisfied(pb.precheck.value)).toBe(true);
+  });
+
+  it('keeps skip and confirmation actions independent for same-named items', () => {
+    const instruction = ref(makeInstruction({
+      tools: [
+        { name: 'Scale', optional: true },
+        'Scale',
+      ],
+      ingredients: [
+        { name: 'Parmesan', optional: true },
+      ],
+    }));
+    const plan = ref(roughGuide);
+    const pb = usePlayback(instruction, plan, 'pasta', createMemoryStorage());
+    const optionalItem = pb.precheck.value.items[0]!;
+    const requiredItem = pb.precheck.value.items[1]!;
+
+    pb.skipOptionalPreCheckItem(optionalItem.id);
+
+    expect(pb.precheck.value.skippedItemIds).toEqual([optionalItem.id]);
+    expect(isPreCheckSatisfied(pb.precheck.value)).toBe(false);
+
+    pb.confirmPreCheckItem(requiredItem.id);
+
+    expect(pb.precheck.value.confirmedItemIds).toEqual([requiredItem.id]);
     expect(isPreCheckSatisfied(pb.precheck.value)).toBe(true);
   });
 

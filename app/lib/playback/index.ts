@@ -3,7 +3,7 @@ export { flattenSteps } from './flatten';
 export { createLocalStorage } from './local-storage';
 export { mediaReferenceKey } from './media';
 export { buildPlaybackPlan } from './plan';
-export { createPreCheckItems, getUnresolvedPreCheckItems, initialPreCheckState, isPreCheckSatisfied } from './precheck';
+export { createPreCheckItems, getUnresolvedPreCheckItemIds, initialPreCheckState, isPreCheckSatisfied } from './precheck';
 export type { PreCheckItem, PreCheckState } from './precheck';
 export { isSessionComplete, sessionReducer } from './session';
 export type { PlaybackSession, SessionAction } from './session';
