@@ -1,6 +1,7 @@
 import { v7 as uuidv7 } from 'uuid';
 import { createInstruction } from '~/lib/instruction-store/service';
 import { parseInstruction } from '~/lib/instruction/yaml';
+import { instructionErrorMessage } from '../../../utils/instruction-error';
 import { discardStagedMedia, duplicateInstructionMedia, MediaServiceError, rewriteDuplicatedMedia } from '../../../utils/media-service';
 import { getMediaStorage } from '../../../utils/media-storage';
 import { getMediaAssetRepository, getRepository } from '../../../utils/repository';
@@ -47,7 +48,7 @@ export default defineEventHandler(async (event) => {
           : 400,
         statusMessage: result.error.code === 'media_invalid'
           ? 'Source media could not be copied'
-          : 'Instruction YAML is not valid',
+          : instructionErrorMessage(result.error.code),
       });
     }
 

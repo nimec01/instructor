@@ -7,7 +7,7 @@ import IconCheck from '~icons/tabler/check';
 import IconMenu2 from '~icons/tabler/menu-2';
 import IconX from '~icons/tabler/x';
 import { formatDuration } from '~/lib/instruction/duration';
-import { mediaReferenceKey } from '~/lib/playback';
+import { getInstructionColorClass, mediaReferenceKey } from '~/lib/playback';
 import { createLocalStorage } from '~/lib/playback/local-storage';
 
 const props = defineProps<{
@@ -74,30 +74,8 @@ usePlaybackKeys(phase, {
   togglePause,
 });
 
-const NESTED_COLORS = [
-  'border-l-primary',
-  'border-l-secondary',
-  'border-l-accent',
-  'border-l-info',
-  'border-l-success',
-  'border-l-warning',
-  'border-l-error',
-];
-
-const stepOriginMap = computed(() => {
-  const map = new Map<string, string>();
-  let colorIndex = 0;
-  for (const step of props.plan.flatSteps) {
-    if (!map.has(step.originInstructionId)) {
-      map.set(step.originInstructionId, NESTED_COLORS[colorIndex % NESTED_COLORS.length]!);
-      colorIndex++;
-    }
-  }
-  return map;
-});
-
 function originColorClass(originInstructionId: string): string {
-  return stepOriginMap.value.get(originInstructionId) ?? '';
+  return getInstructionColorClass(originInstructionId);
 }
 
 function getGroupSteps(groupId: string): FlatStep[] {

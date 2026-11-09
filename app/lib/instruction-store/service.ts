@@ -16,13 +16,20 @@ export interface UpdateInstructionInput {
   draftId?: string;
 }
 
-export type StoreErrorCode = 'missing_yaml' | 'invalid_yaml' | 'not_found' | 'media_invalid';
+export type StoreErrorCode
+  = | 'missing_yaml'
+    | 'invalid_yaml'
+    | 'not_found'
+    | 'media_invalid'
+    | 'unresolved_reference'
+    | 'invalid_nested_instruction';
 
 export type StoreResult<T>
   = | { ok: true; data: T; cleanupObjectKeys?: string[] }
     | { ok: false; error: { code: StoreErrorCode } };
 
 type ParsedYaml = { ok: true; instruction: Instruction } | { ok: false; code: StoreErrorCode };
+type NestedInstructionError = Extract<StoreErrorCode, 'unresolved_reference' | 'invalid_nested_instruction'>;
 
 // The YAML document is the single source of truth: writes only accept YAML,
 // parse and validate it, and derive the mirrored metadata columns from it.
@@ -43,6 +50,42 @@ function getAssetIds(instruction: Instruction): string[] {
   return [
     ...new Set(instruction.steps.flatMap(step => [step.image, step.video].filter((id): id is string => Boolean(id)))),
   ];
+}
+
+async function validateNestedInstructions(
+  repository: InstructionRepository,
+  instruction: Instruction,
+): Promise<NestedInstructionError | null> {
+  const pendingIds = instruction.steps
+    .map(step => step.instruction)
+    .filter((id): id is string => Boolean(id));
+  const resolvedIds = new Set<string>();
+
+  while (pendingIds.length > 0) {
+    const id = pendingIds.shift()!;
+    if (resolvedIds.has(id)) {
+      continue;
+    }
+    resolvedIds.add(id);
+
+    const record = await repository.getById(id);
+    if (!record) {
+      return 'unresolved_reference';
+    }
+
+    const parsed = parseInstruction(record.yaml);
+    if (!parsed.ok) {
+      return 'invalid_nested_instruction';
+    }
+
+    for (const step of parsed.data.steps) {
+      if (step.instruction) {
+        pendingIds.push(step.instruction);
+      }
+    }
+  }
+
+  return null;
 }
 
 async function saveInstructionRecord(
@@ -106,6 +149,14 @@ export async function createInstruction(
     };
   }
 
+  const nestedError = await validateNestedInstructions(repository, parsed.instruction);
+  if (nestedError) {
+    return {
+      ok: false,
+      error: { code: nestedError },
+    };
+  }
+
   const record: InstructionRecord = {
     id: input.id ?? uuidv7(),
     yaml: input.yaml,
@@ -157,6 +208,14 @@ export async function duplicateInstruction(
     return {
       ok: false,
       error: { code: parsed.code },
+    };
+  }
+
+  const nestedError = await validateNestedInstructions(repository, parsed.instruction);
+  if (nestedError) {
+    return {
+      ok: false,
+      error: { code: nestedError },
     };
   }
 
@@ -212,6 +271,14 @@ export async function updateInstruction(
     return {
       ok: false,
       error: { code: 'not_found' },
+    };
+  }
+
+  const nestedError = await validateNestedInstructions(repository, parsed.instruction);
+  if (nestedError) {
+    return {
+      ok: false,
+      error: { code: nestedError },
     };
   }
 

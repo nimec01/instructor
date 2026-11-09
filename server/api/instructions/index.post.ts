@@ -1,4 +1,5 @@
 import { createInstruction } from '~/lib/instruction-store/service';
+import { instructionErrorMessage } from '../../utils/instruction-error';
 import { deleteCommittedMedia } from '../../utils/media-service';
 import { getMediaStorage } from '../../utils/media-storage';
 import { getMediaAssetRepository, getRepository } from '../../utils/repository';
@@ -20,7 +21,7 @@ export default defineEventHandler(async (event) => {
   if (!result.ok) {
     throw createError({
       statusCode: 400,
-      statusMessage: statusMessageFor(result.error.code),
+      statusMessage: instructionErrorMessage(result.error.code),
       data: { code: result.error.code },
     });
   }
@@ -42,16 +43,3 @@ export default defineEventHandler(async (event) => {
 
   return result.data;
 });
-
-function statusMessageFor(code: string): string {
-  switch (code) {
-    case 'missing_yaml':
-      return 'Instruction YAML is required';
-    case 'invalid_yaml':
-      return 'Instruction YAML is not valid';
-    case 'media_invalid':
-      return 'One or more media assets are unavailable or not staged for this draft';
-    default:
-      return 'Bad request';
-  }
-}

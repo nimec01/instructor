@@ -100,6 +100,71 @@ describe('instruction service', () => {
         error: { code: 'invalid_yaml' },
       });
     });
+
+    it('rejects a nested instruction reference that cannot be resolved', async () => {
+      const result = await createInstruction(
+        repo,
+        {
+          yaml: `name: Parent
+steps:
+  - text: Start child
+    instruction: missing-child
+`,
+        },
+        NOW,
+      );
+
+      expect(result).toEqual({
+        ok: false,
+        error: { code: 'unresolved_reference' },
+      });
+    });
+
+    it('rejects a nested instruction with invalid YAML', async () => {
+      await repo.create(makeRecord('broken-child', 'name: [invalid'));
+
+      const result = await createInstruction(
+        repo,
+        {
+          yaml: `name: Parent
+steps:
+  - text: Start child
+    instruction: broken-child
+`,
+        },
+        NOW,
+      );
+
+      expect(result).toEqual({
+        ok: false,
+        error: { code: 'invalid_nested_instruction' },
+      });
+    });
+
+    it('rejects unresolved references inside a nested instruction', async () => {
+      await repo.create(makeRecord('child', `name: Child
+steps:
+  - text: Start missing grandchild
+    instruction: missing-grandchild
+`));
+
+      const result = await createInstruction(
+        repo,
+        {
+          yaml: `name: Parent
+steps:
+  - text: Start child
+    instruction: child
+`,
+        },
+        NOW,
+      );
+
+      expect(result).toEqual({
+        ok: false,
+        error: { code: 'unresolved_reference' },
+      });
+    });
   });
 
   describe('updateInstruction', () => {
@@ -144,6 +209,29 @@ describe('instruction service', () => {
         ok: false,
         error: { code: 'invalid_yaml' },
       });
+    });
+
+    it('does not update an instruction with an unresolved nested reference', async () => {
+      await repo.create(makeRecord('a'));
+
+      const result = await updateInstruction(
+        repo,
+        'a',
+        {
+          yaml: `name: A
+steps:
+  - text: Start child
+    instruction: missing-child
+`,
+        },
+        NOW,
+      );
+
+      expect(result).toEqual({
+        ok: false,
+        error: { code: 'unresolved_reference' },
+      });
+      expect((await repo.getById('a'))?.yaml).toBe('name: a\nsteps:\n');
     });
 
     it('reports not_found when the id does not exist', async () => {

@@ -41,6 +41,8 @@
     "wizard": "Wizard",
     "yaml": "YAML",
     "saveErrorInvalidYaml": "Instruction YAML is not valid.",
+    "saveErrorUnresolvedReference": "A nested instruction reference does not match a saved instruction. Select an existing instruction and try again.",
+    "saveErrorInvalidNestedInstruction": "A referenced instruction has invalid YAML and cannot be used. Fix that instruction and try again.",
     "saveErrorUnexpected": "Failed to save instruction. Please try again.",
     "loadErrorUnexpected": "Failed to load instruction.",
     "deleteErrorUnexpected": "Failed to delete instruction.",

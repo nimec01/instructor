@@ -1,3 +1,4 @@
+export { getInstructionColorClass } from './color';
 export { buildConcurrentGroups } from './concurrent';
 export { flattenSteps } from './flatten';
 export { createLocalStorage } from './local-storage';

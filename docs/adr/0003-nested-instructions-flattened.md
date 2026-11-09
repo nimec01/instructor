@@ -19,14 +19,15 @@ from a nested instruction are visually distinguished by color-coding per
 referenced instruction, so the user can tell at a glance which sub-flow a
 step belongs to.
 
-Nested instructions are declared in a top-level `instructions` map. Each
-entry has an optional `path` for explicit file resolution; when omitted, the
-instruction is resolved by ID from the instructions store. Validation checks
-referenced instructions exist and are valid before playback or editing.
+The `instruction` value is the database ID of the referenced instruction.
+References are resolved directly from the instructions store; there is no
+top-level instruction map or file-path resolution. Save validation checks
+referenced instructions exist and contain valid YAML, while playback also
+detects unresolved references and cycles.
 
 ## Consequences
 
 - The authored parent flow reads top to bottom with nested steps inlined.
 - Playback shows a single continuous, ordered progression.
-- Color-coding requires a stable, consistent per-instruction color.
+- Color-coding assigns a stable, consistent color to each instruction ID.
 - Invalid references are caught early via upfront validation.
