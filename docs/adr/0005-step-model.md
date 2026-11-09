@@ -16,7 +16,7 @@ A step has the following fields:
 
 | Field | Type | Required | Notes |
 |---|---|---|---|
-| `id` | string | no | When provided, unique within the instruction; otherwise playback derives an ID from its position |
+| `id` | string | no | When provided, unique within the instruction; otherwise playback derives a positional `step-N` ID |
 | `text` | string | yes | The instruction message; a timer must attach to a message |
 | `duration` | duration | no | Human-readable (`10m`); drives a countdown timer |
 | `image` / `video` | media UUID | no | References an instruction-scoped media asset |
@@ -29,8 +29,13 @@ keeps every leaf step a single, renderable action and the document readable.
 
 Tools and recipe ingredients are pre-playback checklist items. A plain string
 is required; an item can instead be written as `{ name: ..., optional: true }`
-to make it optional. Step IDs are optional in authored YAML; playback derives a
-positional ID when one is omitted.
+to make it optional.
+
+Step IDs are scoped to their instruction, not globally unique across a nested
+flow. Playback uses an explicit ID unchanged and derives `step-N` from the
+source position when one is omitted, without namespacing IDs by instruction.
+Reusing an ID in nested instructions can therefore produce colliding playback
+IDs.
 
 ## Consequences
 
