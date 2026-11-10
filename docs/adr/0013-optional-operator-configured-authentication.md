@@ -19,6 +19,11 @@ authentication across the application, which remains a separate follow-up.
   claim atomically across concurrent signups.
 - Email verification is optional and disabled by default. Requiring it also
   requires host-configured SMTP delivery.
+- OIDC email verification is configured per provider: `provider` requires the
+  identity provider to assert a verified email, `application` requires
+  Instructor verification and SMTP, and `none` allows sign-in without marking
+  an unverified email as verified. This OIDC policy does not bypass
+  username/password verification.
 - Provider settings and authentication policy are configured by the host, not
   through the application UI.
 - If an application-wide authentication gate is added, sign-in, provider
