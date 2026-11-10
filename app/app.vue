@@ -11,6 +11,7 @@ const { t } = useI18n();
       {{ t('app.skipToContent') }}
     </a>
     <NuxtRouteAnnouncer />
+    <AccountControls />
     <NuxtPage />
   </div>
 </template>

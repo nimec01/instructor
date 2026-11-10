@@ -20,6 +20,25 @@
     "duplicate": "Duplicate",
     "skipToContent": "Skip to content"
   },
+  "auth": {
+    "signIn": "Sign in",
+    "signingIn": "Signing in…",
+    "signOut": "Sign out",
+    "createAccount": "Create account",
+    "creatingAccount": "Creating account…",
+    "username": "Username",
+    "email": "Email",
+    "displayName": "Display name",
+    "password": "Password",
+    "bootstrapToken": "First-account setup token",
+    "bootstrapDescription": "Ask the instance host for the one-time setup token.",
+    "noAccount": "Need an account?",
+    "haveAccount": "Already have an account?",
+    "unavailable": "Username and password accounts are not enabled for this installation.",
+    "registrationUnavailable": "Account registration is currently unavailable.",
+    "verificationSent": "Check your email for a verification link before signing in.",
+    "unexpectedError": "Authentication failed. Please try again."
+  },
   "home": {
     "searchPlaceholder": "Search by name\u2026",
     "durationLabel": "Duration",

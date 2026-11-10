@@ -81,6 +81,41 @@ and `ETag`. For example:
 ]
 ```
 
+## Optional username/password accounts
+
+Account authentication is disabled by default, so an account-free installation
+continues to use the shared deployment-wide Instruction list. To enable
+username/password accounts, configure the following server-only variables:
+
+```shell
+NUXT_AUTH_ENABLED=true
+NUXT_AUTH_USERNAME_PASSWORD_ENABLED=true
+NUXT_AUTH_SELF_REGISTRATION_ENABLED=false
+NUXT_AUTH_BOOTSTRAP_TOKEN=replace-with-a-private-one-time-token
+NUXT_AUTH_BASE_URL=https://instructor.example.com
+NUXT_AUTH_SECRET=replace-with-a-random-secret-at-least-32-characters-long
+```
+
+The first account always requires the private bootstrap token; the first
+registered User becomes the instance administrator. Once an account exists,
+registration remains closed unless `NUXT_AUTH_SELF_REGISTRATION_ENABLED=true`.
+Never expose the bootstrap token or auth secret to the browser.
+
+Email verification is optional and off by default. To require it, enable
+`NUXT_AUTH_EMAIL_VERIFICATION_REQUIRED=true` and configure SMTP delivery:
+
+```shell
+NUXT_AUTH_SMTP_HOST=smtp.example.com
+NUXT_AUTH_SMTP_PORT=587
+NUXT_AUTH_SMTP_SECURE=false
+NUXT_AUTH_SMTP_USERNAME=...
+NUXT_AUTH_SMTP_PASSWORD=...
+NUXT_AUTH_SMTP_FROM=Instructor <no-reply@example.com>
+```
+
+The auth tables are managed by Drizzle migrations alongside the existing
+libSQL schema.
+
 
 ## Commands
 

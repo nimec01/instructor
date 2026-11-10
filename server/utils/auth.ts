@@ -1,0 +1,142 @@
+import type { InstructionDatabase } from '../db/client';
+import { betterAuth } from 'better-auth';
+import { drizzleAdapter } from 'better-auth/adapters/drizzle';
+import { username } from 'better-auth/plugins';
+import { authAccountTable, authSessionTable, authUserTable, authVerificationTable } from '../db/schema';
+
+export interface AuthConfiguration {
+  enabled: boolean;
+  usernamePasswordEnabled: boolean;
+  selfRegistrationEnabled: boolean;
+  bootstrapToken?: string;
+  emailVerificationRequired?: boolean;
+  verificationEmailSender?: (email: string, url: string) => Promise<void>;
+  baseURL: string;
+  secret: string;
+}
+
+export type AuthRequestHandler = (request: Request) => Promise<Response>;
+
+export function createAuthHandler(
+  database: InstructionDatabase,
+  configuration: AuthConfiguration,
+): AuthRequestHandler {
+  if (!configuration.enabled) {
+    return async () => new Response(null, { status: 404 });
+  }
+
+  if (configuration.secret.length < 32)
+    throw new Error('Enabled account authentication requires a secret with at least 32 characters.');
+  if (!configuration.baseURL)
+    throw new Error('Enabled account authentication requires a configured base URL.');
+  if (configuration.emailVerificationRequired && !configuration.verificationEmailSender) {
+    throw new Error('Email verification requires a configured verification email sender.');
+  }
+
+  const auth = betterAuth({
+    appName: 'Instructor',
+    baseURL: configuration.baseURL,
+    basePath: '/api/auth',
+    secret: configuration.secret,
+    database: drizzleAdapter(database, {
+      provider: 'sqlite',
+      schema: {
+        user: authUserTable,
+        session: authSessionTable,
+        account: authAccountTable,
+        verification: authVerificationTable,
+      },
+    }),
+    emailAndPassword: {
+      enabled: configuration.usernamePasswordEnabled,
+      requireEmailVerification: configuration.emailVerificationRequired ?? false,
+    },
+    emailVerification: configuration.emailVerificationRequired
+      ? {
+          sendOnSignUp: true,
+          sendOnSignIn: true,
+          sendVerificationEmail: async ({ user, url }) => configuration.verificationEmailSender!(user.email, url),
+        }
+      : undefined,
+    user: {
+      additionalFields: {
+        role: {
+          type: 'string',
+          required: false,
+          input: false,
+          defaultValue: 'user',
+        },
+      },
+    },
+    plugins: [
+      username({ immutableUsername: true }),
+    ],
+  });
+
+  return async (request) => {
+    const url = new URL(request.url);
+    if (url.pathname.endsWith('/sign-up/email')) {
+      if (!configuration.usernamePasswordEnabled)
+        return new Response(null, { status: 404 });
+
+      const requestBody = await readRegistrationBody(request);
+      if (requestBody instanceof Response)
+        return requestBody;
+
+      const users = await database
+        .select({ id: authUserTable.id })
+        .from(authUserTable)
+        .limit(1);
+
+      const bootstrapToken = requestBody.bootstrapToken;
+      if (users.length === 0) {
+        if (!configuration.bootstrapToken || bootstrapToken !== configuration.bootstrapToken)
+          return authError('First account setup is not available.', 403);
+      } else if (!configuration.selfRegistrationEnabled) {
+        return authError('Self-registration is disabled.', 403);
+      }
+
+      return auth.handler(withoutBootstrapToken(request, requestBody));
+    }
+
+    if ((url.pathname.endsWith('/sign-in/username') || url.pathname.endsWith('/sign-in/email'))
+      && !configuration.usernamePasswordEnabled) {
+      return new Response(null, { status: 404 });
+    }
+
+    return auth.handler(request);
+  };
+}
+
+function authError(message: string, status: number): Response {
+  return Response.json({ message }, { status });
+}
+
+async function readRegistrationBody(request: Request): Promise<Record<string, unknown> | Response> {
+  if (!request.headers.get('content-type')?.includes('application/json'))
+    return authError('Expected a JSON request body.', 400);
+
+  let body: unknown;
+  try {
+    body = await request.clone().json();
+  } catch (error) {
+    if (error instanceof SyntaxError)
+      return authError('Invalid JSON request body.', 400);
+    throw error;
+  }
+
+  if (!body || typeof body !== 'object' || Array.isArray(body))
+    return authError('Expected a JSON object request body.', 400);
+
+  return body as Record<string, unknown>;
+}
+
+function withoutBootstrapToken(request: Request, body: Record<string, unknown>): Request {
+  const { bootstrapToken: _bootstrapToken, ...registration } = body;
+
+  return new Request(request.url, {
+    method: request.method,
+    headers: request.headers,
+    body: JSON.stringify(registration),
+  });
+}

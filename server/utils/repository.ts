@@ -8,7 +8,7 @@ import { getMigrationLogger } from './logger';
 let sharedRepository: InstructionRepository | null = null;
 let sharedReadyDatabase: Promise<ReadyDatabase> | null = null;
 
-async function getSharedDatabase(): Promise<ReadyDatabase> {
+export async function getSharedDatabase(): Promise<ReadyDatabase> {
   if (!sharedReadyDatabase) {
     sharedReadyDatabase = (async () => {
       getMigrationLogger().info('Applying database migrations');

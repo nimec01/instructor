@@ -1,3 +1,5 @@
+/// <reference types="node" />
+
 import type { Client } from '@libsql/client';
 import type { LibSQLDatabase } from 'drizzle-orm/libsql';
 import { mkdirSync } from 'node:fs';
@@ -5,7 +7,7 @@ import { dirname, resolve } from 'node:path';
 import { createClient } from '@libsql/client';
 import { drizzle } from 'drizzle-orm/libsql';
 import { migrate } from 'drizzle-orm/libsql/migrator';
-import { instructionsTable, mediaAssetsTable } from './schema';
+import { databaseSchema } from './schema';
 
 // The working directory is the project root in development and `/app` in the
 // container. Deriving the root from `import.meta.url` does not survive Nitro's
@@ -15,10 +17,7 @@ const rootDir = process.cwd();
 const defaultDatabasePath = resolve(rootDir, '.data', 'local.db');
 const migrationsFolder = resolve(rootDir, 'drizzle');
 
-export type InstructionDatabase = LibSQLDatabase<{
-  instructions: typeof instructionsTable;
-  mediaAssets: typeof mediaAssetsTable;
-}>;
+export type InstructionDatabase = LibSQLDatabase<typeof databaseSchema>;
 
 export interface DatabaseOptions {
   dsn?: string;
@@ -41,12 +40,7 @@ function createLibSqlClient(options: DatabaseOptions): Client {
 }
 
 function buildDatabase(client: Client): InstructionDatabase {
-  return drizzle(client, {
-    schema: {
-      instructions: instructionsTable,
-      mediaAssets: mediaAssetsTable,
-    },
-  }) as InstructionDatabase;
+  return drizzle(client, { schema: databaseSchema }) as InstructionDatabase;
 }
 
 /**

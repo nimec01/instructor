@@ -41,6 +41,23 @@ export default defineNuxtConfig({
   },
   runtimeConfig: {
     logLevel: '',
+    auth: {
+      enabled: false,
+      usernamePasswordEnabled: false,
+      selfRegistrationEnabled: false,
+      bootstrapToken: '',
+      emailVerificationRequired: false,
+      baseURL: '',
+      secret: '',
+      smtp: {
+        host: '',
+        port: 587,
+        secure: false,
+        username: '',
+        password: '',
+        from: '',
+      },
+    },
     mediaStorage: {
       endpoint: '',
       bucket: '',

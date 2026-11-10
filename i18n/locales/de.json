@@ -20,6 +20,25 @@
     "duplicate": "Duplizieren",
     "skipToContent": "Zum Inhalt springen"
   },
+  "auth": {
+    "signIn": "Anmelden",
+    "signingIn": "Anmeldung läuft…",
+    "signOut": "Abmelden",
+    "createAccount": "Konto erstellen",
+    "creatingAccount": "Konto wird erstellt…",
+    "username": "Benutzername",
+    "email": "E-Mail",
+    "displayName": "Anzeigename",
+    "password": "Passwort",
+    "bootstrapToken": "Einrichtungstoken für das erste Konto",
+    "bootstrapDescription": "Fragen Sie den Instanz-Host nach dem einmaligen Einrichtungstoken.",
+    "noAccount": "Noch kein Konto?",
+    "haveAccount": "Sie haben bereits ein Konto?",
+    "unavailable": "Benutzername- und Passwortkonten sind für diese Installation nicht aktiviert.",
+    "registrationUnavailable": "Die Kontoregistrierung ist derzeit nicht verfügbar.",
+    "verificationSent": "Bitte öffnen Sie den Bestätigungslink in Ihrer E-Mail, bevor Sie sich anmelden.",
+    "unexpectedError": "Die Anmeldung ist fehlgeschlagen. Bitte versuchen Sie es erneut."
+  },
   "home": {
     "searchPlaceholder": "Nach Namen suchen\u2026",
     "durationLabel": "Dauer",

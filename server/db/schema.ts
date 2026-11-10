@@ -32,5 +32,81 @@ export const mediaAssetsTable = sqliteTable('media_assets', {
   index('media_assets_cleanup_idx').on(table.status, table.createdAt),
 ]);
 
+export const authUserTable = sqliteTable('user', {
+  id: text('id').primaryKey(),
+  name: text('name').notNull(),
+  email: text('email').notNull(),
+  emailVerified: integer('email_verified', { mode: 'boolean' }).notNull().default(false),
+  image: text('image'),
+  createdAt: integer('created_at', { mode: 'timestamp' }).notNull(),
+  updatedAt: integer('updated_at', { mode: 'timestamp' }).notNull(),
+  username: text('username').notNull(),
+  displayUsername: text('display_username'),
+  role: text('role').notNull().default('user'),
+}, table => [
+  uniqueIndex('user_email_unique').on(table.email),
+  uniqueIndex('user_username_unique').on(table.username),
+]);
+
+export const authSessionTable = sqliteTable('session', {
+  id: text('id').primaryKey(),
+  expiresAt: integer('expires_at', { mode: 'timestamp' }).notNull(),
+  token: text('token').notNull(),
+  createdAt: integer('created_at', { mode: 'timestamp' }).notNull(),
+  updatedAt: integer('updated_at', { mode: 'timestamp' }).notNull(),
+  ipAddress: text('ip_address'),
+  userAgent: text('user_agent'),
+  userId: text('user_id').notNull().references(() => authUserTable.id, { onDelete: 'cascade' }),
+}, table => [
+  uniqueIndex('session_token_unique').on(table.token),
+  index('session_user_id_idx').on(table.userId),
+]);
+
+export const authAccountTable = sqliteTable('account', {
+  id: text('id').primaryKey(),
+  accountId: text('account_id').notNull(),
+  providerId: text('provider_id').notNull(),
+  userId: text('user_id').notNull().references(() => authUserTable.id, { onDelete: 'cascade' }),
+  accessToken: text('access_token'),
+  refreshToken: text('refresh_token'),
+  idToken: text('id_token'),
+  accessTokenExpiresAt: integer('access_token_expires_at', { mode: 'timestamp' }),
+  refreshTokenExpiresAt: integer('refresh_token_expires_at', { mode: 'timestamp' }),
+  scope: text('scope'),
+  password: text('password'),
+  createdAt: integer('created_at', { mode: 'timestamp' }).notNull(),
+  updatedAt: integer('updated_at', { mode: 'timestamp' }).notNull(),
+}, table => [
+  index('account_user_id_idx').on(table.userId),
+]);
+
+export const authVerificationTable = sqliteTable('verification', {
+  id: text('id').primaryKey(),
+  identifier: text('identifier').notNull(),
+  value: text('value').notNull(),
+  expiresAt: integer('expires_at', { mode: 'timestamp' }).notNull(),
+  createdAt: integer('created_at', { mode: 'timestamp' }),
+  updatedAt: integer('updated_at', { mode: 'timestamp' }),
+}, table => [
+  index('verification_identifier_idx').on(table.identifier),
+]);
+
+export const instanceAdminTable = sqliteTable('instance_admin', {
+  id: text('id').primaryKey(),
+  userId: text('user_id').notNull(),
+}, table => [
+  uniqueIndex('instance_admin_user_id_unique').on(table.userId),
+]);
+
+export const databaseSchema = {
+  instructions: instructionsTable,
+  mediaAssets: mediaAssetsTable,
+  user: authUserTable,
+  session: authSessionTable,
+  account: authAccountTable,
+  verification: authVerificationTable,
+  instanceAdmin: instanceAdminTable,
+};
+
 export type InstructionRow = typeof instructionsTable.$inferSelect;
 export type MediaAssetRow = typeof mediaAssetsTable.$inferSelect;
