@@ -43,6 +43,13 @@
       "when": 1794312053029,
       "tag": "0005_flimsy_drax",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "6",
+      "when": 1794332791403,
+      "tag": "0006_zippy_hellfire_club",
+      "breakpoints": true
     }
   ]
 }

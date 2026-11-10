@@ -104,7 +104,49 @@ export const instanceAdminTable = sqliteTable('instance_admin', {
 export const authSettingsTable = sqliteTable('auth_settings', {
   id: text('id').primaryKey(),
   selfRegistrationEnabled: integer('self_registration_enabled', { mode: 'boolean' }).notNull().default(false),
+  groupCreationPolicy: text('group_creation_policy', {
+    enum: ['any-user', 'admins-only'],
+  }).notNull().default('any-user'),
 });
+
+export const sharingGroupsTable = sqliteTable('sharing_groups', {
+  id: text('id').primaryKey(),
+  ownerId: text('owner_id').notNull().references(() => authUserTable.id, { onDelete: 'cascade' }),
+  name: text('name').notNull(),
+  description: text('description').notNull().default(''),
+  directoryVisible: integer('directory_visible', { mode: 'boolean' }).notNull().default(true),
+  joinRequestsEnabled: integer('join_requests_enabled', { mode: 'boolean' }).notNull().default(false),
+  createdAt: integer('created_at', { mode: 'timestamp' }).notNull(),
+  updatedAt: integer('updated_at', { mode: 'timestamp' }).notNull(),
+}, table => [
+  index('sharing_groups_owner_id_idx').on(table.ownerId),
+]);
+
+export const sharingGroupMembersTable = sqliteTable('sharing_group_members', {
+  groupId: text('group_id').notNull().references(() => sharingGroupsTable.id, { onDelete: 'cascade' }),
+  userId: text('user_id').notNull().references(() => authUserTable.id, { onDelete: 'cascade' }),
+  role: text('role', {
+    enum: ['manager', 'member'],
+  }).notNull().default('member'),
+  createdAt: integer('created_at', { mode: 'timestamp' }).notNull(),
+}, table => [
+  uniqueIndex('sharing_group_members_group_user_unique').on(table.groupId, table.userId),
+  index('sharing_group_members_user_id_idx').on(table.userId),
+]);
+
+export const sharingGroupJoinRequestsTable = sqliteTable('sharing_group_join_requests', {
+  id: text('id').primaryKey(),
+  groupId: text('group_id').notNull().references(() => sharingGroupsTable.id, { onDelete: 'cascade' }),
+  userId: text('user_id').notNull().references(() => authUserTable.id, { onDelete: 'cascade' }),
+  status: text('status', {
+    enum: ['pending', 'approved', 'rejected'],
+  }).notNull().default('pending'),
+  createdAt: integer('created_at', { mode: 'timestamp' }).notNull(),
+  updatedAt: integer('updated_at', { mode: 'timestamp' }).notNull(),
+}, table => [
+  uniqueIndex('sharing_group_join_requests_group_user_unique').on(table.groupId, table.userId),
+  index('sharing_group_join_requests_group_status_idx').on(table.groupId, table.status),
+]);
 
 export const databaseSchema = {
   instructions: instructionsTable,
@@ -115,6 +157,9 @@ export const databaseSchema = {
   verification: authVerificationTable,
   instanceAdmin: instanceAdminTable,
   authSettings: authSettingsTable,
+  sharingGroups: sharingGroupsTable,
+  sharingGroupMembers: sharingGroupMembersTable,
+  sharingGroupJoinRequests: sharingGroupJoinRequestsTable,
 };
 
 export type InstructionRow = typeof instructionsTable.$inferSelect;

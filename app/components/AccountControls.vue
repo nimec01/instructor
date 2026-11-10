@@ -13,6 +13,7 @@ const { data: session } = await useFetch<{
   user: {
     name: string;
     username: string;
+    role?: string;
   };
 } | null>('/api/auth/get-session', {
   key: 'auth-session',
@@ -99,6 +100,13 @@ async function linkProvider(providerId: string) {
     <span v-if="session?.user" class="text-sm">
       {{ session.user.name }}
     </span>
+    <NuxtLink
+      v-if="session?.user?.role === 'admin'"
+      to="/admin/sharing-groups"
+      class="btn btn-ghost btn-sm"
+    >
+      {{ t('app.groupSettings') }}
+    </NuxtLink>
     <NuxtLink v-else :to="localePath('/login')" class="btn btn-ghost btn-sm">
       {{ t('auth.signIn') }}
     </NuxtLink>

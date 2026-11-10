@@ -25,7 +25,7 @@ const { data: authConfig } = await useFetch('/api/auth/config', {
   key: 'auth-config',
 });
 
-const { data: session } = await useFetch<{ user: { id: string } } | null>('/api/auth/get-session', {
+const { data: session } = await useFetch<{ user: { id: string; role?: string } } | null>('/api/auth/get-session', {
   key: 'auth-session',
   immediate: authConfig.value?.enabled ?? false,
 });
@@ -202,6 +202,9 @@ function typeLabel(type: string): string {
       </div>
       <div class="navbar-end gap-2">
         <LocaleSwitcher />
+        <NuxtLink v-if="session?.user" :to="localePath('/groups')" class="btn btn-ghost btn-sm">
+          {{ t('app.sharingGroups') }}
+        </NuxtLink>
         <NuxtLink v-if="canCreateInstruction" :to="localePath('/instruction/new')" class="btn btn-primary btn-sm">
           <IconPlus class="h-4 w-4" />
           {{ t('app.newInstruction') }}

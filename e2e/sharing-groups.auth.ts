@@ -1,0 +1,204 @@
+import type { BrowserContext } from '@playwright/test';
+import { expect, test } from '@playwright/test';
+
+async function registerUser(
+  context: BrowserContext,
+  username: string,
+  name: string,
+  suffix: number,
+  bootstrap: boolean = false,
+): Promise<string> {
+  const response = await context.request.post('/api/auth/sign-up/email', {
+    data: {
+      ...(bootstrap && { bootstrapToken: 'e2e-bootstrap-token' }),
+      email: `${username}_${suffix}@example.test`,
+      name,
+      password: 'a-safe-e2e-password',
+      username: `${username}_${suffix}`,
+    },
+  });
+  expect(response.status(), await response.text()).toBe(200);
+
+  const sessionResponse = await context.request.get('/api/auth/get-session');
+  const session = await sessionResponse.json() as { user: { id: string } };
+  return session.user.id;
+}
+
+test('creates and administers Sharing Groups with separate membership and Instruction access', async ({ browser }) => {
+  const suffix = Date.now();
+  const adminContext = await browser.newContext();
+  const ownerContext = await browser.newContext();
+  const managerContext = await browser.newContext();
+  const requesterContext = await browser.newContext();
+  const memberContext = await browser.newContext();
+
+  try {
+    await registerUser(adminContext, 'admin', 'Instance Administrator', suffix, true);
+    const ownerId = await registerUser(ownerContext, 'group_owner', 'Group Owner', suffix);
+    const managerId = await registerUser(managerContext, 'manager', 'Group Manager', suffix);
+    await registerUser(requesterContext, 'requester', 'Group Requester', suffix);
+    const memberId = await registerUser(memberContext, 'member', 'Group Member', suffix);
+
+    const defaultPolicy = await adminContext.request.get('/api/admin/sharing-groups/settings');
+    expect(await defaultPolicy.json()).toMatchObject({ groupCreationPolicy: 'any-user' });
+
+    const page = await ownerContext.newPage();
+    const groupName = `E2E Sharing Group ${suffix}`;
+    await page.goto('/groups');
+    await page.getByRole('link', { name: 'Create group' }).click();
+    await page.getByLabel('Group name').fill(groupName);
+    await page.getByLabel('Description').fill('A group created for an end-to-end test.');
+    const createResponsePromise = page.waitForResponse(response =>
+      response.request().method() === 'POST'
+      && new URL(response.url()).pathname === '/api/groups',
+    );
+    await page.getByRole('button', { name: 'Create group' }).click();
+    const createResponse = await createResponsePromise;
+    expect(createResponse.status()).toBe(201);
+    const groupId = (await createResponse.json() as { id: string }).id;
+
+    await expect(page).toHaveURL(new RegExp(`/groups/${groupId}$`));
+    await expect(page.getByRole('heading', { name: groupName })).toBeVisible();
+    await expect(page.getByRole('listitem').getByText('Owner', { exact: true })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Add member' })).toBeVisible();
+
+    const ownerDetailsResponse = await ownerContext.request.get(`/api/groups/${groupId}`);
+    expect(await ownerDetailsResponse.json()).toMatchObject({
+      isOwner: true,
+      memberRole: 'owner',
+      members: [
+        { userId: ownerId, role: 'owner' },
+      ],
+    });
+
+    const managerAdded = await ownerContext.request.post(`/api/groups/${groupId}/members`, {
+      data: { username: `manager_${suffix}` },
+    });
+    expect(managerAdded.status()).toBe(201);
+    const promoted = await ownerContext.request.put(`/api/groups/${groupId}/members/${managerId}`, {
+      data: { role: 'manager' },
+    });
+    expect(promoted.status()).toBe(200);
+    const demoted = await ownerContext.request.put(`/api/groups/${groupId}/members/${managerId}`, {
+      data: { role: 'member' },
+    });
+    expect(demoted.status()).toBe(200);
+    const rePromoted = await ownerContext.request.put(`/api/groups/${groupId}/members/${managerId}`, {
+      data: { role: 'manager' },
+    });
+    expect(rePromoted.status()).toBe(200);
+
+    const invited = await managerContext.request.post(`/api/groups/${groupId}/members`, {
+      data: { username: `member_${suffix}` },
+    });
+    expect(invited.status()).toBe(201);
+    const managerPromotion = await managerContext.request.put(`/api/groups/${groupId}/members/${memberId}`, {
+      data: { role: 'manager' },
+    });
+    expect(managerPromotion.status()).toBe(403);
+
+    const policyUpdate = await adminContext.request.put('/api/admin/sharing-groups/settings', {
+      data: { groupCreationPolicy: 'admins-only' },
+    });
+    expect(policyUpdate.status()).toBe(200);
+    const deniedCreation = await ownerContext.request.post('/api/groups', {
+      data: { name: `Denied Group ${suffix}` },
+    });
+    expect(deniedCreation.status()).toBe(403);
+    const adminCreated = await adminContext.request.post('/api/groups', {
+      data: { name: `Administrator Group ${suffix}` },
+    });
+    expect(adminCreated.status()).toBe(201);
+    const adminGroupId = (await adminCreated.json() as { id: string }).id;
+    const addedToSecondGroup = await adminContext.request.post(`/api/groups/${adminGroupId}/members`, {
+      data: { username: `requester_${suffix}` },
+    });
+    expect(addedToSecondGroup.status()).toBe(201);
+
+    const detailsBeforeJoin = await managerContext.request.get(`/api/groups/${groupId}`);
+    const managerDetails = await detailsBeforeJoin.json() as {
+      joinRequests: Array<{ id: string; userId: string }>;
+      isOwner: boolean;
+    };
+    expect(managerDetails.isOwner).toBe(false);
+    expect(managerDetails.joinRequests).toEqual([]);
+
+    const settingsUpdate = await managerContext.request.put(`/api/groups/${groupId}`, {
+      data: {
+        name: groupName,
+        description: 'A group created for an end-to-end test.',
+        directoryVisible: false,
+        joinRequestsEnabled: true,
+      },
+    });
+    expect(settingsUpdate.status()).toBe(200);
+
+    const requesterGroups = await requesterContext.request.get('/api/groups');
+    expect(await requesterGroups.text()).not.toContain(groupName);
+    const publicDetails = await requesterContext.request.get(`/api/groups/${groupId}`);
+    const publicGroup = await publicDetails.json() as Record<string, unknown>;
+    expect(publicGroup).toMatchObject({
+      name: groupName,
+      isMember: false,
+      canRequestJoin: true,
+    });
+    expect(publicGroup).not.toHaveProperty('members');
+    expect(publicGroup).not.toHaveProperty('settings');
+
+    const joinRequest = await requesterContext.request.post(`/api/groups/${groupId}/requests`, {
+      data: {},
+    });
+    expect(joinRequest.status()).toBe(201);
+    const pendingDetails = await managerContext.request.get(`/api/groups/${groupId}`);
+    const pendingRequestId = (await pendingDetails.json() as { joinRequests: Array<{ id: string }> }).joinRequests[0]?.id;
+    expect(pendingRequestId).toBeTruthy();
+
+    const managerCannotPromote = await managerContext.request.put(`/api/groups/${groupId}/members/${ownerId}`, {
+      data: { role: 'member' },
+    });
+    expect(managerCannotPromote.status()).toBe(403);
+    const managerCannotDelete = await managerContext.request.delete(`/api/groups/${groupId}`);
+    expect(managerCannotDelete.status()).toBe(403);
+
+    const approval = await managerContext.request.put(`/api/groups/${groupId}/requests/${pendingRequestId}`, {
+      data: { decision: 'approve' },
+    });
+    expect(approval.status()).toBe(200);
+    expect(await (await requesterContext.request.get(`/api/groups/${groupId}`)).json()).toMatchObject({
+      isMember: true,
+      memberRole: 'member',
+    });
+    const requesterGroupIds = (await (await requesterContext.request.get('/api/groups')).json() as Array<{ id: string }>)
+      .map(group => group.id);
+    expect(requesterGroupIds).toContain(groupId);
+    expect(requesterGroupIds).toContain(adminGroupId);
+
+    const privateInstruction = await memberContext.request.post('/api/instructions', {
+      data: { yaml: 'name: Private Instruction\nsteps:\n  - text: Owner-only content\n' },
+    });
+    expect(privateInstruction.status()).toBe(201);
+    const instructionId = (await privateInstruction.json() as { id: string }).id;
+    expect((await managerContext.request.get(`/api/instructions/${instructionId}`)).status()).toBe(404);
+
+    const transfer = await ownerContext.request.post(`/api/groups/${groupId}/ownership`, {
+      data: { userId: managerId },
+    });
+    expect(transfer.status()).toBe(200);
+    expect(await (await ownerContext.request.get(`/api/groups/${groupId}`)).json()).toMatchObject({
+      memberRole: 'manager',
+      isOwner: false,
+    });
+
+    const formerOwnerDelete = await ownerContext.request.delete(`/api/groups/${groupId}`);
+    expect(formerOwnerDelete.status()).toBe(403);
+    const newOwnerDelete = await managerContext.request.delete(`/api/groups/${groupId}`);
+    expect(newOwnerDelete.status()).toBe(204);
+    expect((await requesterContext.request.get(`/api/groups/${groupId}`)).status()).toBe(404);
+  } finally {
+    await adminContext.close();
+    await ownerContext.close();
+    await managerContext.close();
+    await requesterContext.close();
+    await memberContext.close();
+  }
+});
