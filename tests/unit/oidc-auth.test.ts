@@ -1,13 +1,9 @@
 /// <reference types="node" />
 
-import type { IncomingMessage, Server } from 'node:http';
-import type { AddressInfo } from 'node:net';
-import { Buffer } from 'node:buffer';
-import { generateKeyPairSync, randomUUID, sign } from 'node:crypto';
 import { mkdtemp, rm } from 'node:fs/promises';
-import { createServer } from 'node:http';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { Events, OAuth2Server } from 'oauth2-mock-server';
 import { afterEach, describe, expect, it } from 'vitest';
 import { createReadyDatabase } from '../../server/db/client';
 import { createAuthHandler } from '../../server/utils/auth';
@@ -16,7 +12,7 @@ const databases: Array<{
   close: () => void;
   directory: string;
 }> = [];
-const providers: Server[] = [];
+const providers: OAuth2Server[] = [];
 
 interface ProviderProfile {
   email: string;
@@ -40,14 +36,7 @@ interface TestAuthOptions {
 
 afterEach(async () => {
   for (const provider of providers.splice(0)) {
-    await new Promise<void>((resolve, reject) => {
-      provider.close((error) => {
-        if (error)
-          reject(error);
-        else
-          resolve();
-      });
-    });
+    await provider.stop();
   }
 
   for (const database of databases.splice(0)) {
@@ -89,132 +78,43 @@ async function createTestAuth(discoveryUrl: string, options: TestAuthOptions = {
 }
 
 async function createControlledOidcProvider(): Promise<ControlledOidcProvider> {
-  const { privateKey, publicKey } = generateKeyPairSync('rsa', {
-    modulusLength: 2048,
-  });
-  const keyId = 'test-key';
-  const jwk = {
-    ...publicKey.export({ format: 'jwk' }),
-    alg: 'RS256',
-    kid: keyId,
-    use: 'sig',
-  };
-  let baseUrl = '';
+  const server = new OAuth2Server();
   let profile: ProviderProfile = {
     email: 'oidc-user@example.test',
     emailVerified: true,
     name: 'Provider Name',
     subject: 'provider-subject',
   };
-  const authorizationCodes = new Map<string, { nonce: string; profile: ProviderProfile }>();
-  const server = createServer(async (request, response) => {
-    const url = new URL(request.url ?? '/', baseUrl);
-
-    if (url.pathname === '/.well-known/openid-configuration') {
-      response.writeHead(200, { 'content-type': 'application/json' });
-      response.end(JSON.stringify({
-        issuer: baseUrl,
-        authorization_endpoint: `${baseUrl}/authorize`,
-        token_endpoint: `${baseUrl}/token`,
-        userinfo_endpoint: `${baseUrl}/userinfo`,
-        jwks_uri: `${baseUrl}/jwks`,
-        response_types_supported: ['code'],
-        subject_types_supported: ['public'],
-        id_token_signing_alg_values_supported: ['RS256'],
-      }));
-      return;
-    }
-
-    if (url.pathname === '/jwks') {
-      response.writeHead(200, { 'content-type': 'application/json' });
-      response.end(JSON.stringify({
-        keys: [jwk],
-      }));
-      return;
-    }
-
-    if (url.pathname === '/authorize') {
-      const callback = new URL(url.searchParams.get('redirect_uri') ?? '');
-      const code = randomUUID();
-      authorizationCodes.set(code, {
-        nonce: url.searchParams.get('nonce') ?? '',
-        profile,
-      });
-      callback.searchParams.set('code', code);
-      callback.searchParams.set('state', url.searchParams.get('state') ?? '');
-      response.writeHead(302, {
-        location: callback.toString(),
-      });
-      response.end();
-      return;
-    }
-
-    if (url.pathname === '/token' && request.method === 'POST') {
-      const params = new URLSearchParams(await readRequestBody(request));
-      const authorization = authorizationCodes.get(params.get('code') ?? '');
-      if (!authorization) {
-        response.writeHead(400, { 'content-type': 'application/json' });
-        response.end(JSON.stringify({ error: 'invalid_grant' }));
-        return;
-      }
-
-      const encodedHeader = Buffer.from(JSON.stringify({
-        alg: 'RS256',
-        kid: keyId,
-        typ: 'JWT',
-      })).toString('base64url');
-      const encodedClaims = Buffer.from(JSON.stringify({
-        aud: 'test-client-id',
-        email: authorization.profile.email,
-        email_verified: authorization.profile.emailVerified,
-        exp: Math.floor(Date.now() / 1000) + 600,
-        iat: Math.floor(Date.now() / 1000),
-        iss: baseUrl,
-        name: authorization.profile.name,
-        nonce: authorization.nonce,
-        sub: authorization.profile.subject,
-      })).toString('base64url');
-      const unsignedToken = `${encodedHeader}.${encodedClaims}`;
-      const idToken = `${unsignedToken}.${sign('RSA-SHA256', Buffer.from(unsignedToken), privateKey).toString('base64url')}`;
-      response.writeHead(200, { 'content-type': 'application/json' });
-      response.end(JSON.stringify({
-        access_token: 'test-access-token',
-        expires_in: 3600,
-        id_token: idToken,
-        token_type: 'Bearer',
-      }));
-      return;
-    }
-
-    response.writeHead(404);
-    response.end();
+  await server.issuer.keys.generate('RS256');
+  server.service.on(Events.BeforeTokenSigning, (token) => {
+    Object.assign(token.payload, {
+      aud: 'test-client-id',
+      email: profile.email,
+      email_verified: profile.emailVerified,
+      name: profile.name,
+      sub: profile.subject,
+    });
   });
-
-  await new Promise<void>((resolve, reject) => {
-    server.once('error', reject);
-    server.listen(0, '127.0.0.1', resolve);
+  server.service.on(Events.BeforeUserinfo, (response) => {
+    response.body = {
+      email: profile.email,
+      email_verified: profile.emailVerified,
+      name: profile.name,
+      sub: profile.subject,
+    };
   });
+  await server.start(0, '127.0.0.1');
   providers.push(server);
-  const address = server.address() as AddressInfo;
-  baseUrl = `http://127.0.0.1:${address.port}`;
+  const issuerUrl = server.issuer.url;
+  if (!issuerUrl)
+    throw new Error('The controlled OIDC provider did not expose its issuer URL.');
 
   return {
-    discoveryUrl: `${baseUrl}/.well-known/openid-configuration`,
+    discoveryUrl: new URL('/.well-known/openid-configuration', issuerUrl).toString(),
     setProfile: (newProfile) => {
       profile = newProfile;
     },
   };
-}
-
-async function readRequestBody(request: IncomingMessage): Promise<string> {
-  const chunks: Buffer[] = [];
-  for await (const chunk of request) {
-    chunks.push(Buffer.isBuffer(chunk)
-      ? chunk
-      : Buffer.from(chunk));
-  }
-
-  return Buffer.concat(chunks).toString('utf8');
 }
 
 async function completeOidcSignIn(

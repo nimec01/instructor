@@ -257,6 +257,9 @@ importers:
       node:
         specifier: runtime:24.22.2
         version: runtime:24.22.2
+      oauth2-mock-server:
+        specifier: 9.3.0
+        version: 9.3.0
       tsx:
         specifier: 4.23.15
         version: 4.23.15
@@ -3311,6 +3314,10 @@ packages:
     engines: {node: '>=6.0.0'}
     hasBin: true
 
+  basic-auth@3.1.0:
+    resolution: {integrity: sha512-E87x8DEyyFLN1EeP5p6j8b/g7gynoV+L6G2zLXAoL1CkkXe7HjNU7JIAf4JozCXJgl5SzxREQq/HzSF/MqhPLw==}
+    engines: {node: '>=22'}
+
   bcrypt-pbkdf@1.0.2:
     resolution: {integrity: sha512-qeFIXtP4MSoi6NLqO12WfqARWWuCKi2Rn/9hJLEmtB5yTNr9DqFWkJRCf2qShWzPeAMRnOgCrq0sg/KLv5ES9w==}
 
@@ -5345,6 +5352,11 @@ packages:
         optional: true
       '@types/node':
         optional: true
+
+  oauth2-mock-server@9.3.0:
+    resolution: {integrity: sha512-nqdjiAfDSWWWKrLhD7DSCgNUkX35z2+h1oRHEgNdZqFwHXDNZp98RVJ7Cs45u3GPplbazTeGoBsO8SPfv5GOIw==}
+    engines: {node: ^22.12 || ^24 || ^26}
+    hasBin: true
 
   object-deep-merge@2.0.1:
     resolution: {integrity: sha512-aKttDKcU3pyZqKcCkDhsMn70WmZFG2JGDQLP9EcLyTSIFQRCPWLAmBZRLJnrVUrhPG1jETEEbfdgbNtJf1LyMg==}
@@ -10127,6 +10139,8 @@ snapshots:
 
   baseline-browser-mapping@2.11.33: {}
 
+  basic-auth@3.1.0: {}
+
   bcrypt-pbkdf@1.0.2:
     dependencies:
       tweetnacl: 0.14.5
@@ -12356,6 +12370,11 @@ snapshots:
       - webpack
       - xml2js
       - yaml
+
+  oauth2-mock-server@9.3.0:
+    dependencies:
+      basic-auth: 3.1.0
+      jose: 6.2.16
 
   object-deep-merge@2.0.1: {}
 

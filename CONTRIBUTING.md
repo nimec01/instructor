@@ -4,7 +4,7 @@ Thanks for your interest in contributing to this project!
 
 ## Getting started
 
-Requirements: Node.js 20+ and [pnpm](https://pnpm.io/).
+Requirements: Node.js 24+ and [pnpm](https://pnpm.io/).
 
 ```bash
 pnpm install
