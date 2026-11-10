@@ -48,7 +48,6 @@ pnpm test
 
 - Keep changes focused and write clear, descriptive commit messages
 - Add a changeset for user-facing changes using `pnpm changeset`
-- If a change affects behavior, update the README and the CHANGELOG (`CHANGELOG.md`) accordingly
 
 ## Reporting bugs and proposing features
 
