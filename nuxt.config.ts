@@ -2,6 +2,10 @@ import tailwindcss from '@tailwindcss/vite';
 import IconsResolver from 'unplugin-icons/resolver';
 import ViteComponents from 'unplugin-vue-components/vite';
 
+if (process.env.NUXT_AUTH_REQUIRED === 'true' && process.env.NUXT_AUTH_ENABLED !== 'true') {
+  throw new Error('NUXT_AUTH_REQUIRED=true requires NUXT_AUTH_ENABLED=true.');
+}
+
 // https://nuxt.com/docs/api/configuration/nuxt-config
 export default defineNuxtConfig({
   compatibilityDate: '2025-07-15',
@@ -43,6 +47,7 @@ export default defineNuxtConfig({
     logLevel: '',
     auth: {
       enabled: false,
+      required: false,
       usernamePasswordEnabled: false,
       selfRegistrationEnabled: false,
       bootstrapToken: '',

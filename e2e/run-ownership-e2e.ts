@@ -37,6 +37,7 @@ async function runOwnershipE2e() {
         ...process.env,
         CI: process.env.CI || 'true',
         DATABASE_URL: databasePath,
+        NUXT_AUTH_REQUIRED: 'false',
         NUXT_AUTH_ENABLED: 'true',
         NUXT_AUTH_USERNAME_PASSWORD_ENABLED: 'true',
         NUXT_AUTH_SELF_REGISTRATION_ENABLED: 'true',

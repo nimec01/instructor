@@ -95,6 +95,7 @@ continue to share them deployment-wide.
 
 ```shell
 NUXT_AUTH_ENABLED=true
+NUXT_AUTH_REQUIRED=false
 NUXT_AUTH_USERNAME_PASSWORD_ENABLED=true
 NUXT_AUTH_SELF_REGISTRATION_ENABLED=false
 NUXT_AUTH_BOOTSTRAP_TOKEN=replace-with-a-private-one-time-token
@@ -106,6 +107,13 @@ The first account always requires the private bootstrap token; the first
 registered User becomes the instance administrator. Once an account exists,
 registration remains closed unless `NUXT_AUTH_SELF_REGISTRATION_ENABLED=true`.
 Never expose the bootstrap token or auth secret to the browser.
+
+Set `NUXT_AUTH_REQUIRED=true` to require a signed-in User across application
+pages and API routes. This setting requires `NUXT_AUTH_ENABLED=true`; the app
+fails at startup if the gate is enabled without account authentication. Login,
+configured provider callbacks, and permitted registration/bootstrap remain
+available. Anonymous page requests are redirected to `/login`, while
+unauthenticated API requests receive `401`.
 
 Email verification is optional and off by default. To require it, enable
 `NUXT_AUTH_EMAIL_VERIFICATION_REQUIRED=true` and configure SMTP delivery:

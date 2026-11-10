@@ -7,6 +7,7 @@ export default defineEventHandler(async (event) => {
   if (!configuration.enabled) {
     return {
       enabled: false,
+      required: false,
       usernamePasswordEnabled: false,
       emailVerificationRequired: false,
       registrationAvailable: false,
@@ -24,6 +25,7 @@ export default defineEventHandler(async (event) => {
 
   return {
     enabled: true,
+    required: configuration.required,
     usernamePasswordEnabled: configuration.usernamePasswordEnabled,
     emailVerificationRequired: configuration.emailVerificationRequired,
     registrationAvailable,
