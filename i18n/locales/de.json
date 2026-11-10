@@ -10,6 +10,7 @@
     "delete": "L\u00f6schen",
     "deleteDialogTitle": "Anleitung l\u00f6schen",
     "deleteDialogDescription": "M\u00f6chten Sie diese Anleitung wirklich l\u00f6schen? Dies kann nicht r\u00fcckg\u00e4ngig gemacht werden.",
+    "backToInstructions": "Zurück zu den Anleitungen",
     "cancel": "Abbrechen",
     "close": "Schlie\u00dfen",
     "unsavedChangesWarning": "Sie haben ungespeicherte Änderungen. Ohne Speichern verlassen?",
@@ -70,6 +71,7 @@
   },
   "sharingGroups": {
     "title": "Freigabegruppen",
+    "backToDirectory": "Zurück zu den Freigabegruppen",
     "create": "Gruppe erstellen",
     "createTitle": "Freigabegruppe erstellen",
     "groupName": "Gruppenname",

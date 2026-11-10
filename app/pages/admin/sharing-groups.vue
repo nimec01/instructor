@@ -3,6 +3,7 @@ import type { GroupCreationPolicy } from '~/lib/sharing-groups';
 import { getSharingGroupErrorMessage } from '~/lib/sharing-groups';
 
 const { t } = useI18n();
+const localePath = useLocalePath();
 const policy = ref<GroupCreationPolicy>('any-user');
 const errorMessage = ref('');
 const saved = ref(false);
@@ -41,6 +42,9 @@ async function savePolicy() {
 
 <template>
   <main id="main-content" class="mx-auto max-w-2xl space-y-6 p-6">
+    <NuxtLink :to="localePath('/')" class="btn btn-ghost btn-sm">
+      {{ t('app.backToInstructions') }}
+    </NuxtLink>
     <h1 class="text-2xl font-bold">
       {{ t('sharingGroups.creationPolicy') }}
     </h1>

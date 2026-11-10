@@ -36,8 +36,8 @@ async function createGroup() {
 
 <template>
   <main id="main-content" class="mx-auto max-w-2xl space-y-6 p-6">
-    <NuxtLink :to="localePath('/groups')" class="link">
-      {{ t('app.back') }}
+    <NuxtLink :to="localePath('/groups')" class="btn btn-ghost btn-sm">
+      {{ t('sharingGroups.backToDirectory') }}
     </NuxtLink>
     <section class="card card-border bg-base-200">
       <div class="card-body">

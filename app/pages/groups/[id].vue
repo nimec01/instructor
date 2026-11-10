@@ -142,8 +142,8 @@ async function deleteGroup() {
 
 <template>
   <main id="main-content" class="mx-auto max-w-5xl space-y-6 p-6">
-    <NuxtLink :to="localePath('/groups')" class="link">
-      {{ t('sharingGroups.title') }}
+    <NuxtLink :to="localePath('/groups')" class="btn btn-ghost btn-sm">
+      {{ t('sharingGroups.backToDirectory') }}
     </NuxtLink>
 
     <div v-if="status === 'pending'" class="flex justify-center py-8 sm:flex-row">
