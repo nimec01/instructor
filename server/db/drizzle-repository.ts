@@ -190,6 +190,7 @@ function isUsableForInstruction(asset: MediaAssetRow, instructionId: string, dra
 function rowToRecord(row: InstructionRow): InstructionRecord {
   return {
     id: row.id,
+    ownerId: row.ownerId,
     yaml: row.yaml,
     name: row.name,
     type: row.type,
@@ -204,6 +205,7 @@ function rowToRecord(row: InstructionRow): InstructionRecord {
 function recordToRow(record: InstructionRecord): InstructionRow {
   return {
     id: record.id,
+    ownerId: record.ownerId ?? null,
     yaml: record.yaml,
     name: record.name,
     type: record.type ?? null,

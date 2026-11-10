@@ -1,9 +1,12 @@
+import type { H3Event } from 'h3';
 import type { ReadyDatabase } from '../db/client';
 import type { InstructionRepository } from '~/lib/instruction-store/repository';
 import { createReadyDatabase } from '../db/client';
 import { createDrizzleRepository } from '../db/drizzle-repository';
 import { createMediaAssetRepository } from '../db/media-assets';
+import { getAuthHandler } from './auth';
 import { getMigrationLogger } from './logger';
+import { createOwnerRepository } from './owner-repository';
 
 let sharedRepository: InstructionRepository | null = null;
 let sharedReadyDatabase: Promise<ReadyDatabase> | null = null;
@@ -29,23 +32,51 @@ export async function getSharedDatabase(): Promise<ReadyDatabase> {
  * created Drizzle-backed shared repository is used.
  */
 export async function getRepository(
-  event?: { context: Record<string, unknown> },
+  event?: H3Event,
 ): Promise<InstructionRepository> {
   const fromContext = event?.context.repository as InstructionRepository | undefined;
 
-  if (fromContext) {
-    return fromContext;
+  let repository = fromContext;
+  if (!repository) {
+    if (!sharedRepository)
+      sharedRepository = createDrizzleRepository((await getSharedDatabase()).database);
+    repository = sharedRepository;
   }
 
-  if (!sharedRepository)
-    sharedRepository = createDrizzleRepository((await getSharedDatabase()).database);
+  if (!event || !useRuntimeConfig(event).auth.enabled)
+    return repository;
 
-  return sharedRepository;
+  return createOwnerRepository(repository, await getRequestUserId(event));
 }
 
-export async function getMediaAssetRepository(event?: { context: Record<string, unknown> }) {
+export async function getMediaAssetRepository(event?: H3Event) {
   const fromContext = event?.context.mediaAssetRepository as ReturnType<typeof createMediaAssetRepository> | undefined;
   if (fromContext)
     return fromContext;
   return createMediaAssetRepository((await getSharedDatabase()).database);
+}
+
+export async function getRequestUserId(event: H3Event): Promise<string | null> {
+  const configuration = useRuntimeConfig(event).auth;
+  if (!configuration.enabled)
+    return null;
+
+  const ready = await getSharedDatabase();
+  const session = await getAuthHandler(ready.database, configuration).getSession(event.headers);
+  return session?.user.id ?? null;
+}
+
+export async function requireInstructionOwner(event: H3Event): Promise<string | null> {
+  if (!useRuntimeConfig(event).auth.enabled)
+    return null;
+
+  const userId = await getRequestUserId(event);
+  if (!userId) {
+    throw createError({
+      statusCode: 401,
+      statusMessage: 'Sign in to manage Instructions',
+    });
+  }
+
+  return userId;
 }

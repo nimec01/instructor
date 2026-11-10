@@ -2,9 +2,10 @@ import { createInstruction } from '~/lib/instruction-store/service';
 import { instructionErrorMessage } from '../../utils/instruction-error';
 import { deleteCommittedMedia } from '../../utils/media-service';
 import { getMediaStorage } from '../../utils/media-storage';
-import { getMediaAssetRepository, getRepository } from '../../utils/repository';
+import { getMediaAssetRepository, getRepository, requireInstructionOwner } from '../../utils/repository';
 
 export default defineEventHandler(async (event) => {
+  const ownerId = await requireInstructionOwner(event);
   const body = await readBody<{ yaml?: unknown; draftId?: unknown }>(event);
 
   const repository = await getRepository(event);
@@ -13,6 +14,7 @@ export default defineEventHandler(async (event) => {
     yaml: typeof body.yaml === 'string'
       ? body.yaml
       : '',
+    ownerId,
     draftId: typeof body.draftId === 'string'
       ? body.draftId
       : undefined,

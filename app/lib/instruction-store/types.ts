@@ -1,5 +1,6 @@
 export interface InstructionRecord {
   id: string;
+  ownerId?: string | null;
   yaml: string;
   name: string;
   type?: string | null;
