@@ -8,9 +8,11 @@ authentication across the application, which remains a separate follow-up.
 
 **Consequences**
 
-- Username/password sign-in is separately configurable. OIDC is a follow-up
-  provider and must use the same registration policy and one-time initial
-  administrator assignment.
+- Username/password and host-configured OIDC sign-in are independently
+  configurable. OIDC registration uses the same host-controlled registration
+  policy and one-time initial-administrator assignment; linking a provider
+  requires an authenticated User, and matching email alone never merges
+  identities.
 - The first account always requires a private host-configured bootstrap token;
   later self-registration is disabled by default and controlled by the host.
 - SQLite triggers enforce the registration policy and initial-administrator

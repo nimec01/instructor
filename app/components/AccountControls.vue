@@ -19,11 +19,38 @@ const { data: session } = await useFetch<{
   immediate: authConfig.value?.enabled ?? false,
 });
 
+const {
+  data: linkedAccounts,
+  error: linkedAccountsError,
+  refresh: refreshLinkedAccounts,
+} = await useFetch<Array<{ providerId: string }>>('/api/auth/list-accounts', {
+  key: 'auth-linked-accounts',
+  immediate: false,
+});
+
 const signOutError = ref('');
 const linkError = ref('');
 const linkingProvider = ref('');
 if (typeof route.query.error === 'string')
   linkError.value = t('auth.providerLinkError');
+
+const linkableProviders = computed(() => {
+  if (!session.value?.user || !linkedAccounts.value || linkedAccountsError.value)
+    return [];
+
+  const linkedProviderIds = new Set(linkedAccounts.value.map(account => account.providerId));
+  return (authConfig.value?.oidcProviders ?? [])
+    .filter(provider => !linkedProviderIds.has(provider.providerId));
+});
+
+watch(() => session.value?.user, async (user) => {
+  if (!user) {
+    linkedAccounts.value = undefined;
+    return;
+  }
+
+  await refreshLinkedAccounts();
+}, { immediate: true });
 
 async function signOut() {
   signOutError.value = '';
@@ -83,7 +110,7 @@ async function linkProvider(providerId: string) {
       {{ t('auth.createAccount') }}
     </NuxtLink>
     <button
-      v-for="provider in session?.user ? authConfig.oidcProviders : []"
+      v-for="provider in linkableProviders"
       :key="provider.providerId"
       type="button"
       class="btn btn-ghost btn-sm"
@@ -100,6 +127,9 @@ async function linkProvider(providerId: string) {
     </span>
     <span v-if="linkError" role="alert" class="text-sm text-error">
       {{ linkError }}
+    </span>
+    <span v-if="linkedAccountsError" role="alert" class="text-sm text-error">
+      {{ getAuthErrorMessage(linkedAccountsError, t('auth.unexpectedError')) }}
     </span>
   </div>
 </template>

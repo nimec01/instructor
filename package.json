@@ -30,7 +30,7 @@
     "test:unit": "vitest run --passWithNoTests",
     "test:unit:watch": "vitest",
     "test:e2e": "tsx e2e/run-e2e.ts",
-    "test:auth-e2e": "tsx e2e/run-auth-e2e.ts && tsx e2e/run-ownership-e2e.ts",
+    "test:auth-e2e": "tsx e2e/run-auth-e2e.ts && tsx e2e/run-oidc-account-controls-e2e.ts && tsx e2e/run-ownership-e2e.ts",
     "db:generate": "drizzle-kit generate",
     "db:migrate": "tsx server/db/migrate-runner.ts",
     "db:seed": "tsx server/db/seed-runner.ts",
