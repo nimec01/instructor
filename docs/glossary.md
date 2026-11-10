@@ -92,3 +92,29 @@ The authoring interface for instructions. It offers a type-aware wizard
 
 A step flagged as `optional`. It is shown during playback but can be skipped
 without being marked complete.
+## User
+A person with an identity in an account-enabled installation. A User may own Instructions and participate in Sharing Groups.
+
+## Instruction Owner
+The User who owns an Instruction and controls its deletion and access grants.
+
+## Private Instruction
+An Instruction accessible only to its Instruction Owner.
+
+## Sharing Audience
+The people eligible to receive actions on an Instruction. An audience may be a Sharing Group, all registered Users, or the public.
+
+## Access Grant
+An Instruction Owner's grant of specific actions to a Sharing Audience. Multiple grants combine, and group membership applies only the actions granted to that group.
+
+## Sharing Group
+A collection of Users that can receive access to Instructions as a Sharing Audience. A Sharing Group is distinct from a Concurrent Group, which organizes parallel steps within an Instruction.
+
+## Group Owner
+The User responsible for a Sharing Group's ownership and lifecycle, including appointing managers, transferring ownership, and deleting the group.
+
+## Group Manager
+A User who administers a Sharing Group's membership, join requests, and settings. Manager status does not grant additional access to Instructions.
+
+## Instance Administrator
+A User who manages installation-wide account and group-creation policies. Administrator status does not grant access to private Instructions.
