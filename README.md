@@ -113,6 +113,43 @@ NUXT_AUTH_SMTP_PASSWORD=...
 NUXT_AUTH_SMTP_FROM=Instructor <no-reply@example.com>
 ```
 
+### Host-configured OIDC providers
+
+Configure one or more OpenID Connect providers in the deployment environment.
+Provider credentials are never returned by the auth configuration endpoint or
+sent to the browser:
+
+```shell
+NUXT_AUTH_OIDC_PROVIDERS='[
+  {
+    "providerId": "company",
+    "name": "Company SSO",
+    "discoveryUrl": "https://idp.example.com/.well-known/openid-configuration",
+    "clientId": "replace-with-client-id",
+    "clientSecret": "replace-with-client-secret",
+    "emailVerificationPolicy": "provider"
+  }
+]'
+```
+
+Register `https://instructor.example.com/api/auth/callback/company` as the
+provider's redirect URI. `providerId` must start with a lowercase letter, then use lowercase letters,
+digits, or hyphens; it must be unique. Instructor verifies OIDC ID tokens using the
+provider's discovery metadata and JWKS, and requests the `openid`, `profile`,
+and `email` scopes.
+
+Set `emailVerificationPolicy` to `provider` to require a valid provider ID
+token with `email_verified: true`. Set it to `application` to require the
+existing application email-verification policy and SMTP configuration; users
+must verify the email sent by Instructor before receiving a session. The first
+OIDC account requires the same private bootstrap token as username/password
+registration. The token is checked by Instructor before redirecting and is not
+sent to the identity provider. Later OIDC registrations follow
+`NUXT_AUTH_SELF_REGISTRATION_ENABLED`.
+
+Users can link another provider from the signed-in account controls. Matching
+email addresses do not automatically link or merge identities.
+
 The auth tables are managed by Drizzle migrations alongside the existing
 libSQL schema.
 

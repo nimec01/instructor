@@ -1,7 +1,11 @@
+import type { BetterAuthPlugin } from 'better-auth';
 import type { InstructionDatabase } from '../db/client';
+import type { OIDCProviderConfiguration } from './oidc-config';
 import { betterAuth } from 'better-auth';
 import { drizzleAdapter } from 'better-auth/adapters/drizzle';
+import { addOAuthServerContext, APIError, createAuthMiddleware, getOAuthState } from 'better-auth/api';
 import { username } from 'better-auth/plugins';
+import { genericOAuth } from 'better-auth/plugins/generic-oauth';
 import { authAccountTable, authSessionTable, authSettingsTable, authUserTable, authVerificationTable } from '../db/schema';
 import { hasRegisteredUsers } from './auth-state';
 
@@ -12,11 +16,39 @@ export interface AuthConfiguration {
   bootstrapToken?: string;
   emailVerificationRequired?: boolean;
   verificationEmailSender?: (email: string, url: string) => Promise<void>;
+  oidcProviders?: OIDCProviderConfiguration[];
   baseURL: string;
   secret: string;
 }
 
 export type AuthRequestHandler = (request: Request) => Promise<Response>;
+
+const oidcRegistrationHeader = 'x-instructor-oidc-registration';
+
+const oidcRegistrationContextPlugin: BetterAuthPlugin = {
+  id: 'oidc-registration-context',
+  hooks: {
+    before: [
+      {
+        matcher: (context: { path?: string }) => context.path === '/sign-in/social',
+        handler: createAuthMiddleware(async (context) => {
+          const registration = context.request?.headers.get(oidcRegistrationHeader);
+          if (registration) {
+            await addOAuthServerContext({
+              oidcRegistration: JSON.parse(registration),
+            });
+          }
+        }),
+      },
+    ],
+  },
+};
+
+interface OidcRegistration {
+  username: string;
+  displayName: string;
+  bootstrapAuthorized: boolean;
+}
 
 export function createAuthHandler(
   database: InstructionDatabase,
@@ -32,6 +64,10 @@ export function createAuthHandler(
     throw new Error('Enabled account authentication requires a configured base URL.');
   if (configuration.emailVerificationRequired && !configuration.verificationEmailSender) {
     throw new Error('Email verification requires a configured verification email sender.');
+  }
+  if (configuration.oidcProviders?.some(provider => provider.emailVerificationPolicy === 'application')
+    && (!configuration.emailVerificationRequired || !configuration.verificationEmailSender)) {
+    throw new Error('OIDC application email verification requires a configured verification email sender.');
   }
 
   const auth = betterAuth({
@@ -59,6 +95,44 @@ export function createAuthHandler(
           sendVerificationEmail: async ({ user, url }) => configuration.verificationEmailSender!(user.email, url),
         }
       : undefined,
+    databaseHooks: {
+      user: {
+        create: {
+          before: async (user) => {
+            const state = await getOAuthState();
+            const registration = readOidcRegistration(state?.serverContext?.oidcRegistration);
+            if (!registration)
+              return;
+
+            const usersExist = await hasRegisteredUsers(database);
+            if (!usersExist && !registration.bootstrapAuthorized) {
+              throw APIError.fromStatus('FORBIDDEN', {
+                message: 'First account setup is not available.',
+              });
+            }
+            if (usersExist && !configuration.selfRegistrationEnabled) {
+              throw APIError.fromStatus('FORBIDDEN', {
+                message: 'Self-registration is disabled.',
+              });
+            }
+
+            return {
+              data: {
+                ...user,
+                username: registration.username,
+                displayUsername: registration.username,
+                name: registration.displayName,
+              },
+            };
+          },
+        },
+      },
+    },
+    account: {
+      accountLinking: {
+        disableImplicitLinking: true,
+      },
+    },
     user: {
       additionalFields: {
         role: {
@@ -70,6 +144,43 @@ export function createAuthHandler(
       },
     },
     plugins: [
+      ...(configuration.oidcProviders?.length
+        ? [oidcRegistrationContextPlugin]
+        : []),
+      ...(configuration.oidcProviders?.length
+        ? [
+            genericOAuth({
+              config: configuration.oidcProviders.map(provider => ({
+                providerId: provider.providerId,
+                name: provider.name,
+                discoveryUrl: provider.discoveryUrl,
+                clientId: provider.clientId,
+                clientSecret: provider.clientSecret,
+                scopes: [
+                  'openid',
+                  'profile',
+                  'email',
+                  ...(provider.scopes ?? []),
+                ],
+                disableImplicitSignUp: true,
+                requireIdTokenVerification: true,
+                requireEmailVerification: true,
+                mapProfileToUser: (profile) => {
+                  const emailVerified = profile.emailVerified === true;
+                  if (provider.emailVerificationPolicy === 'provider' && !emailVerified) {
+                    throw APIError.fromStatus('FORBIDDEN', {
+                      message: 'The identity provider must verify the email address.',
+                    });
+                  }
+
+                  return {
+                    emailVerified: provider.emailVerificationPolicy === 'provider' && emailVerified,
+                  };
+                },
+              })),
+            }),
+          ]
+        : []),
       username({ immutableUsername: true }),
     ],
   });
@@ -116,6 +227,36 @@ export function createAuthHandler(
       return response;
     }
 
+    if (url.pathname.endsWith('/sign-in/social')) {
+      const requestBody = await readRegistrationBody(request);
+      if (requestBody instanceof Response)
+        return requestBody;
+
+      const provider = configuration.oidcProviders?.find(
+        configuredProvider => configuredProvider.providerId === requestBody.provider,
+      );
+      if (provider && requestBody.requestSignUp === true) {
+        const usersExist = await hasRegisteredUsers(database);
+        if (!usersExist) {
+          if (!configuration.bootstrapToken || requestBody.bootstrapToken !== configuration.bootstrapToken)
+            return authError('First account setup is not available.', 403);
+        } else if (!configuration.selfRegistrationEnabled) {
+          return authError('Self-registration is disabled.', 403);
+        }
+
+        const registration = parseOidcRegistration(requestBody);
+        if (registration instanceof Response)
+          return registration;
+
+        return auth.handler(withoutOidcRegistrationDetails(request, requestBody, {
+          ...registration,
+          bootstrapAuthorized: !usersExist,
+        }));
+      }
+
+      return auth.handler(withoutOidcRegistrationDetails(request, requestBody));
+    }
+
     if ((url.pathname.endsWith('/sign-in/username') || url.pathname.endsWith('/sign-in/email'))
       && !configuration.usernamePasswordEnabled) {
       return new Response(null, { status: 404 });
@@ -156,4 +297,63 @@ function withoutBootstrapToken(request: Request, body: Record<string, unknown>):
     headers: request.headers,
     body: JSON.stringify(registration),
   });
+}
+
+function withoutOidcRegistrationDetails(
+  request: Request,
+  body: Record<string, unknown>,
+  registration?: OidcRegistration,
+): Request {
+  const {
+    bootstrapToken: _bootstrapToken,
+    displayName: _displayName,
+    username: _username,
+    ...authRequestBody
+  } = body;
+  const headers = new Headers(request.headers);
+  headers.delete(oidcRegistrationHeader);
+  if (registration)
+    headers.set(oidcRegistrationHeader, JSON.stringify(registration));
+
+  return new Request(request.url, {
+    method: request.method,
+    headers,
+    body: JSON.stringify(authRequestBody),
+  });
+}
+
+function parseOidcRegistration(
+  body: Record<string, unknown>,
+): Omit<OidcRegistration, 'bootstrapAuthorized'> | Response {
+  const username = body.username;
+  if (typeof username !== 'string' || !/^\w{3,30}$/.test(username)) {
+    return authError('Choose a username containing 3 to 30 letters, numbers, or underscores.', 400);
+  }
+
+  const displayName = body.displayName;
+  if (typeof displayName !== 'string' || !displayName.trim() || displayName.trim().length > 100)
+    return authError('Choose a display name of 1 to 100 characters.', 400);
+
+  return {
+    username,
+    displayName: displayName.trim(),
+  };
+}
+
+function readOidcRegistration(value: unknown): OidcRegistration | undefined {
+  if (!value || typeof value !== 'object')
+    return;
+
+  const registration = value as Partial<OidcRegistration>;
+  if (typeof registration.username !== 'string'
+    || typeof registration.displayName !== 'string'
+    || typeof registration.bootstrapAuthorized !== 'boolean') {
+    return;
+  }
+
+  return {
+    username: registration.username,
+    displayName: registration.displayName,
+    bootstrapAuthorized: registration.bootstrapAuthorized,
+  };
 }

@@ -3,6 +3,7 @@ import { getAuthErrorMessage } from '~/lib/auth';
 
 const { t } = useI18n();
 const localePath = useLocalePath();
+const route = useRoute();
 
 useHead({
   title: t('auth.signIn'),
@@ -16,6 +17,15 @@ const username = ref('');
 const password = ref('');
 const errorMessage = ref('');
 const submitting = ref(false);
+const oidcErrorMessage = ref('');
+const oidcSubmittingProvider = ref('');
+const selectedProviderId = ref(authConfig.value?.oidcProviders?.[0]?.providerId ?? '');
+const oidcRegistrationMode = ref(authConfig.value?.bootstrapRequired ?? false);
+const oidcUsername = ref('');
+const oidcDisplayName = ref('');
+const bootstrapToken = ref('');
+if (typeof route.query.error === 'string')
+  oidcErrorMessage.value = t('auth.providerSignInError');
 
 async function signIn() {
   submitting.value = true;
@@ -37,6 +47,40 @@ async function signIn() {
     submitting.value = false;
   }
 }
+
+async function signInWithOidc() {
+  const providerId = selectedProviderId.value;
+  if (!providerId)
+    return;
+
+  oidcSubmittingProvider.value = providerId;
+  oidcErrorMessage.value = '';
+
+  try {
+    const response = await $fetch<{ url?: string }>('/api/auth/sign-in/social', {
+      method: 'POST',
+      body: {
+        provider: providerId,
+        callbackURL: `${window.location.origin}${localePath('/')}`,
+        errorCallbackURL: `${window.location.origin}${localePath('/login')}`,
+        ...(oidcRegistrationMode.value && {
+          requestSignUp: true,
+          username: oidcUsername.value,
+          displayName: oidcDisplayName.value,
+          ...(authConfig.value?.bootstrapRequired && { bootstrapToken: bootstrapToken.value }),
+        }),
+      },
+    });
+
+    if (!response.url)
+      throw new Error(t('auth.unexpectedError'));
+
+    window.location.assign(response.url);
+  } catch (error) {
+    oidcErrorMessage.value = getAuthErrorMessage(error, t('auth.unexpectedError'));
+    oidcSubmittingProvider.value = '';
+  }
+}
 </script>
 
 <template>
@@ -47,11 +91,15 @@ async function signIn() {
           {{ t('auth.signIn') }}
         </h1>
 
-        <div v-if="!authConfig?.enabled || !authConfig.usernamePasswordEnabled" role="alert" class="alert alert-info">
+        <div
+          v-if="!authConfig?.enabled || (!authConfig.usernamePasswordEnabled && !authConfig.oidcProviders?.length)"
+          role="alert"
+          class="alert alert-info"
+        >
           {{ t('auth.unavailable') }}
         </div>
 
-        <form v-else class="space-y-4" @submit.prevent="signIn">
+        <form v-if="authConfig?.enabled && authConfig.usernamePasswordEnabled" class="space-y-4" @submit.prevent="signIn">
           <fieldset class="fieldset">
             <label for="username" class="fieldset-legend">{{ t('auth.username') }}</label>
             <input
@@ -87,7 +135,95 @@ async function signIn() {
           </button>
         </form>
 
-        <p v-if="authConfig?.registrationAvailable" class="text-sm">
+        <div v-if="authConfig?.enabled && authConfig.oidcProviders?.length" class="space-y-4">
+          <div v-if="authConfig.usernamePasswordEnabled" class="divider">
+            {{ t('auth.or') }}
+          </div>
+          <h2 class="text-sm font-semibold">
+            {{ t('auth.oidcSignIn') }}
+          </h2>
+
+          <form class="space-y-4" @submit.prevent="signInWithOidc">
+            <div v-if="authConfig.registrationAvailable" class="space-y-3">
+              <p v-if="authConfig.bootstrapRequired" class="text-sm text-base-content/70">
+                {{ t('auth.oidcFirstAccount') }}
+              </p>
+              <label v-else class="label cursor-pointer justify-start gap-2">
+                <input
+                  v-model="oidcRegistrationMode"
+                  class="checkbox"
+                  type="checkbox"
+                  name="oidc-registration"
+                >
+                <span>{{ t('auth.oidcCreateAccount') }}</span>
+              </label>
+
+              <div v-if="oidcRegistrationMode" class="space-y-3">
+                <fieldset class="fieldset">
+                  <label for="oidc-display-name" class="fieldset-legend">{{ t('auth.displayName') }}</label>
+                  <input
+                    id="oidc-display-name"
+                    v-model="oidcDisplayName"
+                    class="input w-full"
+                    name="display-name"
+                    type="text"
+                    autocomplete="name"
+                    maxlength="100"
+                    required
+                  >
+                </fieldset>
+                <fieldset class="fieldset">
+                  <label for="oidc-username" class="fieldset-legend">{{ t('auth.username') }}</label>
+                  <input
+                    id="oidc-username"
+                    v-model="oidcUsername"
+                    class="input w-full"
+                    name="username"
+                    type="text"
+                    autocomplete="username"
+                    minlength="3"
+                    maxlength="30"
+                    pattern="[A-Za-z0-9_]+"
+                    required
+                  >
+                </fieldset>
+                <fieldset v-if="authConfig.bootstrapRequired" class="fieldset">
+                  <label for="oidc-bootstrap-token" class="fieldset-legend">{{ t('auth.bootstrapToken') }}</label>
+                  <input
+                    id="oidc-bootstrap-token"
+                    v-model="bootstrapToken"
+                    class="input w-full"
+                    name="bootstrap-token"
+                    type="password"
+                    autocomplete="off"
+                    required
+                  >
+                  <p class="label">
+                    {{ t('auth.bootstrapDescription') }}
+                  </p>
+                </fieldset>
+              </div>
+            </div>
+
+            <div class="space-y-2">
+              <button
+                v-for="provider in authConfig.oidcProviders"
+                :key="provider.providerId"
+                class="btn btn-block"
+                type="submit"
+                :disabled="Boolean(oidcSubmittingProvider)"
+                @click="selectedProviderId = provider.providerId"
+              >
+                {{ oidcSubmittingProvider === provider.providerId ? t('auth.redirectingToProvider') : t('auth.continueWithProvider', { provider: provider.name }) }}
+              </button>
+            </div>
+          </form>
+          <div v-if="oidcErrorMessage" role="alert" class="alert alert-error">
+            {{ oidcErrorMessage }}
+          </div>
+        </div>
+
+        <p v-if="authConfig?.registrationAvailable && authConfig.usernamePasswordEnabled" class="text-sm">
           {{ t('auth.noAccount') }}
           <NuxtLink :to="localePath('/register')" class="link">
             {{ t('auth.createAccount') }}

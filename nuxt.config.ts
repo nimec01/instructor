@@ -47,6 +47,7 @@ export default defineNuxtConfig({
       selfRegistrationEnabled: false,
       bootstrapToken: '',
       emailVerificationRequired: false,
+      oidcProviders: '',
       baseURL: '',
       secret: '',
       smtp: {

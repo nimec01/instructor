@@ -3,6 +3,7 @@ import { getAuthErrorMessage } from '~/lib/auth';
 
 const { t } = useI18n();
 const localePath = useLocalePath();
+const route = useRoute();
 
 const { data: authConfig } = await useFetch('/api/auth/config', {
   key: 'auth-config',
@@ -19,6 +20,10 @@ const { data: session } = await useFetch<{
 });
 
 const signOutError = ref('');
+const linkError = ref('');
+const linkingProvider = ref('');
+if (typeof route.query.error === 'string')
+  linkError.value = t('auth.providerLinkError');
 
 async function signOut() {
   signOutError.value = '';
@@ -33,11 +38,35 @@ async function signOut() {
     signOutError.value = getAuthErrorMessage(error, t('auth.unexpectedError'));
   }
 }
+
+async function linkProvider(providerId: string) {
+  linkingProvider.value = providerId;
+  linkError.value = '';
+
+  try {
+    const response = await $fetch<{ url?: string }>('/api/auth/link-social', {
+      method: 'POST',
+      body: {
+        provider: providerId,
+        callbackURL: window.location.href,
+        errorCallbackURL: window.location.href,
+      },
+    });
+
+    if (!response.url)
+      throw new Error(t('auth.unexpectedError'));
+
+    window.location.assign(response.url);
+  } catch (error) {
+    linkError.value = getAuthErrorMessage(error, t('auth.unexpectedError'));
+    linkingProvider.value = '';
+  }
+}
 </script>
 
 <template>
   <div
-    v-if="authConfig?.enabled && authConfig.usernamePasswordEnabled"
+    v-if="authConfig?.enabled && (authConfig.usernamePasswordEnabled || authConfig.oidcProviders?.length)"
     class="flex flex-wrap items-center justify-end gap-2 px-4 py-2"
   >
     <span v-if="session?.user" class="text-sm">
@@ -47,17 +76,30 @@ async function signOut() {
       {{ t('auth.signIn') }}
     </NuxtLink>
     <NuxtLink
-      v-if="!session?.user && authConfig.registrationAvailable"
+      v-if="!session?.user && authConfig.registrationAvailable && authConfig.usernamePasswordEnabled"
       :to="localePath('/register')"
       class="btn btn-ghost btn-sm"
     >
       {{ t('auth.createAccount') }}
     </NuxtLink>
+    <button
+      v-for="provider in session?.user ? authConfig.oidcProviders : []"
+      :key="provider.providerId"
+      type="button"
+      class="btn btn-ghost btn-sm"
+      :disabled="Boolean(linkingProvider)"
+      @click="linkProvider(provider.providerId)"
+    >
+      {{ linkingProvider === provider.providerId ? t('auth.linkingProvider') : t('auth.linkProvider', { provider: provider.name }) }}
+    </button>
     <button v-if="session?.user" type="button" class="btn btn-ghost btn-sm" @click="signOut">
       {{ t('auth.signOut') }}
     </button>
     <span v-if="signOutError" role="alert" class="text-sm text-error">
       {{ signOutError }}
+    </span>
+    <span v-if="linkError" role="alert" class="text-sm text-error">
+      {{ linkError }}
     </span>
   </div>
 </template>

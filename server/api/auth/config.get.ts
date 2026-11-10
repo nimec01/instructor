@@ -1,4 +1,5 @@
 import { hasRegisteredUsers } from '../../utils/auth-state';
+import { parseOIDCProviders } from '../../utils/oidc-config';
 import { getSharedDatabase } from '../../utils/repository';
 
 export default defineEventHandler(async (event) => {
@@ -10,14 +11,16 @@ export default defineEventHandler(async (event) => {
       emailVerificationRequired: false,
       registrationAvailable: false,
       bootstrapRequired: false,
+      oidcProviders: [],
     };
   }
 
+  const oidcProviders = parseOIDCProviders(configuration.oidcProviders);
   const ready = await getSharedDatabase();
   const usersExist = await hasRegisteredUsers(ready.database);
   const bootstrapRequired = !usersExist && Boolean(configuration.bootstrapToken);
-  const registrationAvailable = configuration.usernamePasswordEnabled
-    && (bootstrapRequired || (usersExist && configuration.selfRegistrationEnabled));
+  const registrationAvailable = (bootstrapRequired || (usersExist && configuration.selfRegistrationEnabled))
+    && (configuration.usernamePasswordEnabled || oidcProviders.length > 0);
 
   return {
     enabled: true,
@@ -25,5 +28,9 @@ export default defineEventHandler(async (event) => {
     emailVerificationRequired: configuration.emailVerificationRequired,
     registrationAvailable,
     bootstrapRequired,
+    oidcProviders: oidcProviders.map(provider => ({
+      providerId: provider.providerId,
+      name: provider.name,
+    })),
   };
 });
