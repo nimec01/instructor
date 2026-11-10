@@ -116,6 +116,7 @@
     "yaml": "YAML",
     "noEditPermission": "You do not have permission to edit this instruction.",
     "sharingTitle": "Sharing",
+    "sharingOptions": "Sharing options",
     "sharingDescription": "Choose the actions available to each audience. Editing and duplication require view access.",
     "publicAudience": "Public",
     "registeredUsersAudience": "All registered Users",

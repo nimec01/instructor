@@ -41,6 +41,11 @@ test('public Instructions are listed for anonymous visitors and remain view-only
 
     const ownerPage = await owner.newPage();
     await ownerPage.goto(`/instruction/${instructionId}/edit`, { waitUntil: 'networkidle' });
+    const sharingToggle = ownerPage.getByRole('button', { name: 'Sharing options' });
+    await expect(sharingToggle).toHaveAttribute('aria-expanded', 'false');
+    await expect(ownerPage.getByRole('heading', { name: 'Sharing' })).toHaveCount(0);
+    await sharingToggle.click();
+    await expect(sharingToggle).toHaveAttribute('aria-expanded', 'true');
     const publicAudience = ownerPage.locator('fieldset').filter({
       has: ownerPage.getByText('Public', { exact: true }),
     });

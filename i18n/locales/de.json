@@ -116,6 +116,7 @@
     "yaml": "YAML",
     "noEditPermission": "Sie haben keine Berechtigung, diese Anleitung zu bearbeiten.",
     "sharingTitle": "Freigabe",
+    "sharingOptions": "Freigabeoptionen",
     "sharingDescription": "Wählen Sie die Aktionen für jede Zielgruppe. Bearbeiten und Duplizieren erfordern Leseberechtigung.",
     "publicAudience": "Öffentlich",
     "registeredUsersAudience": "Alle registrierten Benutzer",

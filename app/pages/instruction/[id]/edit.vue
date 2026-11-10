@@ -23,6 +23,7 @@ const canEdit = ref(true);
 const canDuplicate = ref(true);
 const canDelete = ref(true);
 const canManageSharing = ref(false);
+const sharingVisible = ref(false);
 
 interface AudienceActions {
   view: boolean;
@@ -261,7 +262,21 @@ useHead({
         <div v-if="duplicateError" class="alert alert-error">
           <span>{{ duplicateError }}</span>
         </div>
-        <section v-if="canManageSharing" class="card card-border bg-base-200">
+        <button
+          v-if="canManageSharing"
+          type="button"
+          class="btn justify-start"
+          aria-controls="instruction-sharing-controls"
+          :aria-expanded="sharingVisible"
+          @click="sharingVisible = !sharingVisible"
+        >
+          {{ t('editor.sharingOptions') }}
+        </button>
+        <section
+          v-if="canManageSharing && sharingVisible"
+          id="instruction-sharing-controls"
+          class="card card-border bg-base-200"
+        >
           <div class="card-body">
             <h2 class="card-title">
               {{ t('editor.sharingTitle') }}
