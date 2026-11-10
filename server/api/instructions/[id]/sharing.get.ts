@@ -17,5 +17,6 @@ export default defineEventHandler(async (event) => {
   return grants.get(id) ?? {
     public: { view: false, edit: false, duplicate: false },
     registeredUsers: { view: false, edit: false, duplicate: false },
+    groups: {},
   };
 });

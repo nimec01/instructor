@@ -120,6 +120,8 @@
     "sharingDescription": "Choose the actions available to each audience. Editing and duplication require view access.",
     "publicAudience": "Public",
     "registeredUsersAudience": "All registered Users",
+    "sharingGroupsAudience": "Sharing Groups",
+    "noSharingGroups": "No Sharing Groups are available.",
     "shareView": "View",
     "shareEdit": "Edit",
     "shareDuplicate": "Duplicate",

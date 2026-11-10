@@ -120,6 +120,8 @@
     "sharingDescription": "Wählen Sie die Aktionen für jede Zielgruppe. Bearbeiten und Duplizieren erfordern Leseberechtigung.",
     "publicAudience": "Öffentlich",
     "registeredUsersAudience": "Alle registrierten Benutzer",
+    "sharingGroupsAudience": "Freigabegruppen",
+    "noSharingGroups": "Es sind keine Freigabegruppen verfügbar.",
     "shareView": "Ansehen",
     "shareEdit": "Bearbeiten",
     "shareDuplicate": "Duplizieren",

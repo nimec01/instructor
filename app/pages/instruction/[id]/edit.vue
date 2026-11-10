@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import type { InstructionPermissions } from '~/lib/instruction-store/types';
+import type { SharingGroupSummary } from '~/lib/sharing-groups';
 import { computed, onMounted, ref } from 'vue';
 import IconArrowLeft from '~icons/tabler/arrow-left';
 import IconCopy from '~icons/tabler/copy';
@@ -34,17 +35,20 @@ interface AudienceActions {
 interface InstructionAudienceGrants {
   public: AudienceActions;
   registeredUsers: AudienceActions;
+  groups: Record<string, AudienceActions>;
 }
 
 function emptySharing(): InstructionAudienceGrants {
   return {
     public: { view: false, edit: false, duplicate: false },
     registeredUsers: { view: false, edit: false, duplicate: false },
+    groups: {},
   };
 }
 
 const sharing = ref<InstructionAudienceGrants>(emptySharing());
 const originalSharing = ref<InstructionAudienceGrants>(emptySharing());
+const sharingGroups = ref<SharingGroupSummary[]>([]);
 const sharingError = ref<string | null>(null);
 const savingSharing = ref(false);
 
@@ -73,7 +77,14 @@ onMounted(async () => {
     editor.switchToWizard();
     editor.markClean();
     if (canManageSharing.value) {
-      const currentSharing = await $fetch<InstructionAudienceGrants>(`/api/instructions/${id.value}/sharing`);
+      const [currentSharing, groups] = await Promise.all([
+        $fetch<InstructionAudienceGrants>(`/api/instructions/${id.value}/sharing`),
+        $fetch<SharingGroupSummary[]>('/api/groups'),
+      ]);
+      sharingGroups.value = groups;
+      for (const group of groups) {
+        currentSharing.groups[group.id] ??= { view: false, edit: false, duplicate: false };
+      }
       sharing.value = structuredClone(currentSharing);
       originalSharing.value = structuredClone(currentSharing);
     }
@@ -86,10 +97,28 @@ onMounted(async () => {
   }
 });
 
-function normalizeAudience(audience: keyof InstructionAudienceGrants) {
+function normalizeAudience(audience: 'public' | 'registeredUsers') {
   if (!sharing.value[audience].view) {
     sharing.value[audience].edit = false;
     sharing.value[audience].duplicate = false;
+  }
+}
+
+function groupActions(groupId: string): AudienceActions {
+  const existing = sharing.value.groups[groupId];
+  if (existing)
+    return existing;
+
+  const actions = { view: false, edit: false, duplicate: false };
+  sharing.value.groups[groupId] = actions;
+  return actions;
+}
+
+function normalizeGroup(groupId: string) {
+  const actions = groupActions(groupId);
+  if (!actions.view) {
+    actions.edit = false;
+    actions.duplicate = false;
   }
 }
 
@@ -99,6 +128,14 @@ function changedAudienceGrants(): Partial<InstructionAudienceGrants> {
     if (JSON.stringify(sharing.value[audience]) !== JSON.stringify(originalSharing.value[audience]))
       changed[audience] = { ...sharing.value[audience] };
   }
+  const changedGroups: Record<string, AudienceActions> = {};
+  for (const group of sharingGroups.value) {
+    const actions = groupActions(group.id);
+    if (JSON.stringify(actions) !== JSON.stringify(originalSharing.value.groups[group.id] ?? emptySharing().groups[group.id]))
+      changedGroups[group.id] = { ...actions };
+  }
+  if (Object.keys(changedGroups).length > 0)
+    changed.groups = changedGroups;
   return changed;
 }
 
@@ -318,6 +355,34 @@ useHead({
                 </label>
                 <label class="label cursor-pointer justify-start gap-3">
                   <input v-model="sharing.registeredUsers.duplicate" type="checkbox" class="checkbox" :disabled="!sharing.registeredUsers.view">
+                  <span>{{ t('editor.shareDuplicate') }}</span>
+                </label>
+              </fieldset>
+
+              <h3 class="col-span-full font-semibold">
+                {{ t('editor.sharingGroupsAudience') }}
+              </h3>
+              <p v-if="sharingGroups.length === 0" class="col-span-full text-sm text-base-content/70">
+                {{ t('editor.noSharingGroups') }}
+              </p>
+              <fieldset
+                v-for="group in sharingGroups"
+                :key="group.id"
+                class="fieldset rounded-box border border-base-300 p-4"
+              >
+                <legend class="fieldset-legend">
+                  {{ group.name }}
+                </legend>
+                <label class="label cursor-pointer justify-start gap-3">
+                  <input v-model="groupActions(group.id).view" type="checkbox" class="checkbox" @change="normalizeGroup(group.id)">
+                  <span>{{ t('editor.shareView') }}</span>
+                </label>
+                <label class="label cursor-pointer justify-start gap-3">
+                  <input v-model="groupActions(group.id).edit" type="checkbox" class="checkbox" :disabled="!groupActions(group.id).view">
+                  <span>{{ t('editor.shareEdit') }}</span>
+                </label>
+                <label class="label cursor-pointer justify-start gap-3">
+                  <input v-model="groupActions(group.id).duplicate" type="checkbox" class="checkbox" :disabled="!groupActions(group.id).view">
                   <span>{{ t('editor.shareDuplicate') }}</span>
                 </label>
               </fieldset>

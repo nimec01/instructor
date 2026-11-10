@@ -6,7 +6,7 @@ import { createDrizzleRepository } from '../db/drizzle-repository';
 import { createMediaAssetRepository } from '../db/media-assets';
 import { getAuthHandler } from './auth';
 import { createVerificationEmailSender } from './auth-email';
-import { loadInstructionAudienceGrants } from './instruction-sharing';
+import { loadInstructionAudienceGrants, loadUserSharingGroupIds } from './instruction-sharing';
 import { getMigrationLogger } from './logger';
 import { parseOIDCProviders } from './oidc-config';
 import { createInstructionAccessRepository } from './owner-repository';
@@ -50,10 +50,12 @@ export async function getRepository(
     return repository;
 
   const ready = await getSharedDatabase();
+  const userId = await getRequestUserId(event);
   return createInstructionAccessRepository(
     repository,
-    await getRequestUserId(event),
+    userId,
     ids => loadInstructionAudienceGrants(ready.database, ids),
+    () => loadUserSharingGroupIds(ready.database, userId),
   );
 }
 

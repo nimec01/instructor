@@ -134,6 +134,17 @@ export const sharingGroupsTable = sqliteTable('sharing_groups', {
   index('sharing_groups_owner_id_idx').on(table.ownerId),
 ]);
 
+export const instructionGroupGrantsTable = sqliteTable('instruction_group_grants', {
+  instructionId: text('instruction_id').notNull().references(() => instructionsTable.id, { onDelete: 'cascade' }),
+  groupId: text('group_id').notNull().references(() => sharingGroupsTable.id, { onDelete: 'cascade' }),
+  view: integer('view', { mode: 'boolean' }).notNull().default(false),
+  edit: integer('edit', { mode: 'boolean' }).notNull().default(false),
+  duplicate: integer('duplicate', { mode: 'boolean' }).notNull().default(false),
+}, table => [
+  uniqueIndex('instruction_group_grants_instruction_group_unique').on(table.instructionId, table.groupId),
+  index('instruction_group_grants_group_id_idx').on(table.groupId),
+]);
+
 export const sharingGroupMembersTable = sqliteTable('sharing_group_members', {
   groupId: text('group_id').notNull().references(() => sharingGroupsTable.id, { onDelete: 'cascade' }),
   userId: text('user_id').notNull().references(() => authUserTable.id, { onDelete: 'cascade' }),
@@ -163,6 +174,7 @@ export const sharingGroupJoinRequestsTable = sqliteTable('sharing_group_join_req
 export const databaseSchema = {
   instructions: instructionsTable,
   instructionAudienceGrants: instructionAudienceGrantsTable,
+  instructionGroupGrants: instructionGroupGrantsTable,
   mediaAssets: mediaAssetsTable,
   user: authUserTable,
   session: authSessionTable,
