@@ -24,6 +24,21 @@ describe('host OIDC configuration', () => {
     ]);
   });
 
+  it('accepts provider configurations already parsed by Nuxt runtime config', () => {
+    const providers = [
+      {
+        providerId: 'company',
+        name: 'Company SSO',
+        discoveryUrl: 'https://idp.example.test/.well-known/openid-configuration',
+        clientId: 'client-id',
+        clientSecret: 'client-secret',
+        emailVerificationPolicy: 'provider' as const,
+      },
+    ];
+
+    expect(parseOIDCProviders(providers)).toEqual(providers);
+  });
+
   it('rejects insecure discovery URLs outside loopback development providers', () => {
     expect(() => parseOIDCProviders(JSON.stringify([
       {

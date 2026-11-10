@@ -32,20 +32,22 @@ const oidcProvidersSchema = z.array(oidcProviderSchema).superRefine((providers, 
   }
 });
 
-export function parseOIDCProviders(value: string | undefined): OIDCProviderConfiguration[] {
-  if (!value)
+export function parseOIDCProviders(value: unknown): OIDCProviderConfiguration[] {
+  if (value === undefined || value === null || value === '')
     return [];
 
-  let providers: unknown;
-  try {
-    providers = JSON.parse(value);
-  } catch (error) {
-    if (error instanceof SyntaxError) {
-      throw new Error('NUXT_AUTH_OIDC_PROVIDERS must be a JSON array of provider configurations.', {
-        cause: error,
-      });
+  let providers = value;
+  if (typeof value === 'string') {
+    try {
+      providers = JSON.parse(value);
+    } catch (error) {
+      if (error instanceof SyntaxError) {
+        throw new Error('NUXT_AUTH_OIDC_PROVIDERS must be a JSON array of provider configurations.', {
+          cause: error,
+        });
+      }
+      throw error;
     }
-    throw error;
   }
 
   return oidcProvidersSchema.parse(providers);

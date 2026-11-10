@@ -50,6 +50,7 @@ async function runE2e() {
         CI: process.env.CI || 'true',
         DATABASE_URL: `file:${join(testDataDirectory, 'local.db')}`,
         NUXT_AUTH_ENABLED: 'false',
+        NUXT_AUTH_OIDC_PROVIDERS: '[]',
         NUXT_MEDIA_STORAGE_ENDPOINT: endpoint,
         NUXT_MEDIA_STORAGE_BUCKET: bucket,
         NUXT_MEDIA_STORAGE_REGION: 'auto',
