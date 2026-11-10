@@ -87,6 +87,12 @@ Account authentication is disabled by default, so an account-free installation
 continues to use the shared deployment-wide Instruction list. To enable
 username/password accounts, configure the following server-only variables:
 
+In account-enabled installations, signed-in Users can list and manage only
+their own private Instructions. Instance-administrator status does not grant
+access to another User's Instructions. Existing ownerless Instructions stay
+hidden and are never assigned automatically; account-free installations
+continue to share them deployment-wide.
+
 ```shell
 NUXT_AUTH_ENABLED=true
 NUXT_AUTH_USERNAME_PASSWORD_ENABLED=true
