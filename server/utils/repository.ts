@@ -74,7 +74,6 @@ export async function requireInstructionOwner(event: H3Event): Promise<string | 
   if (!userId) {
     throw createError({
       statusCode: 401,
-      statusMessage: 'Sign in to manage Instructions',
     });
   }
 

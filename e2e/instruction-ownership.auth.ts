@@ -72,6 +72,10 @@ test('only an instruction owner can list, read, edit, or delete a private instru
       expect((await context.request.delete(`/api/instructions/${instructionId}`)).status()).toBe(404);
     }
 
+    expect((await anonymousContext.request.post('/api/instructions', {
+      data: { yaml: 'name: Anonymous Instruction\nsteps:\n' },
+    })).status()).toBe(401);
+
     const otherPage = await otherUserContext.newPage();
     await otherPage.goto('/');
     await expect(otherPage.getByText(instructionName, { exact: true })).toHaveCount(0);
