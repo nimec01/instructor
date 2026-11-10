@@ -2,7 +2,8 @@ import type { InstructionDatabase } from '../db/client';
 import { betterAuth } from 'better-auth';
 import { drizzleAdapter } from 'better-auth/adapters/drizzle';
 import { username } from 'better-auth/plugins';
-import { authAccountTable, authSessionTable, authUserTable, authVerificationTable } from '../db/schema';
+import { authAccountTable, authSessionTable, authSettingsTable, authUserTable, authVerificationTable } from '../db/schema';
+import { hasRegisteredUsers } from './auth-state';
 
 export interface AuthConfiguration {
   enabled: boolean;
@@ -72,8 +73,22 @@ export function createAuthHandler(
       username({ immutableUsername: true }),
     ],
   });
+  const registrationPolicyReady = database
+    .insert(authSettingsTable)
+    .values({
+      id: 'instance',
+      selfRegistrationEnabled: configuration.selfRegistrationEnabled,
+    })
+    .onConflictDoUpdate({
+      target: authSettingsTable.id,
+      set: {
+        selfRegistrationEnabled: configuration.selfRegistrationEnabled,
+      },
+    })
+    .run();
 
   return async (request) => {
+    await registrationPolicyReady;
     const url = new URL(request.url);
     if (url.pathname.endsWith('/sign-up/email')) {
       if (!configuration.usernamePasswordEnabled)
@@ -83,20 +98,22 @@ export function createAuthHandler(
       if (requestBody instanceof Response)
         return requestBody;
 
-      const users = await database
-        .select({ id: authUserTable.id })
-        .from(authUserTable)
-        .limit(1);
+      const usersExist = await hasRegisteredUsers(database);
 
       const bootstrapToken = requestBody.bootstrapToken;
-      if (users.length === 0) {
+      if (!usersExist) {
         if (!configuration.bootstrapToken || bootstrapToken !== configuration.bootstrapToken)
           return authError('First account setup is not available.', 403);
       } else if (!configuration.selfRegistrationEnabled) {
         return authError('Self-registration is disabled.', 403);
       }
 
-      return auth.handler(withoutBootstrapToken(request, requestBody));
+      const response = await auth.handler(withoutBootstrapToken(request, requestBody));
+      if (response.status === 422 && !usersExist && !configuration.selfRegistrationEnabled) {
+        if (await hasRegisteredUsers(database))
+          return authError('Self-registration is disabled.', 403);
+      }
+      return response;
     }
 
     if ((url.pathname.endsWith('/sign-in/username') || url.pathname.endsWith('/sign-in/email'))

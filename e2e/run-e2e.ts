@@ -49,12 +49,6 @@ async function runE2e() {
         // Avoid reusing a server that does not have this run's storage config.
         CI: process.env.CI || 'true',
         DATABASE_URL: `file:${join(testDataDirectory, 'local.db')}`,
-        NUXT_AUTH_ENABLED: 'true',
-        NUXT_AUTH_USERNAME_PASSWORD_ENABLED: 'true',
-        NUXT_AUTH_SELF_REGISTRATION_ENABLED: 'false',
-        NUXT_AUTH_BOOTSTRAP_TOKEN: 'e2e-bootstrap-token',
-        NUXT_AUTH_BASE_URL: 'http://localhost:3000',
-        NUXT_AUTH_SECRET: 'e2e-secret-with-at-least-thirty-two-characters',
         NUXT_MEDIA_STORAGE_ENDPOINT: endpoint,
         NUXT_MEDIA_STORAGE_BUCKET: bucket,
         NUXT_MEDIA_STORAGE_REGION: 'auto',

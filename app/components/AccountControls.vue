@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { getAuthErrorMessage } from '~/lib/auth';
+
 const { t } = useI18n();
 const localePath = useLocalePath();
 
@@ -28,9 +30,7 @@ async function signOut() {
     await refreshNuxtData('auth-session');
     await navigateTo(localePath('/login'));
   } catch (error) {
-    signOutError.value = error instanceof Error
-      ? error.message
-      : t('auth.unexpectedError');
+    signOutError.value = getAuthErrorMessage(error, t('auth.unexpectedError'));
   }
 }
 </script>

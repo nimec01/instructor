@@ -150,6 +150,7 @@ describe('account authentication', () => {
       register('second'),
     ]);
 
+    expect(responses.map(response => response.status).sort()).toEqual([200, 403]);
     const adminSessions = await Promise.all(responses.map(async (response) => {
       const cookie = response.headers.get('set-cookie');
       if (response.status !== 200 || !cookie)

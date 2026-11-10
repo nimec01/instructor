@@ -1,4 +1,4 @@
-import { authUserTable } from '../../db/schema';
+import { hasRegisteredUsers } from '../../utils/auth-state';
 import { getSharedDatabase } from '../../utils/repository';
 
 export default defineEventHandler(async (event) => {
@@ -14,13 +14,10 @@ export default defineEventHandler(async (event) => {
   }
 
   const ready = await getSharedDatabase();
-  const users = await ready.database
-    .select({ id: authUserTable.id })
-    .from(authUserTable)
-    .limit(1);
-  const bootstrapRequired = users.length === 0 && Boolean(configuration.bootstrapToken);
+  const usersExist = await hasRegisteredUsers(ready.database);
+  const bootstrapRequired = !usersExist && Boolean(configuration.bootstrapToken);
   const registrationAvailable = configuration.usernamePasswordEnabled
-    && (bootstrapRequired || (users.length > 0 && configuration.selfRegistrationEnabled));
+    && (bootstrapRequired || (usersExist && configuration.selfRegistrationEnabled));
 
   return {
     enabled: true,

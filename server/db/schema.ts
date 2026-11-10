@@ -98,6 +98,11 @@ export const instanceAdminTable = sqliteTable('instance_admin', {
   uniqueIndex('instance_admin_user_id_unique').on(table.userId),
 ]);
 
+export const authSettingsTable = sqliteTable('auth_settings', {
+  id: text('id').primaryKey(),
+  selfRegistrationEnabled: integer('self_registration_enabled', { mode: 'boolean' }).notNull().default(false),
+});
+
 export const databaseSchema = {
   instructions: instructionsTable,
   mediaAssets: mediaAssetsTable,
@@ -106,6 +111,7 @@ export const databaseSchema = {
   account: authAccountTable,
   verification: authVerificationTable,
   instanceAdmin: instanceAdminTable,
+  authSettings: authSettingsTable,
 };
 
 export type InstructionRow = typeof instructionsTable.$inferSelect;

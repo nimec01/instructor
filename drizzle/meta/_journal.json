@@ -29,6 +29,13 @@
       "when": 1794304737141,
       "tag": "0003_exotic_dracula",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "6",
+      "when": 1794309570383,
+      "tag": "0004_orange_sinister_six",
+      "breakpoints": true
     }
   ]
 }
