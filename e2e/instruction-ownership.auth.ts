@@ -1,5 +1,18 @@
 import { expect, test } from '@playwright/test';
 
+test('hides Instruction creation from signed-out visitors and prompts on direct access', async ({ page }) => {
+  await page.goto('/');
+  await expect(page.getByRole('link', { name: 'New Instruction' })).toHaveCount(0);
+  await expect(page.getByRole('link', { name: 'Create Instruction' })).toHaveCount(0);
+
+  await page.goto('/instruction/new');
+  const signInPrompt = page.getByRole('alert');
+  await expect(signInPrompt).toContainText('Sign in to create an Instruction.');
+  await expect(signInPrompt.getByRole('link', { name: 'Sign in' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Save' })).toHaveCount(0);
+  await expect(page.getByLabel('Name')).toHaveCount(0);
+});
+
 test('only an instruction owner can list, read, edit, or delete a private instruction', async ({ browser, page }) => {
   const suffix = Date.now();
   const password = 'a-safe-e2e-password';
