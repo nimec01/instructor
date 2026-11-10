@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { getSharingGroupErrorMessage } from '~/lib/sharing-groups';
+
 const { t } = useI18n();
 const localePath = useLocalePath();
 
@@ -25,9 +27,7 @@ async function createGroup() {
     });
     await navigateTo(localePath(`/groups/${group.id}`));
   } catch (error) {
-    errorMessage.value = error instanceof Error
-      ? error.message
-      : t('sharingGroups.saveError');
+    errorMessage.value = getSharingGroupErrorMessage(error, t('sharingGroups.saveError'));
   } finally {
     submitting.value = false;
   }

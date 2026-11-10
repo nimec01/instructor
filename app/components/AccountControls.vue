@@ -95,14 +95,14 @@ async function linkProvider(providerId: string) {
 <template>
   <div
     v-if="authConfig?.enabled && (authConfig.usernamePasswordEnabled || authConfig.oidcProviders?.length)"
-    class="flex flex-wrap items-center justify-end gap-2 px-4 py-2"
+    class="flex flex-col items-start gap-2 px-4 py-2 sm:flex-row sm:items-center sm:justify-end"
   >
     <span v-if="session?.user" class="text-sm">
       {{ session.user.name }}
     </span>
     <NuxtLink
       v-if="session?.user?.role === 'admin'"
-      to="/admin/sharing-groups"
+      :to="localePath('/admin/sharing-groups')"
       class="btn btn-ghost btn-sm"
     >
       {{ t('app.groupSettings') }}

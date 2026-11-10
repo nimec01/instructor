@@ -15,7 +15,7 @@ const { data: groups, status, error } = await useFetch<SharingGroupSummary[]>('/
 
 <template>
   <main id="main-content" class="mx-auto max-w-5xl space-y-6 p-6">
-    <header class="flex flex-wrap items-center justify-between gap-3">
+    <header class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
       <h1 class="text-2xl font-bold">
         {{ t('sharingGroups.title') }}
       </h1>
@@ -24,7 +24,7 @@ const { data: groups, status, error } = await useFetch<SharingGroupSummary[]>('/
       </NuxtLink>
     </header>
 
-    <div v-if="status === 'pending'" class="flex justify-center py-8">
+    <div v-if="status === 'pending'" class="flex justify-center py-8 sm:flex-row">
       <span class="loading loading-spinner loading-lg" />
     </div>
     <div v-else-if="error" role="alert" class="alert alert-error">

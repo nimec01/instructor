@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import type { GroupCreationPolicy } from '~/lib/sharing-groups';
+import { getSharingGroupErrorMessage } from '~/lib/sharing-groups';
 
 const { t } = useI18n();
 const policy = ref<GroupCreationPolicy>('any-user');
@@ -33,9 +34,7 @@ async function savePolicy() {
     policy.value = result.groupCreationPolicy;
     saved.value = true;
   } catch (error) {
-    errorMessage.value = error instanceof Error
-      ? error.message
-      : t('sharingGroups.saveError');
+    errorMessage.value = getSharingGroupErrorMessage(error, t('sharingGroups.saveError'));
   }
 }
 </script>
@@ -56,11 +55,11 @@ async function savePolicy() {
     </div>
     <form class="card card-border bg-base-200" @submit.prevent="savePolicy">
       <div class="card-body space-y-4">
-        <label class="flex items-center gap-3">
+        <label class="flex flex-col gap-2 sm:flex-row sm:items-center">
           <input v-model="policy" type="radio" class="radio" name="group-creation-policy" value="any-user">
           <span>{{ t('sharingGroups.anyUserCanCreate') }}</span>
         </label>
-        <label class="flex items-center gap-3">
+        <label class="flex flex-col gap-2 sm:flex-row sm:items-center">
           <input v-model="policy" type="radio" class="radio" name="group-creation-policy" value="admins-only">
           <span>{{ t('sharingGroups.adminsOnlyCanCreate') }}</span>
         </label>

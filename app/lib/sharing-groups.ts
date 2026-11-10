@@ -1,6 +1,12 @@
 export type SharingGroupRole = 'owner' | 'manager' | 'member';
 export type GroupCreationPolicy = 'any-user' | 'admins-only';
 
+export function getSharingGroupErrorMessage(error: unknown, fallback: string): string {
+  return error instanceof Error
+    ? error.message
+    : fallback;
+}
+
 export interface SharingGroupSummary {
   id: string;
   name: string;

@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import type { SharingGroupDetails, SharingGroupMember, SharingGroupRole } from '~/lib/sharing-groups';
+import { getSharingGroupErrorMessage } from '~/lib/sharing-groups';
 
 const { t } = useI18n();
 const localePath = useLocalePath();
@@ -49,9 +50,7 @@ async function withSaving(action: () => Promise<void>) {
     await action();
     await refresh();
   } catch (error) {
-    errorMessage.value = error instanceof Error
-      ? error.message
-      : t('sharingGroups.saveError');
+    errorMessage.value = getSharingGroupErrorMessage(error, t('sharingGroups.saveError'));
   } finally {
     saving.value = false;
   }
@@ -134,9 +133,7 @@ async function deleteGroup() {
     await $fetch(`/api/groups/${groupId.value}`, { method: 'DELETE' });
     await navigateTo(localePath('/groups'));
   } catch (error) {
-    errorMessage.value = error instanceof Error
-      ? error.message
-      : t('sharingGroups.saveError');
+    errorMessage.value = getSharingGroupErrorMessage(error, t('sharingGroups.saveError'));
   } finally {
     saving.value = false;
   }
@@ -149,7 +146,7 @@ async function deleteGroup() {
       {{ t('sharingGroups.title') }}
     </NuxtLink>
 
-    <div v-if="status === 'pending'" class="flex justify-center py-8">
+    <div v-if="status === 'pending'" class="flex justify-center py-8 sm:flex-row">
       <span class="loading loading-spinner loading-lg" />
     </div>
     <div v-else-if="error" role="alert" class="alert alert-error">
@@ -198,13 +195,13 @@ async function deleteGroup() {
               {{ t('sharingGroups.members') }}
             </h2>
             <ul class="space-y-3">
-              <li v-for="member in group.members" :key="member.userId" class="flex flex-wrap items-center justify-between gap-3">
+              <li v-for="member in group.members" :key="member.userId" class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                 <div>
                   <span class="font-medium">{{ member.name }}</span>
                   <span class="text-sm text-base-content/70"> · @{{ member.username }}</span>
                   <span class="badge badge-sm ml-2">{{ roleLabel(member.role) }}</span>
                 </div>
-                <div v-if="group.isOwner && member.role !== 'owner'" class="flex flex-wrap gap-2">
+                <div v-if="group.isOwner && member.role !== 'owner'" class="flex flex-col gap-2 sm:flex-row">
                   <button
                     v-if="member.role === 'member'"
                     class="btn btn-sm"
@@ -236,7 +233,7 @@ async function deleteGroup() {
               </li>
             </ul>
 
-            <form v-if="group.memberRole === 'owner' || group.memberRole === 'manager'" class="flex flex-wrap items-end gap-3 border-t border-base-300 pt-4" @submit.prevent="addMember">
+            <form v-if="group.memberRole === 'owner' || group.memberRole === 'manager'" class="flex flex-col gap-3 border-t border-base-300 pt-4 sm:flex-row sm:items-end" @submit.prevent="addMember">
               <fieldset class="fieldset min-w-56 flex-1">
                 <label for="member-username" class="fieldset-legend">{{ t('sharingGroups.username') }}</label>
                 <input id="member-username" v-model="username" class="input w-full" required>
@@ -254,9 +251,9 @@ async function deleteGroup() {
               {{ t('sharingGroups.pendingRequests') }}
             </h2>
             <ul class="space-y-3">
-              <li v-for="request in group.joinRequests" :key="request.id" class="flex flex-wrap items-center justify-between gap-3">
+              <li v-for="request in group.joinRequests" :key="request.id" class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                 <span>{{ request.name }} · @{{ request.username }}</span>
-                <div class="flex gap-2">
+                <div class="flex flex-col gap-2 sm:flex-row">
                   <button class="btn btn-sm" :disabled="saving" @click="decideRequest(request.id, 'approve')">
                     {{ t('sharingGroups.approve') }}
                   </button>
@@ -283,11 +280,11 @@ async function deleteGroup() {
                 <label for="settings-description" class="fieldset-legend">{{ t('sharingGroups.description') }}</label>
                 <textarea id="settings-description" v-model="description" class="textarea w-full" maxlength="500" rows="3" />
               </fieldset>
-              <label class="flex items-center gap-3">
+              <label class="flex flex-col gap-2 sm:flex-row sm:items-center">
                 <input v-model="directoryVisible" type="checkbox" class="checkbox">
                 <span>{{ t('sharingGroups.directoryVisible') }}</span>
               </label>
-              <label class="flex items-center gap-3">
+              <label class="flex flex-col gap-2 sm:flex-row sm:items-center">
                 <input v-model="joinRequestsEnabled" type="checkbox" class="checkbox">
                 <span>{{ t('sharingGroups.joinRequestsEnabled') }}</span>
               </label>
@@ -303,7 +300,7 @@ async function deleteGroup() {
             <h2 class="card-title">
               {{ t('sharingGroups.transferOwnership') }}
             </h2>
-            <form class="flex flex-wrap items-end gap-3" @submit.prevent="transferOwnership">
+            <form class="flex flex-col gap-3 sm:flex-row sm:items-end" @submit.prevent="transferOwnership">
               <fieldset class="fieldset min-w-56 flex-1">
                 <label for="new-owner" class="fieldset-legend">{{ t('sharingGroups.transferTo') }}</label>
                 <select id="new-owner" v-model="newOwnerId" class="select w-full" required>
