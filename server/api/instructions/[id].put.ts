@@ -6,9 +6,13 @@ import { getMediaAssetRepository, getRepository } from '../../utils/repository';
 
 export default defineEventHandler(async (event) => {
   const id = getRouterParam(event, 'id') ?? '';
-  const body = await readBody<{ yaml?: unknown; draftId?: unknown }>(event);
-
   const repository = await getRepository(event);
+  const existing = await repository.getById(id);
+  if (!existing || (useRuntimeConfig(event).auth.enabled && !existing.permissions?.edit)) {
+    throw createError({ statusCode: 404, statusMessage: 'Instruction not found' });
+  }
+
+  const body = await readBody<{ yaml?: unknown; draftId?: unknown }>(event);
 
   const result = await updateInstruction(repository, id, {
     yaml: typeof body.yaml === 'string'

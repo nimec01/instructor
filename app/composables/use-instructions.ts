@@ -1,4 +1,4 @@
-import type { InstructionRecord } from '~/lib/instruction-store/types';
+import type { InstructionPermissions, InstructionRecord } from '~/lib/instruction-store/types';
 import { parseDuration } from '~/lib/instruction/duration';
 
 export interface InstructionSummary {
@@ -8,6 +8,7 @@ export interface InstructionSummary {
   tags?: string[];
   stepCount: number;
   estimatedDuration?: string;
+  permissions?: InstructionPermissions;
 }
 
 export type DurationRange = 'under15' | '15to30' | '30to60' | 'over60';
@@ -42,6 +43,9 @@ function buildSummary(record: InstructionRecord): InstructionSummary {
   if (record.estimatedDuration) {
     summary.estimatedDuration = record.estimatedDuration;
   }
+
+  if (record.permissions)
+    summary.permissions = record.permissions;
 
   return summary;
 }

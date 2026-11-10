@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import type { DurationRange } from '~/composables/use-instructions';
+import type { DurationRange, InstructionSummary } from '~/composables/use-instructions';
 import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue';
 import IconCopy from '~icons/tabler/copy';
 import IconPencil from '~icons/tabler/pencil';
@@ -190,6 +190,14 @@ function typeLabel(type: string): string {
 
   return labels[type] ?? type;
 }
+
+function canEdit(summary: InstructionSummary): boolean {
+  return summary.permissions?.edit ?? true;
+}
+
+function canDuplicate(summary: InstructionSummary): boolean {
+  return summary.permissions?.duplicate ?? true;
+}
 </script>
 
 <template>
@@ -355,6 +363,7 @@ function typeLabel(type: string): string {
                 {{ t('app.play') }}
               </NuxtLink>
               <NuxtLink
+                v-if="canEdit(summary)"
                 :to="localePath(`/instruction/${summary.id}/edit`)"
                 class="btn btn-ghost btn-sm"
               >
@@ -362,6 +371,7 @@ function typeLabel(type: string): string {
                 {{ t('app.edit') }}
               </NuxtLink>
               <button
+                v-if="canDuplicate(summary)"
                 class="btn btn-ghost btn-sm"
                 :disabled="duplicatingId === summary.id"
                 @click="duplicateInstruction(summary.id)"

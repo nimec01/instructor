@@ -31,6 +31,18 @@ export const instructionsTable = sqliteTable('instructions', {
   index('instructions_owner_id_idx').on(table.ownerId),
 ]);
 
+export const instructionAudienceGrantsTable = sqliteTable('instruction_audience_grants', {
+  instructionId: text('instruction_id').notNull().references(() => instructionsTable.id, { onDelete: 'cascade' }),
+  audience: text('audience', {
+    enum: ['registered-users', 'public'],
+  }).notNull(),
+  view: integer('view', { mode: 'boolean' }).notNull().default(false),
+  edit: integer('edit', { mode: 'boolean' }).notNull().default(false),
+  duplicate: integer('duplicate', { mode: 'boolean' }).notNull().default(false),
+}, table => [
+  uniqueIndex('instruction_audience_grants_instruction_audience_unique').on(table.instructionId, table.audience),
+]);
+
 export const mediaAssetsTable = sqliteTable('media_assets', {
   id: text('id').primaryKey(),
   instructionId: text('instruction_id'),
@@ -150,6 +162,7 @@ export const sharingGroupJoinRequestsTable = sqliteTable('sharing_group_join_req
 
 export const databaseSchema = {
   instructions: instructionsTable,
+  instructionAudienceGrants: instructionAudienceGrantsTable,
   mediaAssets: mediaAssetsTable,
   user: authUserTable,
   session: authSessionTable,

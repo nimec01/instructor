@@ -64,7 +64,10 @@ export async function createUploadIntent(
   if (!parsedDraftId.success)
     throw new MediaServiceError(400, 'A valid draft ID is required');
   if (input.instructionId !== undefined) {
-    if (typeof input.instructionId !== 'string' || !await instructionRepository.getById(input.instructionId))
+    const instruction = typeof input.instructionId === 'string'
+      ? await instructionRepository.getById(input.instructionId)
+      : null;
+    if (!instruction || (instruction.permissions && !instruction.permissions.edit))
       throw new MediaServiceError(404, 'Instruction not found');
   }
 

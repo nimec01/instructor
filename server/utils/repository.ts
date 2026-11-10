@@ -6,9 +6,10 @@ import { createDrizzleRepository } from '../db/drizzle-repository';
 import { createMediaAssetRepository } from '../db/media-assets';
 import { getAuthHandler } from './auth';
 import { createVerificationEmailSender } from './auth-email';
+import { loadInstructionAudienceGrants } from './instruction-sharing';
 import { getMigrationLogger } from './logger';
 import { parseOIDCProviders } from './oidc-config';
-import { createOwnerRepository } from './owner-repository';
+import { createInstructionAccessRepository } from './owner-repository';
 
 let sharedRepository: InstructionRepository | null = null;
 let sharedReadyDatabase: Promise<ReadyDatabase> | null = null;
@@ -48,7 +49,12 @@ export async function getRepository(
   if (!event || !useRuntimeConfig(event).auth.enabled)
     return repository;
 
-  return createOwnerRepository(repository, await getRequestUserId(event));
+  const ready = await getSharedDatabase();
+  return createInstructionAccessRepository(
+    repository,
+    await getRequestUserId(event),
+    ids => loadInstructionAudienceGrants(ready.database, ids),
+  );
 }
 
 export async function getMediaAssetRepository(event?: H3Event) {

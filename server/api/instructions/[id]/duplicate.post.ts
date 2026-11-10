@@ -7,7 +7,6 @@ import { getMediaStorage } from '../../../utils/media-storage';
 import { getMediaAssetRepository, getRepository, requireInstructionOwner } from '../../../utils/repository';
 
 export default defineEventHandler(async (event) => {
-  const ownerId = await requireInstructionOwner(event);
   const id = getRouterParam(event, 'id') ?? '';
   const repository = await getRepository(event);
   const source = await repository.getById(id);
@@ -17,6 +16,13 @@ export default defineEventHandler(async (event) => {
       statusMessage: 'Instruction not found',
     });
   }
+  if (useRuntimeConfig(event).auth.enabled && !source.permissions?.duplicate) {
+    throw createError({
+      statusCode: 404,
+      statusMessage: 'Instruction not found',
+    });
+  }
+  const ownerId = await requireInstructionOwner(event);
 
   const parsed = parseInstruction(source.yaml);
   if (!parsed.ok) {

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import type { InstructionPermissions } from '~/lib/instruction-store/types';
 import { computed, onMounted, ref } from 'vue';
 import IconArrowLeft from '~icons/tabler/arrow-left';
 import IconCopy from '~icons/tabler/copy';
@@ -18,6 +19,33 @@ const id = computed(() => route.params.id as string);
 const loading = ref(true);
 const fetchError = ref<string | null>(null);
 const saveError = ref<string | null>(null);
+const canEdit = ref(true);
+const canDuplicate = ref(true);
+const canDelete = ref(true);
+const canManageSharing = ref(false);
+
+interface AudienceActions {
+  view: boolean;
+  edit: boolean;
+  duplicate: boolean;
+}
+
+interface InstructionAudienceGrants {
+  public: AudienceActions;
+  registeredUsers: AudienceActions;
+}
+
+function emptySharing(): InstructionAudienceGrants {
+  return {
+    public: { view: false, edit: false, duplicate: false },
+    registeredUsers: { view: false, edit: false, duplicate: false },
+  };
+}
+
+const sharing = ref<InstructionAudienceGrants>(emptySharing());
+const originalSharing = ref<InstructionAudienceGrants>(emptySharing());
+const sharingError = ref<string | null>(null);
+const savingSharing = ref(false);
 
 const editor = useEditor();
 useUnsavedChangesGuard(editor.hasUnsavedChanges, t('app.unsavedChangesWarning'));
@@ -28,10 +56,26 @@ function handleBack() {
 
 onMounted(async () => {
   try {
-    const record = await $fetch<{ id: string; yaml: string }>(`/api/instructions/${id.value}`);
+    const record = await $fetch<{ id: string; yaml: string; permissions?: InstructionPermissions }>(`/api/instructions/${id.value}`);
+    if (record.permissions) {
+      canEdit.value = record.permissions.edit;
+      canDuplicate.value = record.permissions.duplicate;
+      canDelete.value = record.permissions.delete;
+      canManageSharing.value = record.permissions.manageSharing;
+    }
+    if (!canEdit.value) {
+      fetchError.value = t('editor.noEditPermission');
+      return;
+    }
+
     editor.updateYamlText(record.yaml);
     editor.switchToWizard();
     editor.markClean();
+    if (canManageSharing.value) {
+      const currentSharing = await $fetch<InstructionAudienceGrants>(`/api/instructions/${id.value}/sharing`);
+      sharing.value = structuredClone(currentSharing);
+      originalSharing.value = structuredClone(currentSharing);
+    }
   } catch (e) {
     fetchError.value = e instanceof Error
       ? e.message
@@ -40,6 +84,45 @@ onMounted(async () => {
     loading.value = false;
   }
 });
+
+function normalizeAudience(audience: keyof InstructionAudienceGrants) {
+  if (!sharing.value[audience].view) {
+    sharing.value[audience].edit = false;
+    sharing.value[audience].duplicate = false;
+  }
+}
+
+function changedAudienceGrants(): Partial<InstructionAudienceGrants> {
+  const changed: Partial<InstructionAudienceGrants> = {};
+  for (const audience of ['public', 'registeredUsers'] as const) {
+    if (JSON.stringify(sharing.value[audience]) !== JSON.stringify(originalSharing.value[audience]))
+      changed[audience] = { ...sharing.value[audience] };
+  }
+  return changed;
+}
+
+async function saveSharing() {
+  sharingError.value = null;
+  const changed = changedAudienceGrants();
+  if (Object.keys(changed).length === 0)
+    return;
+
+  savingSharing.value = true;
+  try {
+    const saved = await $fetch<InstructionAudienceGrants>(`/api/instructions/${id.value}/sharing`, {
+      method: 'PATCH',
+      body: changed,
+    });
+    sharing.value = structuredClone(saved);
+    originalSharing.value = structuredClone(saved);
+  } catch (e) {
+    sharingError.value = e instanceof Error
+      ? e.message
+      : t('editor.sharingSaveError');
+  } finally {
+    savingSharing.value = false;
+  }
+}
 
 async function handleSave() {
   saveError.value = null;
@@ -124,6 +207,7 @@ useHead({
       <div class="navbar-end col-span-2 row-start-2 w-full justify-end gap-1 md:w-1/2 md:gap-2">
         <LocaleSwitcher />
         <button
+          v-if="canDuplicate"
           class="btn btn-ghost btn-sm"
           :disabled="duplicating"
           :aria-label="t('app.duplicate')"
@@ -135,6 +219,7 @@ useHead({
           <span class="hidden md:inline">{{ t('app.duplicate') }}</span>
         </button>
         <button
+          v-if="canDelete"
           class="btn btn-ghost btn-sm mr-0 md:mr-2"
           :aria-label="t('app.delete')"
           :title="t('app.delete')"
@@ -176,6 +261,64 @@ useHead({
         <div v-if="duplicateError" class="alert alert-error">
           <span>{{ duplicateError }}</span>
         </div>
+        <section v-if="canManageSharing" class="card card-border bg-base-200">
+          <div class="card-body">
+            <h2 class="card-title">
+              {{ t('editor.sharingTitle') }}
+            </h2>
+            <p class="text-sm text-base-content/70">
+              {{ t('editor.sharingDescription') }}
+            </p>
+
+            <div class="grid gap-4 sm:grid-cols-2">
+              <fieldset class="fieldset rounded-box border border-base-300 p-4">
+                <legend class="fieldset-legend">
+                  {{ t('editor.publicAudience') }}
+                </legend>
+                <label class="label cursor-pointer justify-start gap-3">
+                  <input v-model="sharing.public.view" type="checkbox" class="checkbox" @change="normalizeAudience('public')">
+                  <span>{{ t('editor.shareView') }}</span>
+                </label>
+                <label class="label cursor-pointer justify-start gap-3">
+                  <input v-model="sharing.public.edit" type="checkbox" class="checkbox" :disabled="!sharing.public.view">
+                  <span>{{ t('editor.shareEdit') }}</span>
+                </label>
+                <label class="label cursor-pointer justify-start gap-3">
+                  <input v-model="sharing.public.duplicate" type="checkbox" class="checkbox" :disabled="!sharing.public.view">
+                  <span>{{ t('editor.shareDuplicate') }}</span>
+                </label>
+              </fieldset>
+
+              <fieldset class="fieldset rounded-box border border-base-300 p-4">
+                <legend class="fieldset-legend">
+                  {{ t('editor.registeredUsersAudience') }}
+                </legend>
+                <label class="label cursor-pointer justify-start gap-3">
+                  <input v-model="sharing.registeredUsers.view" type="checkbox" class="checkbox" @change="normalizeAudience('registeredUsers')">
+                  <span>{{ t('editor.shareView') }}</span>
+                </label>
+                <label class="label cursor-pointer justify-start gap-3">
+                  <input v-model="sharing.registeredUsers.edit" type="checkbox" class="checkbox" :disabled="!sharing.registeredUsers.view">
+                  <span>{{ t('editor.shareEdit') }}</span>
+                </label>
+                <label class="label cursor-pointer justify-start gap-3">
+                  <input v-model="sharing.registeredUsers.duplicate" type="checkbox" class="checkbox" :disabled="!sharing.registeredUsers.view">
+                  <span>{{ t('editor.shareDuplicate') }}</span>
+                </label>
+              </fieldset>
+            </div>
+
+            <div v-if="sharingError" role="alert" class="alert alert-error">
+              <span>{{ sharingError }}</span>
+            </div>
+            <div class="card-actions justify-end">
+              <button class="btn" :disabled="savingSharing || Object.keys(changedAudienceGrants()).length === 0" @click="saveSharing">
+                <span v-if="savingSharing" class="loading loading-spinner loading-xs" />
+                {{ t('editor.saveSharing') }}
+              </button>
+            </div>
+          </div>
+        </section>
         <InstructionAuthoring
           :editor="editor"
           :is-new="false"
