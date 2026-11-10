@@ -7,5 +7,6 @@ A Sharing Group is an audience for Instructions, not their owner: membership and
 - Users may belong to multiple Sharing Groups, and Group membership changes immediately affect Group-derived access.
 - All Users may create Groups by default; instance administrators may restrict creation to administrators.
 - Directory visibility and join requests are separate per-Group settings; non-members see only basic Group information.
+- The Instruction-sharing picker must not reveal directory-hidden Groups to non-members; it offers directory-visible Groups and Groups the Instruction Owner belongs to, preserving Group discovery privacy.
 - Deleting a Group removes its memberships and Instruction grants but preserves the Instructions and any other grants.
 - Deleting a User also deletes Sharing Groups they own, so account deletion must warn about affected Groups and access. Ownership transfer is not required for account deletion.
