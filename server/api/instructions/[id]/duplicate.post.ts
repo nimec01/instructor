@@ -4,9 +4,10 @@ import { parseInstruction } from '~/lib/instruction/yaml';
 import { instructionErrorMessage } from '../../../utils/instruction-error';
 import { discardStagedMedia, duplicateInstructionMedia, MediaServiceError, rewriteDuplicatedMedia } from '../../../utils/media-service';
 import { getMediaStorage } from '../../../utils/media-storage';
-import { getMediaAssetRepository, getRepository } from '../../../utils/repository';
+import { getMediaAssetRepository, getRepository, requireInstructionOwner } from '../../../utils/repository';
 
 export default defineEventHandler(async (event) => {
+  const ownerId = await requireInstructionOwner(event);
   const id = getRouterParam(event, 'id') ?? '';
   const repository = await getRepository(event);
   const source = await repository.getById(id);
@@ -39,7 +40,7 @@ export default defineEventHandler(async (event) => {
       : {};
     copiedAssetIds = Object.values(idMapping);
     const yaml = rewriteDuplicatedMedia(source.yaml, `Copy of ${parsed.data.name}`, idMapping);
-    const result = await createInstruction(repository, { yaml, id: targetId, draftId });
+    const result = await createInstruction(repository, { yaml, id: targetId, draftId, ownerId });
 
     if (!result.ok) {
       throw createError({

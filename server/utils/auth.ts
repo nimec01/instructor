@@ -21,7 +21,24 @@ export interface AuthConfiguration {
   secret: string;
 }
 
-export type AuthRequestHandler = (request: Request) => Promise<Response>;
+export interface AuthRequestHandler {
+  (request: Request): Promise<Response>;
+  getSession: (headers: Headers) => Promise<{ user: { id: string } } | null>;
+}
+
+const authHandlers = new WeakMap<InstructionDatabase, AuthRequestHandler>();
+
+export function getAuthHandler(
+  database: InstructionDatabase,
+  configuration: AuthConfiguration,
+): AuthRequestHandler {
+  let handler = authHandlers.get(database);
+  if (!handler) {
+    handler = createAuthHandler(database, configuration);
+    authHandlers.set(database, handler);
+  }
+  return handler;
+}
 
 const oidcRegistrationHeader = 'x-instructor-oidc-registration';
 
@@ -55,7 +72,12 @@ export function createAuthHandler(
   configuration: AuthConfiguration,
 ): AuthRequestHandler {
   if (!configuration.enabled) {
-    return async () => new Response(null, { status: 404 });
+    return Object.assign(
+      async () => new Response(null, { status: 404 }),
+      {
+        getSession: async () => null,
+      },
+    );
   }
 
   if (configuration.secret.length < 32)
@@ -198,7 +220,7 @@ export function createAuthHandler(
     })
     .run();
 
-  return async (request) => {
+  const handler: AuthRequestHandler = Object.assign(async (request: Request) => {
     await registrationPolicyReady;
     const url = new URL(request.url);
     if (url.pathname.endsWith('/sign-up/email')) {
@@ -263,7 +285,14 @@ export function createAuthHandler(
     }
 
     return auth.handler(request);
-  };
+  }, {
+    async getSession(headers: Headers) {
+      await registrationPolicyReady;
+      return auth.api.getSession({ headers });
+    },
+  });
+
+  return handler;
 }
 
 function authError(message: string, status: number): Response {

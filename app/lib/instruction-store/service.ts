@@ -9,6 +9,7 @@ export interface CreateInstructionInput {
   yaml: string;
   draftId?: string;
   id?: string;
+  ownerId?: string | null;
 }
 
 export interface UpdateInstructionInput {
@@ -157,6 +158,7 @@ export async function createInstruction(
 
   const record: InstructionRecord = {
     id: input.id ?? uuidv7(),
+    ownerId: input.ownerId ?? null,
     yaml: input.yaml,
     ...extractInstructionMetadata(parsed.instruction),
     createdAt: now,

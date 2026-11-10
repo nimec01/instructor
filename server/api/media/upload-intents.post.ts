@@ -1,8 +1,9 @@
 import { createUploadIntent, MediaServiceError } from '../../utils/media-service';
 import { getMediaStorage } from '../../utils/media-storage';
-import { getMediaAssetRepository, getRepository } from '../../utils/repository';
+import { getMediaAssetRepository, getRepository, requireInstructionOwner } from '../../utils/repository';
 
 export default defineEventHandler(async (event) => {
+  await requireInstructionOwner(event);
   const body = await readBody<{
     filename?: unknown;
     contentType?: unknown;

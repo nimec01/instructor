@@ -21,6 +21,19 @@ useHead({
   title: t('app.instructions'),
 });
 
+const { data: authConfig } = await useFetch('/api/auth/config', {
+  key: 'auth-config',
+});
+
+const { data: session } = await useFetch<{ user: { id: string } } | null>('/api/auth/get-session', {
+  key: 'auth-session',
+  immediate: authConfig.value?.enabled ?? false,
+});
+
+const canCreateInstruction = computed(
+  () => !authConfig.value?.enabled || Boolean(session.value?.user),
+);
+
 const { data: records, status, error } = await useFetch('/api/instructions');
 
 function queryString(value: unknown): string {
@@ -189,7 +202,7 @@ function typeLabel(type: string): string {
       </div>
       <div class="navbar-end gap-2">
         <LocaleSwitcher />
-        <NuxtLink :to="localePath('/instruction/new')" class="btn btn-primary btn-sm">
+        <NuxtLink v-if="canCreateInstruction" :to="localePath('/instruction/new')" class="btn btn-primary btn-sm">
           <IconPlus class="h-4 w-4" />
           {{ t('app.newInstruction') }}
         </NuxtLink>
@@ -288,7 +301,7 @@ function typeLabel(type: string): string {
             <p class="py-4 text-base-content/70">
               {{ t('home.noInstructionsDescription') }}
             </p>
-            <NuxtLink :to="localePath('/instruction/new')" class="btn btn-primary">
+            <NuxtLink v-if="canCreateInstruction" :to="localePath('/instruction/new')" class="btn btn-primary">
               {{ t('app.createInstruction') }}
             </NuxtLink>
           </div>

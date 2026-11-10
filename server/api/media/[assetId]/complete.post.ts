@@ -1,8 +1,9 @@
 import { completeUpload, MediaServiceError } from '../../../utils/media-service';
 import { getMediaStorage } from '../../../utils/media-storage';
-import { getMediaAssetRepository } from '../../../utils/repository';
+import { getMediaAssetRepository, requireInstructionOwner } from '../../../utils/repository';
 
 export default defineEventHandler(async (event) => {
+  await requireInstructionOwner(event);
   const assetId = getRouterParam(event, 'assetId') ?? '';
   const body = await readBody<{ draftId?: unknown }>(event);
 

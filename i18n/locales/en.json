@@ -22,6 +22,7 @@
   },
   "auth": {
     "signIn": "Sign in",
+    "signInRequiredToCreateInstruction": "Sign in to create an Instruction.",
     "signingIn": "Signing in…",
     "signOut": "Sign out",
     "createAccount": "Create account",

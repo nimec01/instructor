@@ -22,6 +22,7 @@
   },
   "auth": {
     "signIn": "Anmelden",
+    "signInRequiredToCreateInstruction": "Melden Sie sich an, um eine Anleitung zu erstellen.",
     "signingIn": "Anmeldung läuft…",
     "signOut": "Abmelden",
     "createAccount": "Konto erstellen",

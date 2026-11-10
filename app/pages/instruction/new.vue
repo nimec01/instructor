@@ -12,6 +12,19 @@ const editor = useEditor();
 const { t } = useI18n();
 const localePath = useLocalePath();
 
+const { data: authConfig } = await useFetch('/api/auth/config', {
+  key: 'auth-config',
+});
+
+const { data: session } = await useFetch<{ user: { id: string } } | null>('/api/auth/get-session', {
+  key: 'auth-session',
+  immediate: authConfig.value?.enabled ?? false,
+});
+
+const requiresSignIn = computed(
+  () => Boolean(authConfig.value?.enabled && !session.value?.user),
+);
+
 useUnsavedChangesGuard(editor.hasUnsavedChanges, t('app.unsavedChangesWarning'));
 
 const saveError = ref<string | null>(null);
@@ -39,7 +52,17 @@ useHead({
 </script>
 
 <template>
-  <div class="min-h-screen bg-base-100">
+  <div v-if="requiresSignIn" class="min-h-screen bg-base-100">
+    <main id="main-content" class="flex justify-center p-6">
+      <div role="alert" class="alert alert-info max-w-md">
+        <span>{{ t('auth.signInRequiredToCreateInstruction') }}</span>
+        <NuxtLink :to="localePath('/login')" class="link">
+          {{ t('auth.signIn') }}
+        </NuxtLink>
+      </div>
+    </main>
+  </div>
+  <div v-else class="min-h-screen bg-base-100">
     <div class="navbar grid grid-cols-[auto_minmax(0,1fr)] gap-x-2 gap-y-1 bg-base-200 px-3 py-2 md:flex md:px-4">
       <div class="navbar-start col-start-1 row-start-1 w-auto md:w-1/2">
         <button class="btn btn-ghost" @click="handleBack">

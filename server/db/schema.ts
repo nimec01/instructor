@@ -1,5 +1,21 @@
 import { index, integer, sqliteTable, text, uniqueIndex } from 'drizzle-orm/sqlite-core';
 
+export const authUserTable = sqliteTable('user', {
+  id: text('id').primaryKey(),
+  name: text('name').notNull(),
+  email: text('email').notNull(),
+  emailVerified: integer('email_verified', { mode: 'boolean' }).notNull().default(false),
+  image: text('image'),
+  createdAt: integer('created_at', { mode: 'timestamp' }).notNull(),
+  updatedAt: integer('updated_at', { mode: 'timestamp' }).notNull(),
+  username: text('username').notNull(),
+  displayUsername: text('display_username'),
+  role: text('role').notNull().default('user'),
+}, table => [
+  uniqueIndex('user_email_unique').on(table.email),
+  uniqueIndex('user_username_unique').on(table.username),
+]);
+
 export const instructionsTable = sqliteTable('instructions', {
   id: text('id').primaryKey(),
   yaml: text('yaml').notNull(),
@@ -10,7 +26,10 @@ export const instructionsTable = sqliteTable('instructions', {
   estimatedDuration: text('estimated_duration'),
   createdAt: integer('created_at', { mode: 'timestamp' }).notNull(),
   updatedAt: integer('updated_at', { mode: 'timestamp' }).notNull(),
-});
+  ownerId: text('owner_id').references(() => authUserTable.id, { onDelete: 'cascade' }),
+}, table => [
+  index('instructions_owner_id_idx').on(table.ownerId),
+]);
 
 export const mediaAssetsTable = sqliteTable('media_assets', {
   id: text('id').primaryKey(),
@@ -30,22 +49,6 @@ export const mediaAssetsTable = sqliteTable('media_assets', {
   uniqueIndex('media_assets_object_key_unique').on(table.objectKey),
   index('media_assets_instruction_id_idx').on(table.instructionId),
   index('media_assets_cleanup_idx').on(table.status, table.createdAt),
-]);
-
-export const authUserTable = sqliteTable('user', {
-  id: text('id').primaryKey(),
-  name: text('name').notNull(),
-  email: text('email').notNull(),
-  emailVerified: integer('email_verified', { mode: 'boolean' }).notNull().default(false),
-  image: text('image'),
-  createdAt: integer('created_at', { mode: 'timestamp' }).notNull(),
-  updatedAt: integer('updated_at', { mode: 'timestamp' }).notNull(),
-  username: text('username').notNull(),
-  displayUsername: text('display_username'),
-  role: text('role').notNull().default('user'),
-}, table => [
-  uniqueIndex('user_email_unique').on(table.email),
-  uniqueIndex('user_username_unique').on(table.username),
 ]);
 
 export const authSessionTable = sqliteTable('session', {
