@@ -16,7 +16,7 @@ const providers: OAuth2Server[] = [];
 
 interface ProviderProfile {
   email: string;
-  emailVerified: boolean;
+  emailVerified?: boolean;
   name: string;
   subject: string;
 }
@@ -27,7 +27,7 @@ interface ControlledOidcProvider {
 }
 
 interface TestAuthOptions {
-  emailVerificationPolicy?: 'provider' | 'application';
+  emailVerificationPolicy?: 'provider' | 'application' | 'none';
   emailVerificationRequired?: boolean;
   selfRegistrationEnabled?: boolean;
   usernamePasswordEnabled?: boolean;
@@ -366,6 +366,48 @@ describe('oIDC account authentication', () => {
     expect(signedInCallback.headers.getSetCookie().some(
       cookie => cookie.startsWith('better-auth.session_token='),
     )).toBe(true);
+  });
+
+  it.each([false, undefined])('allows OIDC sign-in without email verification when email_verified is %s', async (emailVerified) => {
+    const provider = await createControlledOidcProvider();
+    provider.setProfile({
+      email: 'unverified@example.test',
+      emailVerified,
+      name: 'Unverified User',
+      subject: 'unverified-subject',
+    });
+    const verificationEmails: string[] = [];
+    const handler = await createTestAuth(provider.discoveryUrl, {
+      emailVerificationPolicy: 'none',
+      emailVerificationRequired: true,
+      verificationEmailSender: async (email) => {
+        verificationEmails.push(email);
+      },
+    });
+
+    const callback = await completeOidcSignIn(handler, 'test-oidc', {
+      bootstrapToken: 'private-bootstrap-token',
+      username: 'unverified_user',
+      displayName: 'Unverified User',
+    });
+    const sessionCookie = callback.headers.getSetCookie()
+      .find(cookie => cookie.startsWith('better-auth.session_token='));
+    expect(sessionCookie).toBeDefined();
+    expect(verificationEmails).toEqual([]);
+    if (!sessionCookie)
+      throw new Error('The OIDC callback did not issue a session cookie.');
+
+    const sessionResponse = await handler(new Request('http://localhost/api/auth/get-session', {
+      headers: {
+        cookie: sessionCookie.split(';')[0] ?? sessionCookie,
+      },
+    }));
+    expect(await sessionResponse.json()).toMatchObject({
+      user: {
+        email: 'unverified@example.test',
+        emailVerified: false,
+      },
+    });
   });
 
   it('does not merge by email and requires an authenticated request to link an OIDC identity', async () => {

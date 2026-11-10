@@ -155,7 +155,10 @@ and `email` scopes.
 Set `emailVerificationPolicy` to `provider` to require a valid provider ID
 token with `email_verified: true`. Set it to `application` to require the
 existing application email-verification policy and SMTP configuration; users
-must verify the email sent by Instructor before receiving a session. The first
+must verify the email sent by Instructor before receiving a session. Set it to
+`none` to allow sign-in without email verification; Instructor will not send a
+verification email or mark the email verified for that provider. This does not
+disable email verification for username/password accounts. The first
 OIDC account requires the same private bootstrap token as username/password
 registration. The token is checked by Instructor before redirecting and is not
 sent to the identity provider. Later OIDC registrations follow

@@ -87,6 +87,11 @@ export function createAuthHandler(
   if (configuration.emailVerificationRequired && !configuration.verificationEmailSender) {
     throw new Error('Email verification requires a configured verification email sender.');
   }
+  const oidcProvidersWithoutEmailVerification = new Set(
+    configuration.oidcProviders
+      ?.filter(provider => provider.emailVerificationPolicy === 'none')
+      .map(provider => provider.providerId),
+  );
   if (configuration.oidcProviders?.some(provider => provider.emailVerificationPolicy === 'application')
     && (!configuration.emailVerificationRequired || !configuration.verificationEmailSender)) {
     throw new Error('OIDC application email verification requires a configured verification email sender.');
@@ -114,7 +119,18 @@ export function createAuthHandler(
       ? {
           sendOnSignUp: true,
           sendOnSignIn: true,
-          sendVerificationEmail: async ({ user, url }) => configuration.verificationEmailSender!(user.email, url),
+          sendVerificationEmail: async ({ user, url }, request) => {
+            const pathname = request?.url
+              ? new URL(request.url).pathname
+              : undefined;
+            if (pathname && [...oidcProvidersWithoutEmailVerification].some(
+              providerId => pathname.endsWith(`/callback/${providerId}`),
+            )) {
+              return;
+            }
+
+            return configuration.verificationEmailSender!(user.email, url);
+          },
         }
       : undefined,
     databaseHooks: {
@@ -186,7 +202,7 @@ export function createAuthHandler(
                 ],
                 disableImplicitSignUp: true,
                 requireIdTokenVerification: true,
-                requireEmailVerification: true,
+                requireEmailVerification: provider.emailVerificationPolicy !== 'none',
                 mapProfileToUser: (profile) => {
                   const emailVerified = profile.emailVerified === true;
                   if (provider.emailVerificationPolicy === 'provider' && !emailVerified) {

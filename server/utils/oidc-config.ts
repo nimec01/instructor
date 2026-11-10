@@ -11,7 +11,7 @@ const oidcProviderSchema = z.object({
   clientId: z.string().min(1),
   clientSecret: z.string().min(1),
   scopes: z.array(z.string().min(1)).optional(),
-  emailVerificationPolicy: z.enum(['provider', 'application']),
+  emailVerificationPolicy: z.enum(['provider', 'application', 'none']),
 });
 
 export type OIDCProviderConfiguration = z.infer<typeof oidcProviderSchema>;

@@ -39,6 +39,21 @@ describe('host OIDC configuration', () => {
     expect(parseOIDCProviders(providers)).toEqual(providers);
   });
 
+  it('accepts the no-verification email policy', () => {
+    expect(parseOIDCProviders([
+      {
+        providerId: 'company',
+        name: 'Company SSO',
+        discoveryUrl: 'https://idp.example.test/.well-known/openid-configuration',
+        clientId: 'client-id',
+        clientSecret: 'client-secret',
+        emailVerificationPolicy: 'none',
+      },
+    ])).toMatchObject([
+      { emailVerificationPolicy: 'none' },
+    ]);
+  });
+
   it('rejects insecure discovery URLs outside loopback development providers', () => {
     expect(() => parseOIDCProviders(JSON.stringify([
       {
