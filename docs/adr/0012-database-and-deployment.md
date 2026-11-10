@@ -19,18 +19,22 @@ source of truth for authored content; media objects themselves live in private
 S3-compatible storage, while the `media_assets` table tracks their UUIDs,
 ownership, verification state, and opaque object keys.
 
-For now the database driver is **libSQL (SQLite variant) via Drizzle**. Media
-storage is configured server-side with the S3-compatible endpoint, bucket,
-region, credentials, and path-style access settings. Browser uploads and
-playback reads use short-lived signed requests; storage credentials are never
-sent to the browser.
+For now the database driver is **libSQL (SQLite variant) via Drizzle**. The
+same database also stores Better Auth users, accounts, sessions, verification
+state, and instance-auth policy when account authentication is enabled. The
+Better Auth Drizzle adapter and migrations have been exercised against
+file-backed libSQL. Media storage is configured server-side with the
+S3-compatible endpoint, bucket, region, credentials, and path-style access
+settings. Browser uploads and playback reads use short-lived signed requests;
+storage credentials are never sent to the browser.
 
 Deployment uses **server-rendered routes** (Nitro server routes), not a static
 export. Playback state, per ADR-0006, remains in browser `localStorage`.
 
 ## Consequences
 
-- A single Drizzle schema serves the instruction and media metadata tables.
+- A single Drizzle schema serves instruction, media metadata, and optional auth
+  tables.
 - Local development uses file-backed libSQL and a separately configured
   S3-compatible service such as S3ninja.
 - Server routes are required for upload verification, ownership checks, signed

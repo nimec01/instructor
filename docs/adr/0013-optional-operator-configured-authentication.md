@@ -1,9 +1,23 @@
 # Optional Operator-Configured Authentication
 
-Installations may remain account-free and deployment-wide, or enable account-based sharing. Account-enabled deployments use Better Auth with Drizzle and the existing libSQL database; the host configures username/password and generic OIDC providers through deployment settings, and may require authentication for all application content, overriding anonymous access to public Instructions. Since Better Auth documents its Drizzle adapter for SQLite but does not explicitly guarantee libSQL, the integration is conditional on a focused adapter and migration test using Drizzle tooling.
+Installations remain account-free by default, or enable account authentication
+through host configuration using Better Auth, Drizzle, and the existing
+libSQL database. The adapter and migrations have been validated against
+file-backed libSQL; enabling account authentication is distinct from requiring
+authentication across the application, which remains a separate follow-up.
 
 **Consequences**
 
-- OIDC providers and authentication settings are changed through deployment configuration, not the application UI.
-- Login, provider callbacks, and explicitly enabled signup or first-administrator setup remain reachable when the application requires authentication.
-- Behind the authentication gate, public Instructions are available to all signed-in Users rather than anonymous visitors; external crawlers cannot access the gated application.
+- Username/password sign-in is separately configurable. OIDC is a follow-up
+  provider and must use the same registration policy and one-time initial
+  administrator assignment.
+- The first account always requires a private host-configured bootstrap token;
+  later self-registration is disabled by default and controlled by the host.
+- SQLite triggers enforce the registration policy and initial-administrator
+  claim atomically across concurrent signups.
+- Email verification is optional and disabled by default. Requiring it also
+  requires host-configured SMTP delivery.
+- Provider settings and authentication policy are configured by the host, not
+  through the application UI.
+- If an application-wide authentication gate is added, sign-in, provider
+  callbacks, and explicitly enabled account setup must remain reachable.
