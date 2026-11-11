@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { getAuthErrorMessage, getOidcVerificationMessage } from '~/lib/auth';
+import { getOidcVerificationMessage, getSignInErrorMessage } from '~/lib/auth';
 
 const { t } = useI18n();
 const localePath = useLocalePath();
@@ -9,7 +9,7 @@ useHead({
   title: t('auth.signIn'),
 });
 
-const { data: authConfig } = await useFetch('/api/auth/config', {
+const { data: authConfig, error: authConfigError } = await useFetch('/api/auth/config', {
   key: 'auth-config',
 });
 
@@ -29,7 +29,7 @@ const oidcVerificationMessage = computed(() => getOidcVerificationMessage(
   key => t(key),
 ));
 if (typeof route.query.error === 'string' && !oidcVerificationMessage.value)
-  oidcErrorMessage.value = t('auth.providerSignInError');
+  oidcErrorMessage.value = t('auth.signInFailed');
 
 async function signIn() {
   submitting.value = true;
@@ -50,7 +50,7 @@ async function signIn() {
     await refreshNuxtData('auth-session');
     await navigateTo(localePath('/'));
   } catch (error) {
-    errorMessage.value = getAuthErrorMessage(error, t('auth.unexpectedError'));
+    errorMessage.value = getSignInErrorMessage(error, key => t(key));
   } finally {
     submitting.value = false;
   }
@@ -85,7 +85,7 @@ async function signInWithOidc() {
 
     window.location.assign(response.url);
   } catch (error) {
-    oidcErrorMessage.value = getAuthErrorMessage(error, t('auth.unexpectedError'));
+    oidcErrorMessage.value = getSignInErrorMessage(error, key => t(key));
     oidcSubmittingProvider.value = '';
   }
 }
@@ -99,8 +99,11 @@ async function signInWithOidc() {
           {{ t('auth.signIn') }}
         </h1>
 
+        <div v-if="authConfigError" role="alert" class="alert alert-info">
+          {{ t('auth.signInUnavailable') }}
+        </div>
         <div
-          v-if="!authConfig?.enabled || (!authConfig.usernamePasswordEnabled && !authConfig.oidcProviders?.length)"
+          v-else-if="!authConfig?.enabled || (!authConfig.usernamePasswordEnabled && !authConfig.oidcProviders?.length)"
           role="alert"
           class="alert alert-info"
         >
