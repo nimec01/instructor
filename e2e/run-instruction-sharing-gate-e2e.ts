@@ -21,6 +21,7 @@ async function runInstructionSharingGateE2e() {
         DATABASE_URL: `file:${join(testDataDirectory, 'local.db')}`,
         NUXT_AUTH_REQUIRED: 'true',
         NUXT_AUTH_ENABLED: 'true',
+        NUXT_AUTH_EMAIL_VERIFICATION_REQUIRED: 'false',
         NUXT_AUTH_USERNAME_PASSWORD_ENABLED: 'true',
         NUXT_AUTH_SELF_REGISTRATION_ENABLED: 'true',
         NUXT_AUTH_OIDC_PROVIDERS: '[]',
