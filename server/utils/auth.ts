@@ -169,6 +169,7 @@ export function createAuthHandler(
     account: {
       accountLinking: {
         disableImplicitLinking: true,
+        trustedProviders: (configuration.oidcProviders?.map(provider => provider.providerId) || []),
       },
     },
     plugins: [
