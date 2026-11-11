@@ -230,4 +230,43 @@ describe('account authentication', () => {
     }));
     expect(signInAfterVerification.status).toBe(200);
   });
+
+  it('reports failed verification delivery without creating a usable session', async () => {
+    let deliveryAttempts = 0;
+    const handler = await createTestAuth({
+      enabled: true,
+      usernamePasswordEnabled: true,
+      selfRegistrationEnabled: false,
+      bootstrapToken: 'private-bootstrap-token',
+      emailVerificationRequired: true,
+      verificationEmailSender: async () => {
+        deliveryAttempts += 1;
+        throw new Error('SMTP authentication failed: private-mail-password');
+      },
+    });
+
+    const signupResponse = await handler(authRequest('/sign-up/email', {
+      email: 'delivery-failure@example.test',
+      name: 'Delivery Failure',
+      password: 'a-safe-test-password',
+      username: 'deliveryfailure',
+      bootstrapToken: 'private-bootstrap-token',
+    }));
+
+    expect(signupResponse.status).toBeGreaterThanOrEqual(400);
+    expect(signupResponse.headers.get('set-cookie')).toBeNull();
+    const signupBody = await signupResponse.json() as { message?: string };
+    expect(signupBody.message).toBe('We could not send your verification email. Try signing in to request another email.');
+    expect(signupBody.message).not.toContain('private-mail-password');
+    expect(deliveryAttempts).toBe(1);
+
+    const signInResponse = await handler(authRequest('/sign-in/username', {
+      username: 'deliveryfailure',
+      password: 'a-safe-test-password',
+    }));
+
+    expect(signInResponse.status).toBe(403);
+    expect(signInResponse.headers.get('set-cookie')).toBeNull();
+    expect(deliveryAttempts).toBe(2);
+  });
 });

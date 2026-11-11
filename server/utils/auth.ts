@@ -27,6 +27,8 @@ export interface AuthRequestHandler {
 }
 
 const authHandlers = new WeakMap<InstructionDatabase, AuthRequestHandler>();
+const verificationRequestIdHeader = 'x-instructor-verification-request-id';
+const verificationDeliveryFailureMessage = 'We could not send your verification email. Try signing in to request another email.';
 
 export function getAuthHandler(
   database: InstructionDatabase,
@@ -97,6 +99,9 @@ export function createAuthHandler(
     throw new Error('OIDC application email verification requires a configured verification email sender.');
   }
 
+  const failedVerificationEmailRequests = new Set<string>();
+  let verificationRequestSequence = 0;
+
   const auth = betterAuth({
     appName: 'Instructor',
     baseURL: configuration.baseURL,
@@ -129,7 +134,14 @@ export function createAuthHandler(
               return;
             }
 
-            return configuration.verificationEmailSender!(user.email, url);
+            try {
+              await configuration.verificationEmailSender!(user.email, url);
+            } catch {
+              const verificationRequestId = request?.headers.get(verificationRequestIdHeader);
+              if (verificationRequestId)
+                failedVerificationEmailRequests.add(verificationRequestId);
+              throw new Error('Verification email delivery failed.');
+            }
           },
         }
       : undefined,
@@ -251,7 +263,13 @@ export function createAuthHandler(
         return authError('Self-registration is disabled.', 403);
       }
 
-      const response = await auth.handler(withoutBootstrapToken(request, requestBody));
+      const verificationRequestId = configuration.emailVerificationRequired
+        ? String(++verificationRequestSequence)
+        : undefined;
+      const response = await auth.handler(withoutBootstrapToken(request, requestBody, verificationRequestId));
+      if (verificationRequestId && failedVerificationEmailRequests.delete(verificationRequestId))
+        return authError(verificationDeliveryFailureMessage, 502);
+
       if (response.status === 422 && !usersExist && !configuration.selfRegistrationEnabled) {
         if (await hasRegisteredUsers(database))
           return authError('Self-registration is disabled.', 403);
@@ -328,12 +346,19 @@ async function readRegistrationBody(request: Request): Promise<Record<string, un
   return body as Record<string, unknown>;
 }
 
-function withoutBootstrapToken(request: Request, body: Record<string, unknown>): Request {
+function withoutBootstrapToken(
+  request: Request,
+  body: Record<string, unknown>,
+  verificationRequestId?: string,
+): Request {
   const { bootstrapToken: _bootstrapToken, ...registration } = body;
+  const headers = new Headers(request.headers);
+  if (verificationRequestId)
+    headers.set(verificationRequestIdHeader, verificationRequestId);
 
   return new Request(request.url, {
     method: request.method,
-    headers: request.headers,
+    headers,
     body: JSON.stringify(registration),
   });
 }
