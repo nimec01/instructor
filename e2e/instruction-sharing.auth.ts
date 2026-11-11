@@ -423,7 +423,7 @@ test('warns before sharing a parent whose nested instruction is inaccessible', a
     await ownerPage.getByRole('button', { name: 'Apply sharing' }).click();
     await expect(ownerPage.getByRole('alert')).toContainText('Some nested instructions will not be accessible');
     await ownerPage.getByRole('button', {
-      name: 'Apply sharing and grant view access to nested instructions',
+      name: /Apply sharing and grant view access to \d+ nested instructions you own/,
     }).click();
     const childGrants = await owner.request.get(`/api/instructions/${childId}/sharing`);
     expect(childGrants.status()).toBe(200);
@@ -438,6 +438,83 @@ test('warns before sharing a parent whose nested instruction is inaccessible', a
     if (childId)
       await owner.request.delete(`/api/instructions/${childId}`);
     await owner.close();
+    await reader.close();
+  }
+});
+
+test('nested sharing cannot grant access to another Owner\'s Instruction', async ({ browser }) => {
+  const suffix = Date.now();
+  const childOwner = await browser.newContext();
+  const parentOwner = await browser.newContext();
+  const reader = await browser.newContext();
+  let childId: string | undefined;
+  let parentId: string | undefined;
+
+  try {
+    await registerUser(childOwner, 'kid_owner', 'Nested Child Owner', suffix);
+    await registerUser(parentOwner, 'parent_owner', 'Nested Parent Owner', suffix);
+    await registerUser(reader, 'outsider', 'Nested External Reader', suffix);
+
+    const child = await childOwner.request.post('/api/instructions', {
+      data: { yaml: `name: Separately Owned Child ${suffix}\nsteps:\n  - text: Child private detail\n` },
+    });
+    expect(child.status(), await child.text()).toBe(201);
+    childId = (await child.json() as { id: string }).id;
+    const initialGrant = await childOwner.request.patch(`/api/instructions/${childId}/sharing`, {
+      data: {
+        public: { view: true, edit: false, duplicate: false },
+      },
+    });
+    expect(initialGrant.status(), await initialGrant.text()).toBe(200);
+
+    const parent = await parentOwner.request.post('/api/instructions', {
+      data: {
+        yaml: `name: Separately Owned Parent ${suffix}\nsteps:\n  - text: Start child\n    instruction: ${childId}\n`,
+      },
+    });
+    expect(parent.status(), await parent.text()).toBe(201);
+    parentId = (await parent.json() as { id: string }).id;
+    const revokeChild = await childOwner.request.patch(`/api/instructions/${childId}/sharing`, {
+      data: {
+        public: { view: false, edit: false, duplicate: false },
+      },
+    });
+    expect(revokeChild.status(), await revokeChild.text()).toBe(200);
+
+    const ownerPage = await parentOwner.newPage();
+    await ownerPage.goto(`/instruction/${parentId}/edit`, { waitUntil: 'networkidle' });
+    await ownerPage.getByRole('button', { name: 'Sharing options' }).click();
+    const registeredAudience = ownerPage.locator('fieldset').filter({
+      has: ownerPage.getByText('All registered Users', { exact: true }),
+    });
+    await registeredAudience.getByRole('checkbox', { name: 'View' }).check();
+    await ownerPage.getByRole('button', { name: 'Apply sharing' }).click();
+    await expect(ownerPage.getByRole('alert')).toContainText('Their owners must grant access');
+    await expect(ownerPage.getByRole('button', {
+      name: /Apply sharing and grant view access/,
+    })).toHaveCount(0);
+
+    const grantsBeforeApply = await childOwner.request.get(`/api/instructions/${childId}/sharing`);
+    expect(await grantsBeforeApply.json()).toMatchObject({
+      public: { view: false, edit: false, duplicate: false },
+      registeredUsers: { view: false, edit: false, duplicate: false },
+    });
+
+    await ownerPage.getByRole('button', { name: 'Apply sharing only' }).click();
+    expect((await reader.request.get(`/api/instructions/${parentId}`)).status()).toBe(200);
+    expect((await reader.request.get(`/api/instructions/${childId}`)).status()).toBe(404);
+    const grantsAfterApply = await childOwner.request.get(`/api/instructions/${childId}/sharing`);
+    expect(await grantsAfterApply.json()).toMatchObject({
+      public: { view: false, edit: false, duplicate: false },
+      registeredUsers: { view: false, edit: false, duplicate: false },
+    });
+  } finally {
+    if (parentId)
+      await parentOwner.request.delete(`/api/instructions/${parentId}`);
+    if (childId)
+      await childOwner.request.delete(`/api/instructions/${childId}`);
+    await childOwner.close();
+    await parentOwner.close();
     await reader.close();
   }
 });

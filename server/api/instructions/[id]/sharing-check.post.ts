@@ -1,6 +1,6 @@
 import { parseInstruction } from '~/lib/instruction/yaml';
-import { collectNestedInstructionIds } from '../../../utils/instruction-nesting';
-import { audienceHasViewGrant, emptyInstructionAudienceGrants, loadInstructionAudienceGrants, parseAudienceGrantPatch } from '../../../utils/instruction-sharing';
+import { planNestedInstructionAccess } from '../../../utils/instruction-nesting';
+import { parseAudienceGrantPatch } from '../../../utils/instruction-sharing';
 import { getBaseRepository, getRepository, getSharedDatabase, requireInstructionOwner } from '../../../utils/repository';
 
 export default defineEventHandler(async (event) => {
@@ -21,22 +21,16 @@ export default defineEventHandler(async (event) => {
   if (!parsed.ok)
     throw createError({ statusCode: 409, statusMessage: 'Instruction YAML is invalid' });
 
-  const nestedIds = await collectNestedInstructionIds(parsed.data, await getBaseRepository(event));
-  const grants = await loadInstructionAudienceGrants((await getSharedDatabase()).database, nestedIds);
-  const inaccessibleIds = new Set<string>();
-
-  for (const nestedId of nestedIds) {
-    const childGrants = grants.get(nestedId) ?? emptyInstructionAudienceGrants();
-    if (
-      (patch.public?.view && !audienceHasViewGrant(childGrants, 'public'))
-      || (patch.registeredUsers?.view && !audienceHasViewGrant(childGrants, 'registeredUsers'))
-      || Object.entries(patch.groups ?? {}).some(([groupId, actions]) =>
-        actions.view && !audienceHasViewGrant(childGrants, { groupId }),
-      )
-    ) {
-      inaccessibleIds.add(nestedId);
-    }
-  }
-
-  return { inaccessibleNestedInstructionCount: inaccessibleIds.size };
+  const plan = await planNestedInstructionAccess(
+    parsed.data,
+    ownerId,
+    patch,
+    await getBaseRepository(event),
+    (await getSharedDatabase()).database,
+  );
+  return {
+    inaccessibleNestedInstructionCount: plan.inaccessibleInstructionCount,
+    grantableNestedInstructionCount: plan.grantableInstructionCount,
+    ungrantableNestedInstructionCount: plan.ungrantableInstructionCount,
+  };
 });

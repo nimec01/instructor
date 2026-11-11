@@ -62,6 +62,8 @@ const sharingError = ref<string | null>(null);
 const savingSharing = ref(false);
 const pendingSharingPatch = ref<Partial<InstructionAudienceGrants> | null>(null);
 const sharingNestedWarningCount = ref(0);
+const grantableNestedInstructionCount = ref(0);
+const ungrantableNestedInstructionCount = ref(0);
 
 const editor = useEditor();
 useUnsavedChangesGuard(editor.hasUnsavedChanges, t('app.unsavedChangesWarning'));
@@ -69,6 +71,8 @@ useUnsavedChangesGuard(editor.hasUnsavedChanges, t('app.unsavedChangesWarning'))
 watch(sharing, () => {
   pendingSharingPatch.value = null;
   sharingNestedWarningCount.value = 0;
+  grantableNestedInstructionCount.value = 0;
+  ungrantableNestedInstructionCount.value = 0;
 }, { deep: true });
 
 function handleBack() {
@@ -172,6 +176,8 @@ async function applySharing(patch: Partial<InstructionAudienceGrants>, includeNe
     originalSharing.value = structuredClone(saved);
     pendingSharingPatch.value = null;
     sharingNestedWarningCount.value = 0;
+    grantableNestedInstructionCount.value = 0;
+    ungrantableNestedInstructionCount.value = 0;
   } catch (e) {
     sharingError.value = e instanceof Error
       ? e.message
@@ -190,19 +196,27 @@ async function saveSharing() {
   sharingError.value = null;
   pendingSharingPatch.value = null;
   sharingNestedWarningCount.value = 0;
+  grantableNestedInstructionCount.value = 0;
+  ungrantableNestedInstructionCount.value = 0;
   const changed = changedAudienceGrants();
   if (Object.keys(changed).length === 0)
     return;
 
   savingSharing.value = true;
   try {
-    const preview = await $fetch<{ inaccessibleNestedInstructionCount: number }>(`/api/instructions/${id.value}/sharing-check`, {
+    const preview = await $fetch<{
+      inaccessibleNestedInstructionCount: number;
+      grantableNestedInstructionCount: number;
+      ungrantableNestedInstructionCount: number;
+    }>(`/api/instructions/${id.value}/sharing-check`, {
       method: 'POST',
       body: changed,
     });
     if (preview.inaccessibleNestedInstructionCount > 0) {
       pendingSharingPatch.value = changed;
       sharingNestedWarningCount.value = preview.inaccessibleNestedInstructionCount;
+      grantableNestedInstructionCount.value = preview.grantableNestedInstructionCount;
+      ungrantableNestedInstructionCount.value = preview.ungrantableNestedInstructionCount;
       return;
     }
 
@@ -450,12 +464,20 @@ useHead({
             </div>
             <div v-if="sharingNestedWarningCount" role="alert" class="alert alert-warning">
               <span>{{ t('editor.nestedSharingWarning', { count: sharingNestedWarningCount }) }}</span>
+              <span v-if="ungrantableNestedInstructionCount">
+                {{ t('editor.nestedSharingOwnerRequired', { count: ungrantableNestedInstructionCount }) }}
+              </span>
               <div class="flex flex-wrap gap-2">
                 <button class="btn btn-sm" :disabled="savingSharing" @click="confirmSharing(false)">
                   {{ t('editor.applySharingOnly') }}
                 </button>
-                <button class="btn btn-sm btn-primary" :disabled="savingSharing" @click="confirmSharing(true)">
-                  {{ t('editor.applySharingWithNested') }}
+                <button
+                  v-if="grantableNestedInstructionCount"
+                  class="btn btn-sm btn-primary"
+                  :disabled="savingSharing"
+                  @click="confirmSharing(true)"
+                >
+                  {{ t('editor.applySharingWithNested', { count: grantableNestedInstructionCount }) }}
                 </button>
               </div>
             </div>
