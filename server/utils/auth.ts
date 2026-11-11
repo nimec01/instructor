@@ -318,6 +318,32 @@ export function createAuthHandler(
       return auth.handler(withoutOidcRegistrationDetails(request, requestBody));
     }
 
+    const applicationVerificationProvider = [...oidcProvidersUsingApplicationEmailVerification]
+      .find(providerId => url.pathname.endsWith(`/callback/${providerId}`));
+    if (applicationVerificationProvider) {
+      const verificationRequestId = String(++verificationRequestSequence);
+      const headers = new Headers(request.headers);
+      headers.set(verificationRequestIdHeader, verificationRequestId);
+      const response = await auth.handler(new Request(request, { headers }));
+      const deliveryFailed = failedVerificationEmailRequests.delete(verificationRequestId);
+      const location = response.headers.get('location');
+      if (!location)
+        return response;
+
+      const callbackURL = new URL(location, request.url);
+      if (callbackURL.searchParams.get('error') !== 'email_not_verified')
+        return response;
+
+      callbackURL.searchParams.set('verification', deliveryFailed ? 'failed' : 'sent');
+      const responseHeaders = new Headers(response.headers);
+      responseHeaders.set('location', callbackURL.toString());
+      return new Response(response.body, {
+        status: response.status,
+        statusText: response.statusText,
+        headers: responseHeaders,
+      });
+    }
+
     if ((url.pathname.endsWith('/sign-in/username') || url.pathname.endsWith('/sign-in/email'))
       && !configuration.usernamePasswordEnabled) {
       return new Response(null, { status: 404 });

@@ -368,6 +368,49 @@ describe('oIDC account authentication', () => {
     )).toBe(true);
   });
 
+  it('distinguishes successful and failed application verification email delivery', async () => {
+    const provider = await createControlledOidcProvider();
+    provider.setProfile({
+      email: 'verification-delivery@example.test',
+      emailVerified: false,
+      name: 'Verification Delivery User',
+      subject: 'verification-delivery-subject',
+    });
+    const successfulHandler = await createTestAuth(provider.discoveryUrl, {
+      emailVerificationPolicy: 'application',
+      emailVerificationRequired: true,
+      verificationEmailSender: async () => {},
+    });
+    const successfulCallback = await completeOidcSignIn(successfulHandler, 'test-oidc', {
+      bootstrapToken: 'private-bootstrap-token',
+      username: 'delivery_success',
+      displayName: 'Delivery Success',
+    });
+    const successfulLocation = new URL(successfulCallback.headers.get('location') ?? 'http://localhost/');
+    expect(successfulLocation.searchParams.get('verification')).toBe('sent');
+    expect(successfulCallback.headers.getSetCookie().some(
+      cookie => cookie.startsWith('better-auth.session_token='),
+    )).toBe(false);
+
+    const failedHandler = await createTestAuth(provider.discoveryUrl, {
+      emailVerificationPolicy: 'application',
+      emailVerificationRequired: true,
+      verificationEmailSender: async () => {
+        throw new Error('SMTP unavailable');
+      },
+    });
+    const failedCallback = await completeOidcSignIn(failedHandler, 'test-oidc', {
+      bootstrapToken: 'private-bootstrap-token',
+      username: 'delivery_failure',
+      displayName: 'Delivery Failure',
+    });
+    const failedLocation = new URL(failedCallback.headers.get('location') ?? 'http://localhost/');
+    expect(failedLocation.searchParams.get('verification')).toBe('failed');
+    expect(failedCallback.headers.getSetCookie().some(
+      cookie => cookie.startsWith('better-auth.session_token='),
+    )).toBe(false);
+  });
+
   it('redirects SSO application verification to the confirmation page', async () => {
     const provider = await createControlledOidcProvider();
     provider.setProfile({

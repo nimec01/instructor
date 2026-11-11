@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { getAuthErrorMessage } from '~/lib/auth';
+import { getAuthErrorMessage, getOidcVerificationMessage } from '~/lib/auth';
 
 const { t } = useI18n();
 const localePath = useLocalePath();
@@ -24,7 +24,11 @@ const oidcRegistrationMode = ref(authConfig.value?.bootstrapRequired ?? false);
 const oidcUsername = ref('');
 const oidcDisplayName = ref('');
 const bootstrapToken = ref('');
-if (typeof route.query.error === 'string')
+const oidcVerificationMessage = computed(() => getOidcVerificationMessage(
+  route.query.verification,
+  key => t(key),
+));
+if (typeof route.query.error === 'string' && !oidcVerificationMessage.value)
   oidcErrorMessage.value = t('auth.providerSignInError');
 
 async function signIn() {
@@ -222,7 +226,10 @@ async function signInWithOidc() {
               </button>
             </div>
           </form>
-          <div v-if="oidcErrorMessage" role="alert" class="alert alert-error">
+          <div v-if="oidcVerificationMessage" role="alert" class="alert alert-info">
+            {{ oidcVerificationMessage }}
+          </div>
+          <div v-else-if="oidcErrorMessage" role="alert" class="alert alert-error">
             {{ oidcErrorMessage }}
           </div>
         </div>

@@ -48,6 +48,8 @@
     "linkingProvider": "Connecting…",
     "providerSignInError": "Identity-provider sign-in failed. Check your account details and try again.",
     "providerLinkError": "Linking the identity provider failed. Sign in again and retry.",
+    "oidcVerificationSent": "Your account was created, but you must verify your email before signing in. We sent a verification link. Open it to finish setting up your account, then sign in.",
+    "oidcVerificationFailed": "Your account was created, but you must verify your email before signing in. We could not send a verification email. Try signing in again to request another email.",
     "unavailable": "Username and password accounts are not enabled for this installation.",
     "registrationUnavailable": "Account registration is currently unavailable.",
     "verificationSent": "Check your email for a verification link before signing in.",

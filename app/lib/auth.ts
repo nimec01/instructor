@@ -20,6 +20,19 @@ function getResponseMessage(error: unknown): string | undefined {
   return undefined;
 }
 
+type OidcVerificationMessageKey = 'auth.oidcVerificationSent' | 'auth.oidcVerificationFailed';
+
+export function getOidcVerificationMessage(
+  outcome: unknown,
+  translate: (key: OidcVerificationMessageKey) => string,
+): string | undefined {
+  if (outcome === 'sent')
+    return translate('auth.oidcVerificationSent');
+  if (outcome === 'failed')
+    return translate('auth.oidcVerificationFailed');
+  return undefined;
+}
+
 export function getAuthErrorMessage(error: unknown, fallback: string): string {
   const responseMessage = getResponseMessage(error);
   if (responseMessage)

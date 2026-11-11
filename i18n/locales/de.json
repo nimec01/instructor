@@ -48,6 +48,8 @@
     "linkingProvider": "Verbindung wird hergestellt…",
     "providerSignInError": "Die Anmeldung beim Identitätsanbieter ist fehlgeschlagen. Prüfen Sie Ihre Kontodaten und versuchen Sie es erneut.",
     "providerLinkError": "Die Verknüpfung des Identitätsanbieters ist fehlgeschlagen. Melden Sie sich erneut an und versuchen Sie es noch einmal.",
+    "oidcVerificationSent": "Ihr Konto wurde erstellt, aber Sie müssen Ihre E-Mail-Adresse bestätigen, bevor Sie sich anmelden können. Wir haben einen Bestätigungslink gesendet. Öffnen Sie ihn, um die Einrichtung Ihres Kontos abzuschließen, und melden Sie sich dann an.",
+    "oidcVerificationFailed": "Ihr Konto wurde erstellt, aber Sie müssen Ihre E-Mail-Adresse bestätigen, bevor Sie sich anmelden können. Die Bestätigungs-E-Mail konnte nicht gesendet werden. Melden Sie sich erneut an, um eine weitere E-Mail anzufordern.",
     "unavailable": "Benutzername- und Passwortkonten sind für diese Installation nicht aktiviert.",
     "registrationUnavailable": "Die Kontoregistrierung ist derzeit nicht verfügbar.",
     "verificationSent": "Bitte öffnen Sie den Bestätigungslink in Ihrer E-Mail, bevor Sie sich anmelden.",
