@@ -1,3 +1,4 @@
+import { getAuthenticationLandingPath, getAuthenticationPage } from '~/lib/authentication-routes';
 import { getRequestUserId } from '../utils/repository';
 
 const publicAssetPaths = new Set([
@@ -9,11 +10,27 @@ const publicAssetPaths = new Set([
 
 export default defineEventHandler(async (event) => {
   const configuration = useRuntimeConfig(event).auth;
+  const pathname = getRequestURL(event).pathname;
+  const authenticationPage = getAuthenticationPage(pathname);
+  if (!configuration.enabled) {
+    if (authenticationPage)
+      return sendRedirect(event, getAuthenticationLandingPath(pathname), 302);
+    return;
+  }
+
+  if (authenticationPage === 'verify-email')
+    return;
+
+  if (authenticationPage === 'login' || authenticationPage === 'register') {
+    if (await getRequestUserId(event))
+      return sendRedirect(event, getAuthenticationLandingPath(pathname), 302);
+    return;
+  }
+
   if (!configuration.required)
     return;
 
-  const pathname = getRequestURL(event).pathname;
-  if (isAuthenticationPath(pathname))
+  if (isPublicInfrastructurePath(pathname))
     return;
 
   if (await getRequestUserId(event))
@@ -29,7 +46,7 @@ export default defineEventHandler(async (event) => {
   return sendRedirect(event, '/login', 302);
 });
 
-function isAuthenticationPath(pathname: string): boolean {
+function isPublicInfrastructurePath(pathname: string): boolean {
   if (pathname === '/api/auth' || pathname.startsWith('/api/auth/'))
     return true;
 
@@ -39,6 +56,5 @@ function isAuthenticationPath(pathname: string): boolean {
   if (publicAssetPaths.has(pathname))
     return true;
 
-  const segments = pathname.split('/').filter(Boolean);
-  return segments.length <= 2 && ['login', 'register'].includes(segments.at(-1) ?? '');
+  return false;
 }

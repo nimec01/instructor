@@ -97,10 +97,12 @@ async function deleteUser() {
       method: 'DELETE',
     });
     deletionImpact.value = null;
-    if (deletingSelf)
+    if (deletingSelf) {
+      await refreshNuxtData('auth-session');
       await navigateTo(localePath('/login'));
-    else
+    } else {
       await refresh();
+    }
   } catch (error) {
     errorMessage.value = getAuthErrorMessage(error, t('adminUsers.deleteError'));
   } finally {
