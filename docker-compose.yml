@@ -44,21 +44,21 @@ services:
       timeout: 10s
       retries: 3
       start_period: 40s
-  
+
   mailhog:
     image: mailhog/mailhog
     container_name: mailhog
     restart: unless-stopped
     ports:
-      - "1025:1025"
-      - "8025:8025"
+      - '1025:1025'
+      - '8025:8025'
 
   oauth:
     image: iglinsek/oauth2-mock-server
     container_name: oauth2
     restart: unless-stopped
     ports:
-      - "8100:8100"
+      - '8100:8100'
 
 volumes:
   rustfs-data:
