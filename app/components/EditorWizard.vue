@@ -362,7 +362,7 @@ watch(referencedAssetIds, async (assetIds) => {
       <div
         v-for="(tool, index) in props.state.tools"
         :key="index"
-        class="flex flex-wrap items-end gap-3"
+        class="flex flex-wrap items-center gap-3"
       >
         <label class="floating-label min-w-48 flex-1">
           <input
@@ -380,7 +380,7 @@ watch(referencedAssetIds, async (assetIds) => {
         <label class="label cursor-pointer gap-2">
           <input
             type="checkbox"
-            class="checkbox checkbox-sm"
+            class="checkbox"
             :aria-label="t('editor.optionalToolLabel', { index: index + 1 })"
             :checked="tool.optional"
             @change="updateItem('tools', index, { optional: ($event.target as HTMLInputElement).checked })"
@@ -389,7 +389,7 @@ watch(referencedAssetIds, async (assetIds) => {
         </label>
         <button
           type="button"
-          class="btn btn-ghost btn-sm"
+          class="btn btn-ghost"
           :aria-label="t('editor.removeTool', { index: index + 1 })"
           @click="removeItem('tools', index)"
         >
