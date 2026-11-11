@@ -1,4 +1,4 @@
-import type { BrowserContext } from '@playwright/test';
+import type { BrowserContext, Page } from '@playwright/test';
 import { Buffer } from 'node:buffer';
 import { expect, test } from '@playwright/test';
 import { v7 as uuidv7 } from 'uuid';
@@ -21,6 +21,16 @@ async function registerUser(
   expect(response.status(), await response.text()).toBe(200);
   const session = await context.request.get('/api/auth/get-session');
   return (await session.json() as { user: { id: string } }).user.id;
+}
+
+async function applySharing(page: Page, instructionId: string, buttonName: string | RegExp) {
+  const responsePromise = page.waitForResponse(response =>
+    response.request().method() === 'PATCH'
+    && new URL(response.url()).pathname === `/api/instructions/${instructionId}/sharing`,
+  );
+  await page.getByRole('button', { name: buttonName }).click();
+  const response = await responsePromise;
+  expect(response.ok(), await response.text()).toBeTruthy();
 }
 
 test('public Instructions are listed for anonymous visitors and remain view-only', async ({ browser }) => {
@@ -56,12 +66,7 @@ test('public Instructions are listed for anonymous visitors and remain view-only
     });
     await publicAudience.getByRole('checkbox', { name: 'View' }).check();
     await registeredAudience.getByRole('checkbox', { name: 'View' }).check();
-    const sharingSavePromise = ownerPage.waitForResponse(response =>
-      response.request().method() === 'PATCH'
-      && new URL(response.url()).pathname === `/api/instructions/${instructionId}/sharing`,
-    );
-    await ownerPage.getByRole('button', { name: 'Apply sharing' }).click();
-    expect((await sharingSavePromise).ok()).toBeTruthy();
+    await applySharing(ownerPage, instructionId, 'Apply sharing');
     await expect(ownerPage.getByRole('button', { name: 'Apply sharing' })).toBeDisabled();
 
     const listed = await visitor.request.get('/api/instructions');
@@ -415,16 +420,14 @@ test('warns before sharing a parent whose nested instruction is inaccessible', a
     await expect(ownerPage.getByRole('alert')).toContainText('Some nested instructions will not be accessible');
     expect((await reader.request.get(`/api/instructions/${parentId}`)).status()).toBe(404);
 
-    await ownerPage.getByRole('button', { name: 'Apply sharing only' }).click();
+    await applySharing(ownerPage, parentId, 'Apply sharing only');
     expect((await reader.request.get(`/api/instructions/${parentId}`)).status()).toBe(200);
     expect((await reader.request.get(`/api/instructions/${childId}`)).status()).toBe(404);
 
     await registeredAudience.getByRole('checkbox', { name: 'Duplicate' }).check();
     await ownerPage.getByRole('button', { name: 'Apply sharing' }).click();
     await expect(ownerPage.getByRole('alert')).toContainText('Some nested instructions will not be accessible');
-    await ownerPage.getByRole('button', {
-      name: /Apply sharing and grant view access to \d+ nested instructions you own/,
-    }).click();
+    await applySharing(ownerPage, parentId, /Apply sharing and grant view access to \d+ nested instructions you own/);
     const childGrants = await owner.request.get(`/api/instructions/${childId}/sharing`);
     expect(childGrants.status()).toBe(200);
     expect(await childGrants.json()).toMatchObject({
@@ -500,7 +503,7 @@ test('nested sharing cannot grant access to another Owner\'s Instruction', async
       registeredUsers: { view: false, edit: false, duplicate: false },
     });
 
-    await ownerPage.getByRole('button', { name: 'Apply sharing only' }).click();
+    await applySharing(ownerPage, parentId, 'Apply sharing only');
     expect((await reader.request.get(`/api/instructions/${parentId}`)).status()).toBe(200);
     expect((await reader.request.get(`/api/instructions/${childId}`)).status()).toBe(404);
     const grantsAfterApply = await childOwner.request.get(`/api/instructions/${childId}/sharing`);

@@ -58,7 +58,12 @@ test('Sharing Group grants give current members the granted Instruction actions'
       has: ownerPage.getByText(groupName, { exact: true }),
     });
     await groupControls.getByRole('checkbox', { name: 'View' }).check();
+    const sharingSavePromise = ownerPage.waitForResponse(response =>
+      response.request().method() === 'PATCH'
+      && new URL(response.url()).pathname === `/api/instructions/${instructionId}/sharing`,
+    );
     await ownerPage.getByRole('button', { name: 'Apply sharing' }).click();
+    expect((await sharingSavePromise).ok()).toBeTruthy();
     await expect(ownerPage.getByRole('button', { name: 'Apply sharing' })).toBeDisabled();
 
     const memberDetails = await member.request.get(`/api/instructions/${instructionId}`);
