@@ -32,7 +32,7 @@ const {
 const signOutError = ref('');
 const linkError = ref('');
 const linkingProvider = ref('');
-if (typeof route.query.error === 'string')
+if (typeof route.query.error === 'string' && route.query.linkError === '1')
   linkError.value = t('auth.providerLinkError');
 
 const linkableProviders = computed(() => {
@@ -75,6 +75,8 @@ async function signOut() {
 async function linkProvider(providerId: string) {
   linkingProvider.value = providerId;
   linkError.value = '';
+  const errorCallbackURL = new URL(window.location.href);
+  errorCallbackURL.searchParams.set('linkError', '1');
 
   try {
     const response = await $fetch<{ url?: string }>('/api/auth/link-social', {
@@ -82,7 +84,7 @@ async function linkProvider(providerId: string) {
       body: {
         provider: providerId,
         callbackURL: window.location.href,
-        errorCallbackURL: window.location.href,
+        errorCallbackURL: errorCallbackURL.toString(),
       },
     });
 

@@ -1,5 +1,21 @@
 import { expect, test } from '@playwright/test';
 
+test('shows only verification guidance for an unverified OIDC callback', async ({ page }) => {
+  await page.goto('/login?error=email_not_verified&verification=sent', { waitUntil: 'networkidle' });
+
+  const alert = page.locator('#main-content').getByRole('alert');
+  await expect(alert).toHaveCount(1);
+  await expect(alert).toContainText('We sent a verification link.');
+  await expect(alert).not.toContainText('Identity-provider sign-in failed.');
+  await expect(page.getByText('Linking the identity provider failed. Sign in again and retry.')).toHaveCount(0);
+});
+
+test('shows link failure guidance for a marked provider-link callback', async ({ page }) => {
+  await page.goto('/login?error=oauth_error&linkError=1', { waitUntil: 'networkidle' });
+
+  await expect(page.getByText('Linking the identity provider failed. Sign in again and retry.')).toBeVisible();
+});
+
 test('does not offer to link the OIDC provider used to sign in', async ({ page }) => {
   await page.goto('/login', { waitUntil: 'networkidle' });
   await page.getByLabel('Display name').fill('OIDC User');
