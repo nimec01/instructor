@@ -30,11 +30,13 @@ Images are limited to 20 MB and videos to 200 MB. Incomplete and unattached
 staged uploads are removed after 24 hours. An asset cannot be deleted while
 referenced; media removed by a save is deleted only after that save commits.
 
-Playback requests signed reads for the current and next steps only. Read links
-expire after one hour and can be refreshed when playback encounters an expired
-link. Video responses preserve byte-range access for seeking. Instruction
-duplication copies each media object and assigns new IDs so ownership remains
-instruction-scoped.
+Playback requests reads for the current and next steps only through an
+application endpoint that checks access to the owning Instruction before
+redirecting to a signed storage URL. The signed URL is a bearer capability until
+it expires after one hour; playback can request a fresh URL when it encounters
+an expired link. Video responses preserve byte-range access for seeking.
+Instruction duplication copies each media object and assigns new IDs so
+ownership remains instruction-scoped.
 
 ## Consequences
 
