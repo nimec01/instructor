@@ -312,6 +312,18 @@ export function createAuthHandler(
       return new Response(null, { status: 404 });
     }
 
+    if (url.pathname.endsWith('/verify-email')) {
+      const callbackURL = url.searchParams.get('callbackURL');
+      if (!callbackURL || callbackURL === '/') {
+        const origin = new URL(configuration.baseURL).origin;
+        url.searchParams.set('callbackURL', `${origin}/verify-email?verified=1`);
+        return auth.handler(new Request(url, {
+          method: request.method,
+          headers: request.headers,
+        }));
+      }
+    }
+
     return auth.handler(request);
   }, {
     async getSession(headers: Headers) {
