@@ -94,6 +94,11 @@ export function createAuthHandler(
       ?.filter(provider => provider.emailVerificationPolicy === 'none')
       .map(provider => provider.providerId),
   );
+  const oidcProvidersUsingApplicationEmailVerification = new Set(
+    configuration.oidcProviders
+      ?.filter(provider => provider.emailVerificationPolicy === 'application')
+      .map(provider => provider.providerId),
+  );
   if (configuration.oidcProviders?.some(provider => provider.emailVerificationPolicy === 'application')
     && (!configuration.emailVerificationRequired || !configuration.verificationEmailSender)) {
     throw new Error('OIDC application email verification requires a configured verification email sender.');
@@ -135,7 +140,13 @@ export function createAuthHandler(
             }
 
             try {
-              await configuration.verificationEmailSender!(user.email, url);
+              let verificationURL = url;
+              if (pathname && [...oidcProvidersUsingApplicationEmailVerification].some(
+                providerId => pathname.endsWith(`/callback/${providerId}`),
+              )) {
+                verificationURL = applicationVerificationCallbackURL(url, configuration.baseURL);
+              }
+              await configuration.verificationEmailSender!(user.email, verificationURL);
             } catch {
               const verificationRequestId = request?.headers.get(verificationRequestIdHeader);
               if (verificationRequestId)
@@ -337,6 +348,22 @@ export function createAuthHandler(
 
 function authError(message: string, status: number): Response {
   return Response.json({ message }, { status });
+}
+
+function applicationVerificationCallbackURL(verificationURL: string, baseURL: string): string {
+  const verificationLink = new URL(verificationURL);
+  const callbackURL = verificationLink.searchParams.get('callbackURL');
+  let callbackPath = '';
+  if (callbackURL)
+    callbackPath = new URL(callbackURL, baseURL).pathname;
+  const locale = callbackPath.match(/^\/([a-z]{2}(?:-[a-z]{2})?)(?:\/|$)/i)?.[1];
+  let callbackPathname = '/verify-email';
+  if (locale)
+    callbackPathname = `/${locale}${callbackPathname}`;
+  const callback = new URL(callbackPathname, baseURL);
+  callback.searchParams.set('verified', '1');
+  verificationLink.searchParams.set('callbackURL', callback.toString());
+  return verificationLink.toString();
 }
 
 async function readRegistrationBody(request: Request): Promise<Record<string, unknown> | Response> {

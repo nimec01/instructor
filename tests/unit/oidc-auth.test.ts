@@ -368,6 +368,60 @@ describe('oIDC account authentication', () => {
     )).toBe(true);
   });
 
+  it('redirects SSO application verification to the confirmation page', async () => {
+    const provider = await createControlledOidcProvider();
+    provider.setProfile({
+      email: 'application-confirmation@example.test',
+      emailVerified: false,
+      name: 'Application Confirmation User',
+      subject: 'application-confirmation-subject',
+    });
+    let verificationUrl: string | undefined;
+    const handler = await createTestAuth(provider.discoveryUrl, {
+      emailVerificationPolicy: 'application',
+      emailVerificationRequired: true,
+      verificationEmailSender: async (_email, url) => {
+        verificationUrl = url;
+      },
+    });
+
+    const signInResponse = await handler(authRequest('/sign-in/social', {
+      provider: 'test-oidc',
+      requestSignUp: true,
+      callbackURL: 'http://localhost/de/',
+      newUserCallbackURL: 'http://localhost/de/',
+      bootstrapToken: 'private-bootstrap-token',
+      username: 'applicationconfirmation',
+      displayName: 'Application Confirmation User',
+    }));
+    const signInBody = await signInResponse.json() as { url?: string };
+    if (!signInBody.url)
+      throw new Error('OIDC sign-in did not return an authorization URL.');
+
+    const authorizeResponse = await fetch(signInBody.url, { redirect: 'manual' });
+    const callbackUrl = authorizeResponse.headers.get('location');
+    if (!callbackUrl)
+      throw new Error('The controlled OIDC provider did not return a callback URL.');
+
+    const stateCookies = signInResponse.headers.getSetCookie()
+      .map(cookie => cookie.split(';')[0])
+      .join('; ');
+    await handler(new Request(callbackUrl, {
+      headers: {
+        cookie: stateCookies,
+      },
+    }));
+
+    expect(verificationUrl).toBeDefined();
+    if (!verificationUrl)
+      throw new Error('The application verification email was not sent.');
+
+    const verificationResponse = await handler(new Request(verificationUrl));
+
+    expect(verificationResponse.status).toBe(302);
+    expect(verificationResponse.headers.get('location')).toBe('http://localhost/de/verify-email?verified=1');
+  });
+
   it.each([false, undefined])('allows OIDC sign-in without email verification when email_verified is %s', async (emailVerified) => {
     const provider = await createControlledOidcProvider();
     provider.setProfile({
