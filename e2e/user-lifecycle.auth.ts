@@ -40,6 +40,13 @@ test('instance administrators can suspend and reactivate a User', async ({ brows
 
   try {
     adminUsername = await registerUser(adminContext, 'admin', suffix, true);
+    const adminSession = await adminContext.request.get('/api/auth/get-session');
+    const adminId = (await adminSession.json() as { user: { id: string } }).user.id;
+    const selfSuspension = await adminContext.request.patch(`/api/admin/users/${adminId}`, {
+      data: { suspended: true },
+    });
+    expect(selfSuspension.status()).toBe(400);
+
     const username = await registerUser(userContext, 'suspended_user', suffix);
     const groupResponse = await adminContext.request.post('/api/groups', {
       data: { name: `Suspension Group ${suffix}` },
@@ -185,6 +192,7 @@ test('permanent User deletion warns before removing owned Instructions and Group
 
     const warning = page.getByRole('alert').filter({ hasText: groupName });
     await expect(warning).toContainText(instructionName);
+    await expect(warning).toContainText('Public readers');
     await expect(warning).toContainText(remainingGroupName);
     await expect(warning).toContainText(`Membership Instruction ${suffix}`);
     await expect(warning).toContainText(`deletion_member_${suffix}`);

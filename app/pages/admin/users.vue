@@ -16,7 +16,12 @@ interface UserDeletionImpact {
     username: string;
     name: string;
   };
-  instructions: Array<{ id: string; name: string }>;
+  instructions: Array<{
+    id: string;
+    name: string;
+    audiences: Array<'registered-users' | 'public'>;
+    groups: Array<{ id: string; name: string }>;
+  }>;
   ownedGroups: Array<{
     id: string;
     name: string;
@@ -175,6 +180,12 @@ async function deleteUser() {
           <ul class="list-inside list-disc">
             <li v-for="instruction in deletionImpact.instructions" :key="instruction.id">
               {{ instruction.name }}
+              <span v-if="instruction.audiences.length || instruction.groups.length" class="block">
+                {{ t('adminUsers.instructionAccessLoss') }}
+                <span v-if="instruction.audiences.includes('public')">{{ t('adminUsers.publicAudience') }}</span>
+                <span v-if="instruction.audiences.includes('registered-users')">{{ t('adminUsers.registeredAudience') }}</span>
+                <span v-if="instruction.groups.length">{{ instruction.groups.map(group => group.name).join(', ') }}</span>
+              </span>
             </li>
             <li v-if="deletionImpact.instructions.length === 0" class="list-none">
               {{ t('adminUsers.none') }}
@@ -218,7 +229,7 @@ async function deleteUser() {
           </ul>
         </div>
       </div>
-      <div class="flex flex-wrap gap-2">
+      <div class="flex flex-col gap-2 sm:flex-row sm:flex-wrap">
         <button class="btn btn-sm" :disabled="Boolean(savingUserId)" @click="cancelDeletion">
           {{ t('app.cancel') }}
         </button>

@@ -2,6 +2,7 @@ import type { InstructionDatabase } from '../db/client';
 import { and, asc, eq, inArray, ne } from 'drizzle-orm';
 import {
   authUserTable,
+  instructionAudienceGrantsTable,
   instructionGroupGrantsTable,
   instructionsTable,
   sharingGroupMembersTable,
@@ -29,6 +30,7 @@ export async function getUserDeletionImpact(database: InstructionDatabase, userI
     .from(instructionsTable)
     .where(eq(instructionsTable.ownerId, userId))
     .orderBy(asc(instructionsTable.name));
+  const instructionIds = instructions.map(instruction => instruction.id);
   const ownedGroups = await database
     .select({
       id: sharingGroupsTable.id,
@@ -75,6 +77,32 @@ export async function getUserDeletionImpact(database: InstructionDatabase, userI
         .where(inArray(instructionGroupGrantsTable.groupId, groupIds))
         .orderBy(asc(instructionsTable.name))
     : [];
+  const audienceGrants = instructionIds.length
+    ? await database
+        .select({
+          instructionId: instructionAudienceGrantsTable.instructionId,
+          audience: instructionAudienceGrantsTable.audience,
+        })
+        .from(instructionAudienceGrantsTable)
+        .where(and(
+          inArray(instructionAudienceGrantsTable.instructionId, instructionIds),
+          eq(instructionAudienceGrantsTable.view, true),
+        ))
+    : [];
+  const instructionGroupGrants = instructionIds.length
+    ? await database
+        .select({
+          instructionId: instructionGroupGrantsTable.instructionId,
+          groupId: sharingGroupsTable.id,
+          groupName: sharingGroupsTable.name,
+        })
+        .from(instructionGroupGrantsTable)
+        .innerJoin(sharingGroupsTable, eq(instructionGroupGrantsTable.groupId, sharingGroupsTable.id))
+        .where(and(
+          inArray(instructionGroupGrantsTable.instructionId, instructionIds),
+          eq(instructionGroupGrantsTable.view, true),
+        ))
+    : [];
   const membershipGroupIds = memberships.map(group => group.id);
   const membershipGrants = membershipGroupIds.length
     ? await database
@@ -91,7 +119,15 @@ export async function getUserDeletionImpact(database: InstructionDatabase, userI
 
   return {
     user,
-    instructions,
+    instructions: instructions.map(instruction => ({
+      ...instruction,
+      audiences: audienceGrants
+        .filter(grant => grant.instructionId === instruction.id)
+        .map(grant => grant.audience),
+      groups: instructionGroupGrants
+        .filter(grant => grant.instructionId === instruction.id)
+        .map(grant => ({ id: grant.groupId, name: grant.groupName })),
+    })),
     ownedGroups: ownedGroups.map(group => ({
       ...group,
       members: members
