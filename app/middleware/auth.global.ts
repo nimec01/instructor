@@ -1,6 +1,6 @@
 export default defineNuxtRouteMiddleware(async (to) => {
   const segments = to.path.split('/').filter(Boolean);
-  if (segments.length <= 2 && ['login', 'register'].includes(segments.at(-1) ?? ''))
+  if (segments.length <= 2 && ['login', 'register', 'verify-email'].includes(segments.at(-1) ?? ''))
     return;
 
   const { data: authConfig, error: authConfigError } = await useFetch<{ required: boolean }>('/api/auth/config', {

@@ -51,6 +51,10 @@
     "unavailable": "Benutzername- und Passwortkonten sind für diese Installation nicht aktiviert.",
     "registrationUnavailable": "Die Kontoregistrierung ist derzeit nicht verfügbar.",
     "verificationSent": "Bitte öffnen Sie den Bestätigungslink in Ihrer E-Mail, bevor Sie sich anmelden.",
+    "emailVerificationTitle": "E-Mail-Adresse bestätigen",
+    "verificationSucceeded": "Ihre E-Mail-Adresse wurde bestätigt. Sie können sich jetzt anmelden.",
+    "verificationFailed": "Dieser Bestätigungslink ist ungültig oder abgelaufen. Fordern Sie eine neue Bestätigungs-E-Mail an oder melden Sie sich an, um es erneut zu versuchen.",
+    "verificationInstructions": "Öffnen Sie den Bestätigungslink in Ihrer E-Mail, um Ihre Adresse zu bestätigen.",
     "unexpectedError": "Die Anmeldung ist fehlgeschlagen. Bitte versuchen Sie es erneut."
   },
   "adminUsers": {

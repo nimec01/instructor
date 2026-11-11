@@ -34,6 +34,10 @@ async function register() {
         email: email.value,
         name: displayName.value,
         password: password.value,
+        callbackURL: `${window.location.origin}${localePath({
+          path: '/verify-email',
+          query: { verified: '1' },
+        })}`,
         ...(authConfig.value?.bootstrapRequired && { bootstrapToken: bootstrapToken.value }),
       },
     });

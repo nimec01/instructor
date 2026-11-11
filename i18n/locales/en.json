@@ -51,6 +51,10 @@
     "unavailable": "Username and password accounts are not enabled for this installation.",
     "registrationUnavailable": "Account registration is currently unavailable.",
     "verificationSent": "Check your email for a verification link before signing in.",
+    "emailVerificationTitle": "Email verification",
+    "verificationSucceeded": "Your email has been verified. You can now sign in.",
+    "verificationFailed": "This verification link is invalid or has expired. Request a new verification email or sign in to try again.",
+    "verificationInstructions": "Open the verification link in your email to confirm your address.",
     "unexpectedError": "Authentication failed. Please try again."
   },
   "adminUsers": {

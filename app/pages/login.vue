@@ -37,6 +37,10 @@ async function signIn() {
       body: {
         username: username.value,
         password: password.value,
+        callbackURL: `${window.location.origin}${localePath({
+          path: '/verify-email',
+          query: { verified: '1' },
+        })}`,
       },
     });
     await refreshNuxtData('auth-session');

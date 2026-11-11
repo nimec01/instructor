@@ -269,4 +269,62 @@ describe('account authentication', () => {
     expect(signInResponse.headers.get('set-cookie')).toBeNull();
     expect(deliveryAttempts).toBe(2);
   });
+
+  it('redirects successful email verification to its callback URL', async () => {
+    let verificationURL: string | undefined;
+    const handler = await createTestAuth({
+      enabled: true,
+      usernamePasswordEnabled: true,
+      selfRegistrationEnabled: false,
+      bootstrapToken: 'private-bootstrap-token',
+      emailVerificationRequired: true,
+      verificationEmailSender: async (_email, url) => {
+        verificationURL = url;
+      },
+    });
+    const callbackURL = 'http://localhost/de/verify-email?verified=1';
+
+    await handler(authRequest('/sign-up/email', {
+      email: 'verify-callback@example.test',
+      name: 'Verify Callback',
+      password: 'a-safe-test-password',
+      username: 'verifycallback',
+      bootstrapToken: 'private-bootstrap-token',
+      callbackURL,
+    }));
+
+    expect(verificationURL).toBeDefined();
+    const verificationLink = new URL(verificationURL!);
+    expect(verificationLink.searchParams.get('callbackURL')).toBe(callbackURL);
+
+    const verificationResponse = await handler(new Request(verificationURL!));
+
+    expect(verificationResponse.status).toBe(302);
+    expect(verificationResponse.headers.get('location')).toBe(callbackURL);
+  });
+
+  it('redirects invalid email verification links to the callback with an error', async () => {
+    const handler = await createTestAuth({
+      enabled: true,
+      usernamePasswordEnabled: true,
+      selfRegistrationEnabled: false,
+      bootstrapToken: 'private-bootstrap-token',
+      emailVerificationRequired: true,
+      verificationEmailSender: async () => {},
+    });
+    const callbackURL = 'http://localhost/de/verify-email?verified=1';
+    const verificationURL = new URL('http://localhost/api/auth/verify-email');
+    verificationURL.searchParams.set('token', 'invalid-token');
+    verificationURL.searchParams.set('callbackURL', callbackURL);
+
+    const verificationResponse = await handler(new Request(verificationURL));
+
+    expect(verificationResponse.status).toBe(302);
+    const location = verificationResponse.headers.get('location');
+    expect(location).toBeDefined();
+    const redirectURL = new URL(location!);
+    expect(redirectURL.origin + redirectURL.pathname).toBe('http://localhost/de/verify-email');
+    expect(redirectURL.searchParams.get('verified')).toBe('1');
+    expect(redirectURL.searchParams.get('error')).toBe('INVALID_TOKEN');
+  });
 });
