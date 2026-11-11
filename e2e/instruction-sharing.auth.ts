@@ -518,3 +518,73 @@ test('nested sharing cannot grant access to another Owner\'s Instruction', async
     await reader.close();
   }
 });
+
+test('public and Sharing Group parent grants do not grant child access', async ({ browser }) => {
+  const suffix = Date.now();
+  const owner = await browser.newContext();
+  const member = await browser.newContext();
+  const visitor = await browser.newContext();
+  let childId: string | undefined;
+  let parentId: string | undefined;
+  let groupId: string | undefined;
+
+  try {
+    await registerUser(owner, 'audience_owner', 'Audience Owner', suffix);
+    await registerUser(member, 'audience_member', 'Audience Member', suffix);
+
+    const child = await owner.request.post('/api/instructions', {
+      data: { yaml: `name: Audience Private Child ${suffix}\nsteps:\n  - text: Child only\n` },
+    });
+    expect(child.status(), await child.text()).toBe(201);
+    childId = (await child.json() as { id: string }).id;
+    const parent = await owner.request.post('/api/instructions', {
+      data: {
+        yaml: `name: Audience Parent ${suffix}\nsteps:\n  - text: Start child\n    instruction: ${childId}\n`,
+      },
+    });
+    expect(parent.status(), await parent.text()).toBe(201);
+    parentId = (await parent.json() as { id: string }).id;
+
+    const publicGrant = await owner.request.patch(`/api/instructions/${parentId}/sharing`, {
+      data: {
+        public: { view: true, edit: false, duplicate: false },
+      },
+    });
+    expect(publicGrant.status(), await publicGrant.text()).toBe(200);
+    expect((await visitor.request.get(`/api/instructions/${parentId}`)).status()).toBe(200);
+    expect((await visitor.request.get(`/api/instructions/${childId}`)).status()).toBe(404);
+
+    const group = await owner.request.post('/api/groups', {
+      data: { name: `Nested audience ${suffix}` },
+    });
+    expect(group.status(), await group.text()).toBe(201);
+    groupId = (await group.json() as { id: string }).id;
+    const addedMember = await owner.request.post(`/api/groups/${groupId}/members`, {
+      data: { username: `audience_member_${suffix}` },
+    });
+    expect(addedMember.status(), await addedMember.text()).toBe(201);
+
+    const groupGrant = await owner.request.patch(`/api/instructions/${parentId}/sharing`, {
+      data: {
+        public: { view: false, edit: false, duplicate: false },
+        groups: {
+          [groupId]: { view: true, edit: false, duplicate: false },
+        },
+      },
+    });
+    expect(groupGrant.status(), await groupGrant.text()).toBe(200);
+    expect((await member.request.get(`/api/instructions/${parentId}`)).status()).toBe(200);
+    expect((await member.request.get(`/api/instructions/${childId}`)).status()).toBe(404);
+    expect((await visitor.request.get(`/api/instructions/${parentId}`)).status()).toBe(404);
+  } finally {
+    if (parentId)
+      await owner.request.delete(`/api/instructions/${parentId}`);
+    if (childId)
+      await owner.request.delete(`/api/instructions/${childId}`);
+    if (groupId)
+      await owner.request.delete(`/api/groups/${groupId}`);
+    await owner.close();
+    await member.close();
+    await visitor.close();
+  }
+});
