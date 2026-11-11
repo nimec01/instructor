@@ -2,6 +2,12 @@
 import type { SharingGroupDetails, SharingGroupMember, SharingGroupRole } from '~/lib/sharing-groups';
 import { getSharingGroupErrorMessage } from '~/lib/sharing-groups';
 
+interface GroupDeletionImpact {
+  group: { id: string; name: string };
+  members: Array<{ username: string; name: string }>;
+  instructions: Array<{ id: string; name: string }>;
+}
+
 const { t } = useI18n();
 const localePath = useLocalePath();
 const route = useRoute();
@@ -24,6 +30,7 @@ const newOwnerId = ref('');
 const errorMessage = ref('');
 const saving = ref(false);
 const confirmDelete = ref(false);
+const deletionImpact = ref<GroupDeletionImpact | null>(null);
 
 watch(group, (value) => {
   if (!value)
@@ -115,6 +122,19 @@ async function requestToJoin() {
   });
 }
 
+async function leaveGroup() {
+  saving.value = true;
+  errorMessage.value = '';
+  try {
+    await $fetch(`/api/groups/${groupId.value}/leave`, { method: 'DELETE' });
+    await navigateTo(localePath('/groups'));
+  } catch (error) {
+    errorMessage.value = getSharingGroupErrorMessage(error, t('sharingGroups.saveError'));
+  } finally {
+    saving.value = false;
+  }
+}
+
 async function transferOwnership() {
   if (!newOwnerId.value)
     return;
@@ -124,6 +144,17 @@ async function transferOwnership() {
       body: { userId: newOwnerId.value },
     });
   });
+}
+
+async function prepareGroupDeletion() {
+  errorMessage.value = '';
+  try {
+    const url: string = `/api/groups/${groupId.value}/deletion-impact`;
+    deletionImpact.value = await $fetch<GroupDeletionImpact>(url);
+    confirmDelete.value = true;
+  } catch (error) {
+    errorMessage.value = getSharingGroupErrorMessage(error, t('sharingGroups.saveError'));
+  }
 }
 
 async function deleteGroup() {
@@ -295,6 +326,14 @@ async function deleteGroup() {
           </div>
         </section>
 
+        <section v-if="group.memberRole !== 'owner'" class="card card-border bg-base-200">
+          <div class="card-body">
+            <button class="btn" :disabled="saving" @click="leaveGroup">
+              {{ t('sharingGroups.leaveGroup') }}
+            </button>
+          </div>
+        </section>
+
         <section v-if="group.isOwner" class="card card-border bg-base-200">
           <div class="card-body">
             <h2 class="card-title">
@@ -316,12 +355,38 @@ async function deleteGroup() {
                 {{ t('sharingGroups.transferOwnership') }}
               </button>
             </form>
-            <button class="btn btn-error mt-4" :disabled="saving" @click="confirmDelete = true">
+            <button class="btn btn-error mt-4" :disabled="saving" @click="prepareGroupDeletion">
               {{ t('sharingGroups.deleteGroup') }}
             </button>
-            <div v-if="confirmDelete" role="alert" class="alert alert-error mt-3">
-              <span>{{ t('sharingGroups.deleteConfirmation') }}</span>
-              <button class="btn btn-sm" :disabled="saving" @click="confirmDelete = false">
+            <p class="mt-3 text-sm text-base-content/70">
+              {{ t('sharingGroups.ownerMustTransferToLeave') }}
+            </p>
+            <div v-if="confirmDelete && deletionImpact" role="alert" class="alert alert-warning alert-vertical mt-3">
+              <div class="w-full space-y-3">
+                <h3 class="font-semibold">
+                  {{ t('sharingGroups.deleteConfirmation') }}
+                </h3>
+                <p>{{ t('sharingGroups.deleteWarning') }}</p>
+                <p>
+                  {{ t('sharingGroups.members') }}:
+                  <span v-if="deletionImpact.members.length">
+                    {{ deletionImpact.members.map(member => `${member.name} (@${member.username})`).join(', ') }}
+                  </span>
+                  <span v-else>{{ t('adminUsers.none') }}</span>
+                </p>
+                <div>
+                  <span class="font-semibold">{{ t('sharingGroups.groupAccessLoss') }}:</span>
+                  <ul class="list-inside list-disc">
+                    <li v-for="instruction in deletionImpact.instructions" :key="instruction.id">
+                      {{ instruction.name }}
+                    </li>
+                    <li v-if="deletionImpact.instructions.length === 0" class="list-none">
+                      {{ t('adminUsers.none') }}
+                    </li>
+                  </ul>
+                </div>
+              </div>
+              <button class="btn btn-sm" :disabled="saving" @click="confirmDelete = false; deletionImpact = null">
                 {{ t('app.cancel') }}
               </button>
               <button class="btn btn-error btn-sm" :disabled="saving" @click="deleteGroup">

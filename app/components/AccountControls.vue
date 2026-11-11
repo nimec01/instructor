@@ -107,6 +107,13 @@ async function linkProvider(providerId: string) {
     >
       {{ t('app.groupSettings') }}
     </NuxtLink>
+    <NuxtLink
+      v-if="session?.user?.role === 'admin'"
+      :to="localePath('/admin/users')"
+      class="btn btn-ghost btn-sm"
+    >
+      {{ t('adminUsers.title') }}
+    </NuxtLink>
     <NuxtLink v-else :to="localePath('/login')" class="btn btn-ghost btn-sm">
       {{ t('auth.signIn') }}
     </NuxtLink>

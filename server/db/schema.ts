@@ -11,6 +11,9 @@ export const authUserTable = sqliteTable('user', {
   username: text('username').notNull(),
   displayUsername: text('display_username'),
   role: text('role').notNull().default('user'),
+  banned: integer('banned', { mode: 'boolean' }).notNull().default(false),
+  banReason: text('ban_reason'),
+  banExpires: integer('ban_expires', { mode: 'timestamp' }),
 }, table => [
   uniqueIndex('user_email_unique').on(table.email),
   uniqueIndex('user_username_unique').on(table.username),
@@ -72,6 +75,7 @@ export const authSessionTable = sqliteTable('session', {
   ipAddress: text('ip_address'),
   userAgent: text('user_agent'),
   userId: text('user_id').notNull().references(() => authUserTable.id, { onDelete: 'cascade' }),
+  impersonatedBy: text('impersonated_by'),
 }, table => [
   uniqueIndex('session_token_unique').on(table.token),
   index('session_user_id_idx').on(table.userId),

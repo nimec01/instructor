@@ -5,6 +5,8 @@ import { and, asc, eq } from 'drizzle-orm';
 import {
   authSettingsTable,
   authUserTable,
+  instructionGroupGrantsTable,
+  instructionsTable,
   sharingGroupJoinRequestsTable,
   sharingGroupMembersTable,
   sharingGroupsTable,
@@ -268,6 +270,39 @@ export async function getSharingGroupDetails(
         : member.role,
     })),
     joinRequests,
+  };
+}
+
+export async function getSharingGroupDeletionImpact(
+  context: SharingGroupContext,
+  access: SharingGroupAccess,
+) {
+  const members = await context.database
+    .select({
+      username: authUserTable.username,
+      name: authUserTable.name,
+    })
+    .from(sharingGroupMembersTable)
+    .innerJoin(authUserTable, eq(sharingGroupMembersTable.userId, authUserTable.id))
+    .where(eq(sharingGroupMembersTable.groupId, access.group.id))
+    .orderBy(asc(authUserTable.username));
+  const instructions = await context.database
+    .select({
+      id: instructionsTable.id,
+      name: instructionsTable.name,
+    })
+    .from(instructionGroupGrantsTable)
+    .innerJoin(instructionsTable, eq(instructionGroupGrantsTable.instructionId, instructionsTable.id))
+    .where(eq(instructionGroupGrantsTable.groupId, access.group.id))
+    .orderBy(asc(instructionsTable.name));
+
+  return {
+    group: {
+      id: access.group.id,
+      name: access.group.name,
+    },
+    members,
+    instructions,
   };
 }
 

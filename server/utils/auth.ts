@@ -4,7 +4,7 @@ import type { OIDCProviderConfiguration } from './oidc-config';
 import { betterAuth } from 'better-auth';
 import { drizzleAdapter } from 'better-auth/adapters/drizzle';
 import { addOAuthServerContext, APIError, createAuthMiddleware, getOAuthState } from 'better-auth/api';
-import { username } from 'better-auth/plugins';
+import { admin, username } from 'better-auth/plugins';
 import { genericOAuth } from 'better-auth/plugins/generic-oauth';
 import { authAccountTable, authSessionTable, authSettingsTable, authUserTable, authVerificationTable } from '../db/schema';
 import { hasRegisteredUsers } from './auth-state';
@@ -171,17 +171,10 @@ export function createAuthHandler(
         disableImplicitLinking: true,
       },
     },
-    user: {
-      additionalFields: {
-        role: {
-          type: 'string',
-          required: false,
-          input: false,
-          defaultValue: 'user',
-        },
-      },
-    },
     plugins: [
+      admin({
+        adminRoles: ['admin'],
+      }),
       ...(configuration.oidcProviders?.length
         ? [oidcRegistrationContextPlugin]
         : []),
