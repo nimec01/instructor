@@ -20,24 +20,24 @@ describe('first-account setup warning', () => {
     {
       name: 'authentication is disabled',
       configuration: { enabled: false },
-      usersExist: false,
+      hasRegisteredUsers: false,
     },
     {
       name: 'a user already exists',
       configuration: { enabled: true },
-      usersExist: true,
+      hasRegisteredUsers: true,
     },
     {
       name: 'a bootstrap token is configured',
       configuration: { enabled: true, bootstrapToken: 'private-test-token' },
-      usersExist: false,
+      hasRegisteredUsers: false,
     },
-  ])('does not warn when $name', ({ configuration, usersExist }) => {
+  ])('does not warn when $name', ({ configuration, hasRegisteredUsers }) => {
     const logger = {
       warn: vi.fn(),
     };
 
-    warnIfFirstAccountSetupUnavailable(configuration, usersExist, logger);
+    warnIfFirstAccountSetupUnavailable(configuration, hasRegisteredUsers, logger);
 
     expect(logger.warn).not.toHaveBeenCalled();
     expect(JSON.stringify(logger.warn.mock.calls)).not.toContain('private-test-token');

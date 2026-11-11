@@ -7,10 +7,10 @@ interface FirstAccountAuthConfiguration {
 
 export function warnIfFirstAccountSetupUnavailable(
   configuration: FirstAccountAuthConfiguration,
-  usersExist: boolean,
+  hasRegisteredUsers: boolean,
   logger: Pick<Logger, 'warn'>,
 ): void {
-  if (!configuration.enabled || usersExist || configuration.bootstrapToken)
+  if (!configuration.enabled || hasRegisteredUsers || configuration.bootstrapToken)
     return;
 
   logger.warn(

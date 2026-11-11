@@ -1,5 +1,5 @@
 import { warnIfFirstAccountSetupUnavailable } from '../utils/auth-setup-warning';
-import { hasRegisteredUsers } from '../utils/auth-state';
+import { hasRegisteredUsers as hasRegisteredUsersInDatabase } from '../utils/auth-state';
 import { getLogger } from '../utils/logger';
 import { getSharedDatabase } from '../utils/repository';
 
@@ -10,8 +10,8 @@ export default defineNitroPlugin(() => {
 
   const logger = getLogger().child({ operation: 'auth-setup' });
   void getSharedDatabase()
-    .then(({ database }) => hasRegisteredUsers(database))
-    .then(usersExist => warnIfFirstAccountSetupUnavailable(configuration, usersExist, logger))
+    .then(({ database }) => hasRegisteredUsersInDatabase(database))
+    .then(hasRegisteredUsers => warnIfFirstAccountSetupUnavailable(configuration, hasRegisteredUsers, logger))
     .catch((error: unknown) => {
       logger.error({ err: error }, 'Failed to check first-account setup readiness');
     });
