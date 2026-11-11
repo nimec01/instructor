@@ -16,6 +16,9 @@ administrator.
 - Deleting the initial administrator does not promote another User. The
   persistent initial-administrator claim remains, so any future recovery path
   is an explicit operator concern.
+- The last active instance administrator cannot be suspended, because no
+  administrator would remain to reactivate the account. Permanent deletion of
+  the sole administrator is still allowed under the rule above.
 - A User may link sign-in methods only through an authenticated flow; matching
   email addresses do not automatically merge identities.
 - When registration is disabled, only existing Users can sign in; no separate
