@@ -51,7 +51,12 @@ watch(() => session.value?.user, async (user) => {
   }
 
   await refreshLinkedAccounts();
-}, { immediate: true });
+});
+
+onMounted(() => {
+  if (session.value?.user)
+    void refreshLinkedAccounts();
+});
 
 async function signOut() {
   signOutError.value = '';
