@@ -191,7 +191,6 @@ export async function getInstructionMediaUrls(
   references: unknown,
   instructionRepository: InstructionRepository,
   mediaRepository: MediaAssetRepository,
-  storage: MediaStorage,
 ): Promise<Record<string, string>> {
   if (!Array.isArray(references) || references.length > 4)
     throw new MediaServiceError(400, 'At most four media references may be requested');
@@ -218,7 +217,7 @@ export async function getInstructionMediaUrls(
     const asset = byId.get(assetId);
     if (!reachableInstructionIds.has(ownerId) || !asset || asset.status !== 'ready' || asset.instructionId !== ownerId)
       throw new MediaServiceError(404, 'Media asset was not found for this instruction');
-    urls[`${ownerId}:${assetId}`] = await storage.createReadUrl(asset.objectKey, asset.contentType);
+    urls[`${ownerId}:${assetId}`] = `/api/media/${assetId}`;
   }
 
   return urls;

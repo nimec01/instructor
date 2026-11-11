@@ -1,8 +1,9 @@
-import type { AudienceActions, AudienceGrantPatch } from '../../../utils/instruction-sharing';
 import { inArray } from 'drizzle-orm';
+import { parseInstruction } from '~/lib/instruction/yaml';
 import { sharingGroupsTable } from '../../../db/schema';
-import { emptyInstructionAudienceGrants, loadInstructionAudienceGrants, patchInstructionAudienceGrants } from '../../../utils/instruction-sharing';
-import { getRepository, getSharedDatabase, requireInstructionOwner } from '../../../utils/repository';
+import { collectNestedInstructionIds } from '../../../utils/instruction-nesting';
+import { audienceHasViewGrant, emptyInstructionAudienceGrants, loadInstructionAudienceGrants, parseAudienceGrantPatch, patchInstructionAudienceGrantsForInstructions } from '../../../utils/instruction-sharing';
+import { getBaseRepository, getRepository, getSharedDatabase, requireInstructionOwner } from '../../../utils/repository';
 
 export default defineEventHandler(async (event) => {
   const ownerId = await requireInstructionOwner(event);
@@ -16,7 +17,15 @@ export default defineEventHandler(async (event) => {
     throw createError({ statusCode: 404, statusMessage: 'Instruction not found' });
 
   const body: unknown = await readBody(event);
-  const patch = parseGrantPatch(body);
+  const bodyValues = body && typeof body === 'object' && !Array.isArray(body)
+    ? body as Record<string, unknown>
+    : null;
+  const includeNestedInstructions = bodyValues?.includeNestedInstructions === true;
+  if (bodyValues?.includeNestedInstructions !== undefined && typeof bodyValues.includeNestedInstructions !== 'boolean')
+    throw createError({ statusCode: 400, statusMessage: 'Invalid audience grant update' });
+  const patch = parseAudienceGrantPatch(bodyValues
+    ? Object.fromEntries(Object.entries(bodyValues).filter(([key]) => key !== 'includeNestedInstructions'))
+    : body);
   if (!patch)
     throw createError({ statusCode: 400, statusMessage: 'Invalid audience grant update' });
 
@@ -36,66 +45,45 @@ export default defineEventHandler(async (event) => {
       throw createError({ statusCode: 400, statusMessage: 'Sharing Group not found' });
   }
 
-  await patchInstructionAudienceGrants(ready.database, id, patch);
+  const updates = [
+    { instructionId: id, patch },
+  ];
+  if (includeNestedInstructions) {
+    const parsed = parseInstruction(instruction.yaml);
+    if (!parsed.ok)
+      throw createError({ statusCode: 409, statusMessage: 'Instruction YAML is invalid' });
+
+    const baseRepository = await getBaseRepository(event);
+    const nestedIds = await collectNestedInstructionIds(parsed.data, baseRepository);
+    const nestedGrants = await loadInstructionAudienceGrants(ready.database, nestedIds);
+    for (const nestedId of nestedIds) {
+      if (!await baseRepository.getById(nestedId))
+        continue;
+      const current = nestedGrants.get(nestedId) ?? emptyInstructionAudienceGrants();
+      const childPatch: typeof patch = {};
+
+      if (patch.public?.view && !audienceHasViewGrant(current, 'public')) {
+        childPatch.public = { ...current.public, view: true };
+      }
+      if (patch.registeredUsers?.view && !audienceHasViewGrant(current, 'registeredUsers')) {
+        childPatch.registeredUsers = { ...current.registeredUsers, view: true };
+      }
+      for (const [groupId, actions] of Object.entries(patch.groups ?? {})) {
+        if (actions.view && !audienceHasViewGrant(current, { groupId })) {
+          childPatch.groups ??= {};
+          childPatch.groups[groupId] = {
+            ...(current.groups[groupId] ?? { view: false, edit: false, duplicate: false }),
+            view: true,
+          };
+        }
+      }
+
+      if (Object.keys(childPatch).length > 0)
+        updates.push({ instructionId: nestedId, patch: childPatch });
+    }
+  }
+
+  await patchInstructionAudienceGrantsForInstructions(ready.database, updates);
   const grants = await loadInstructionAudienceGrants(ready.database, [id]);
   return grants.get(id) ?? emptyInstructionAudienceGrants();
 });
-
-function parseGrantPatch(body: unknown): AudienceGrantPatch | null {
-  if (!body || typeof body !== 'object' || Array.isArray(body))
-    return null;
-
-  const values = body as Record<string, unknown>;
-  const patch: AudienceGrantPatch = {};
-  const allowedAudiences = new Set(['public', 'registeredUsers', 'groups']);
-  if (Object.keys(values).length === 0 || Object.keys(values).some(key => !allowedAudiences.has(key)))
-    return null;
-
-  for (const [key, value] of Object.entries(values)) {
-    if (key === 'groups') {
-      if (!value || typeof value !== 'object' || Array.isArray(value))
-        return null;
-
-      const groups: Record<string, AudienceActions> = {};
-      for (const [groupId, grantValue] of Object.entries(value)) {
-        const grant = parseActions(grantValue);
-        if (!grant || !groupId)
-          return null;
-        groups[groupId] = grant;
-      }
-      patch.groups = groups;
-      continue;
-    }
-
-    const grant = parseActions(value);
-    if (!grant)
-      return null;
-
-    if (key === 'public')
-      patch.public = grant;
-    else
-      patch.registeredUsers = grant;
-  }
-
-  return patch;
-}
-
-function parseActions(value: unknown): AudienceActions | null {
-  if (!value || typeof value !== 'object' || Array.isArray(value))
-    return null;
-
-  const actions = value as Record<string, unknown>;
-  if (Object.keys(actions).length !== 3
-    || typeof actions.view !== 'boolean'
-    || typeof actions.edit !== 'boolean'
-    || typeof actions.duplicate !== 'boolean'
-    || (!actions.view && (actions.edit || actions.duplicate))) {
-    return null;
-  }
-
-  return {
-    view: actions.view,
-    edit: actions.edit,
-    duplicate: actions.duplicate,
-  };
-}

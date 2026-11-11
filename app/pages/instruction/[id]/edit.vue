@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import type { InstructionPermissions } from '~/lib/instruction-store/types';
 import type { SharingGroupSummary } from '~/lib/sharing-groups';
-import { computed, onMounted, ref } from 'vue';
+import { computed, onMounted, ref, watch } from 'vue';
 import IconArrowLeft from '~icons/tabler/arrow-left';
 import IconCopy from '~icons/tabler/copy';
 import IconDeviceFloppy from '~icons/tabler/device-floppy';
@@ -16,6 +16,15 @@ const router = useRouter();
 const { t } = useI18n();
 const localePath = useLocalePath();
 const id = computed(() => route.params.id as string);
+const duplicateNestedWarningCount = computed(() => {
+  const rawCount = Array.isArray(route.query.nestedWarning)
+    ? route.query.nestedWarning[0]
+    : route.query.nestedWarning;
+  const count = Number(rawCount);
+  return Number.isSafeInteger(count) && count > 0
+    ? count
+    : 0;
+});
 
 const loading = ref(true);
 const fetchError = ref<string | null>(null);
@@ -51,9 +60,16 @@ const originalSharing = ref<InstructionAudienceGrants>(emptySharing());
 const sharingGroups = ref<SharingGroupSummary[]>([]);
 const sharingError = ref<string | null>(null);
 const savingSharing = ref(false);
+const pendingSharingPatch = ref<Partial<InstructionAudienceGrants> | null>(null);
+const sharingNestedWarningCount = ref(0);
 
 const editor = useEditor();
 useUnsavedChangesGuard(editor.hasUnsavedChanges, t('app.unsavedChangesWarning'));
+
+watch(sharing, () => {
+  pendingSharingPatch.value = null;
+  sharingNestedWarningCount.value = 0;
+}, { deep: true });
 
 function handleBack() {
   router.push(localePath(`/instruction/${id.value}`));
@@ -139,20 +155,58 @@ function changedAudienceGrants(): Partial<InstructionAudienceGrants> {
   return changed;
 }
 
+async function applySharing(patch: Partial<InstructionAudienceGrants>, includeNestedInstructions: boolean) {
+  sharingError.value = null;
+  savingSharing.value = true;
+  try {
+    const saved = await $fetch<InstructionAudienceGrants>(`/api/instructions/${id.value}/sharing`, {
+      method: 'PATCH',
+      body: {
+        ...patch,
+        ...(includeNestedInstructions
+          ? { includeNestedInstructions: true }
+          : {}),
+      },
+    });
+    sharing.value = structuredClone(saved);
+    originalSharing.value = structuredClone(saved);
+    pendingSharingPatch.value = null;
+    sharingNestedWarningCount.value = 0;
+  } catch (e) {
+    sharingError.value = e instanceof Error
+      ? e.message
+      : t('editor.sharingSaveError');
+  } finally {
+    savingSharing.value = false;
+  }
+}
+
+async function confirmSharing(includeNestedInstructions: boolean) {
+  if (pendingSharingPatch.value)
+    await applySharing(pendingSharingPatch.value, includeNestedInstructions);
+}
+
 async function saveSharing() {
   sharingError.value = null;
+  pendingSharingPatch.value = null;
+  sharingNestedWarningCount.value = 0;
   const changed = changedAudienceGrants();
   if (Object.keys(changed).length === 0)
     return;
 
   savingSharing.value = true;
   try {
-    const saved = await $fetch<InstructionAudienceGrants>(`/api/instructions/${id.value}/sharing`, {
-      method: 'PATCH',
+    const preview = await $fetch<{ inaccessibleNestedInstructionCount: number }>(`/api/instructions/${id.value}/sharing-check`, {
+      method: 'POST',
       body: changed,
     });
-    sharing.value = structuredClone(saved);
-    originalSharing.value = structuredClone(saved);
+    if (preview.inaccessibleNestedInstructionCount > 0) {
+      pendingSharingPatch.value = changed;
+      sharingNestedWarningCount.value = preview.inaccessibleNestedInstructionCount;
+      return;
+    }
+
+    await applySharing(changed, false);
   } catch (e) {
     sharingError.value = e instanceof Error
       ? e.message
@@ -296,6 +350,9 @@ useHead({
         <div v-if="saveError" role="alert" class="alert alert-error">
           <span>{{ saveError }}</span>
         </div>
+        <div v-if="duplicateNestedWarningCount" role="status" class="alert alert-warning">
+          <span>{{ t('editor.duplicateNestedAccessWarning', { count: duplicateNestedWarningCount }) }}</span>
+        </div>
         <div v-if="duplicateError" class="alert alert-error">
           <span>{{ duplicateError }}</span>
         </div>
@@ -391,8 +448,19 @@ useHead({
             <div v-if="sharingError" role="alert" class="alert alert-error">
               <span>{{ sharingError }}</span>
             </div>
+            <div v-if="sharingNestedWarningCount" role="alert" class="alert alert-warning">
+              <span>{{ t('editor.nestedSharingWarning', { count: sharingNestedWarningCount }) }}</span>
+              <div class="flex flex-wrap gap-2">
+                <button class="btn btn-sm" :disabled="savingSharing" @click="confirmSharing(false)">
+                  {{ t('editor.applySharingOnly') }}
+                </button>
+                <button class="btn btn-sm btn-primary" :disabled="savingSharing" @click="confirmSharing(true)">
+                  {{ t('editor.applySharingWithNested') }}
+                </button>
+              </div>
+            </div>
             <div class="card-actions justify-end">
-              <button class="btn" :disabled="savingSharing || Object.keys(changedAudienceGrants()).length === 0" @click="saveSharing">
+              <button class="btn" :disabled="savingSharing || Boolean(pendingSharingPatch) || Object.keys(changedAudienceGrants()).length === 0" @click="saveSharing">
                 <span v-if="savingSharing" class="loading loading-spinner loading-xs" />
                 {{ t('editor.saveSharing') }}
               </button>

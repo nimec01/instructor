@@ -37,14 +37,7 @@ export async function getSharedDatabase(): Promise<ReadyDatabase> {
 export async function getRepository(
   event?: H3Event,
 ): Promise<InstructionRepository> {
-  const fromContext = event?.context.repository as InstructionRepository | undefined;
-
-  let repository = fromContext;
-  if (!repository) {
-    if (!sharedRepository)
-      sharedRepository = createDrizzleRepository((await getSharedDatabase()).database);
-    repository = sharedRepository;
-  }
+  const repository = await getBaseRepository(event);
 
   if (!event || !useRuntimeConfig(event).auth.enabled)
     return repository;
@@ -57,6 +50,21 @@ export async function getRepository(
     ids => loadInstructionAudienceGrants(ready.database, ids),
     () => loadUserSharingGroupIds(ready.database, userId),
   );
+}
+
+export async function getBaseRepository(
+  event?: H3Event,
+): Promise<InstructionRepository> {
+  const fromContext = event?.context.repository as InstructionRepository | undefined;
+
+  let repository = fromContext;
+  if (!repository) {
+    if (!sharedRepository)
+      sharedRepository = createDrizzleRepository((await getSharedDatabase()).database);
+    repository = sharedRepository;
+  }
+
+  return repository;
 }
 
 export async function getMediaAssetRepository(event?: H3Event) {

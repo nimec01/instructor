@@ -90,7 +90,9 @@ test('uploads image and video media and makes them available in playback', async
     await expect.poll(() => playbackImage.evaluate(image => (image as HTMLImageElement).naturalWidth)).toBeGreaterThan(0);
 
     const videoResponsePromise = page.waitForResponse(response =>
-      response.request().resourceType() === 'media',
+      response.request().resourceType() === 'media'
+      && response.status() >= 200
+      && response.status() < 300,
     );
     await page.getByRole('button', { name: 'Complete step' }).click();
     const playbackVideo = page.locator('video');

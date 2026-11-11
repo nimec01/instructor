@@ -170,10 +170,17 @@ async function duplicateInstruction(id: string) {
   duplicatingId.value = id;
 
   try {
-    const record = await $fetch<{ id: string }>(`/api/instructions/${id}/duplicate`, {
+    const record = await $fetch<{ id: string; inaccessibleNestedInstructionCount: number }>(`/api/instructions/${id}/duplicate`, {
       method: 'POST',
     });
-    await router.push(localePath(`/instruction/${record.id}/edit`));
+    await router.push({
+      path: localePath(`/instruction/${record.id}/edit`),
+      query: record.inaccessibleNestedInstructionCount > 0
+        ? {
+            nestedWarning: String(record.inaccessibleNestedInstructionCount),
+          }
+        : {},
+    });
   } catch (e) {
     duplicateError.value = e instanceof Error
       ? e.message

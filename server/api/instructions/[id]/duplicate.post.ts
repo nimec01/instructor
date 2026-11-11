@@ -2,13 +2,15 @@ import { v7 as uuidv7 } from 'uuid';
 import { createInstruction } from '~/lib/instruction-store/service';
 import { parseInstruction } from '~/lib/instruction/yaml';
 import { instructionErrorMessage } from '../../../utils/instruction-error';
+import { collectNestedInstructionIds } from '../../../utils/instruction-nesting';
 import { discardStagedMedia, duplicateInstructionMedia, MediaServiceError, rewriteDuplicatedMedia } from '../../../utils/media-service';
 import { getMediaStorage } from '../../../utils/media-storage';
-import { getMediaAssetRepository, getRepository, requireInstructionOwner } from '../../../utils/repository';
+import { getBaseRepository, getMediaAssetRepository, getRepository, requireInstructionOwner } from '../../../utils/repository';
 
 export default defineEventHandler(async (event) => {
   const id = getRouterParam(event, 'id') ?? '';
   const repository = await getRepository(event);
+  const baseRepository = await getBaseRepository(event);
   const source = await repository.getById(id);
   if (!source) {
     throw createError({
@@ -32,6 +34,11 @@ export default defineEventHandler(async (event) => {
     });
   }
 
+  const nestedInstructionIds = await collectNestedInstructionIds(parsed.data, baseRepository);
+  const inaccessibleNestedInstructions = await Promise.all(nestedInstructionIds.map(async nestedId =>
+    await repository.getById(nestedId) === null,
+  ));
+  const inaccessibleNestedInstructionCount = inaccessibleNestedInstructions.filter(Boolean).length;
   const mediaRepository = await getMediaAssetRepository(event);
   const targetId = uuidv7();
   const draftId = uuidv7();
@@ -46,7 +53,7 @@ export default defineEventHandler(async (event) => {
       : {};
     copiedAssetIds = Object.values(idMapping);
     const yaml = rewriteDuplicatedMedia(source.yaml, `Copy of ${parsed.data.name}`, idMapping);
-    const result = await createInstruction(repository, { yaml, id: targetId, draftId, ownerId });
+    const result = await createInstruction(baseRepository, { yaml, id: targetId, draftId, ownerId });
 
     if (!result.ok) {
       throw createError({
@@ -60,7 +67,10 @@ export default defineEventHandler(async (event) => {
     }
 
     setResponseStatus(event, 201);
-    return result.data;
+    return {
+      ...result.data,
+      inaccessibleNestedInstructionCount,
+    };
   } catch (error) {
     if (copiedAssetIds.length > 0)
       await discardStagedMedia(copiedAssetIds, mediaRepository, getMediaStorage(event));

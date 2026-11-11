@@ -1,5 +1,4 @@
 import { getInstructionMediaUrls, MediaServiceError } from '../../../utils/media-service';
-import { getMediaStorage } from '../../../utils/media-storage';
 import { getMediaAssetRepository, getRepository } from '../../../utils/repository';
 
 export default defineEventHandler(async (event) => {
@@ -12,7 +11,6 @@ export default defineEventHandler(async (event) => {
       body.media,
       await getRepository(event),
       await getMediaAssetRepository(event),
-      getMediaStorage(event),
     );
   } catch (error) {
     if (error instanceof MediaServiceError) {

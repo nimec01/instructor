@@ -1,5 +1,7 @@
 import type { BrowserContext } from '@playwright/test';
+import { Buffer } from 'node:buffer';
 import { expect, test } from '@playwright/test';
+import { v7 as uuidv7 } from 'uuid';
 
 async function registerUser(
   context: BrowserContext,
@@ -54,7 +56,12 @@ test('public Instructions are listed for anonymous visitors and remain view-only
     });
     await publicAudience.getByRole('checkbox', { name: 'View' }).check();
     await registeredAudience.getByRole('checkbox', { name: 'View' }).check();
+    const sharingSavePromise = ownerPage.waitForResponse(response =>
+      response.request().method() === 'PATCH'
+      && new URL(response.url()).pathname === `/api/instructions/${instructionId}/sharing`,
+    );
     await ownerPage.getByRole('button', { name: 'Apply sharing' }).click();
+    expect((await sharingSavePromise).ok()).toBeTruthy();
     await expect(ownerPage.getByRole('button', { name: 'Apply sharing' })).toBeDisabled();
 
     const listed = await visitor.request.get('/api/instructions');
@@ -211,5 +218,226 @@ test('registered-User grants combine independently and revocation removes only t
     await firstUser.close();
     await secondUser.close();
     await visitor.close();
+  }
+});
+
+test('duplicates a shared parent with its private nested reference intact', async ({ browser }) => {
+  const suffix = Date.now();
+  const owner = await browser.newContext();
+  const reader = await browser.newContext();
+  let childId: string | undefined;
+  let parentId: string | undefined;
+  let duplicateId: string | undefined;
+
+  try {
+    await registerUser(owner, 'nested_owner', 'Nested Owner', suffix);
+    const readerId = await registerUser(reader, 'nested_reader', 'Nested Reader', suffix);
+
+    const child = await owner.request.post('/api/instructions', {
+      data: { yaml: `name: Private Child ${suffix}\nsteps:\n  - text: Child secret ${suffix}\n` },
+    });
+    expect(child.status(), await child.text()).toBe(201);
+    childId = (await child.json() as { id: string }).id;
+
+    const parent = await owner.request.post('/api/instructions', {
+      data: {
+        yaml: `name: Shared Parent ${suffix}\nsteps:\n  - text: Start child\n    instruction: ${childId}\n`,
+      },
+    });
+    expect(parent.status(), await parent.text()).toBe(201);
+    parentId = (await parent.json() as { id: string }).id;
+
+    const grant = await owner.request.patch(`/api/instructions/${parentId}/sharing`, {
+      data: {
+        registeredUsers: { view: true, edit: false, duplicate: true },
+      },
+    });
+    expect(grant.status(), await grant.text()).toBe(200);
+    expect((await reader.request.get(`/api/instructions/${childId}`)).status()).toBe(404);
+    const sharedParent = await reader.request.get(`/api/instructions/${parentId}`);
+    expect(sharedParent.status()).toBe(200);
+    expect(await sharedParent.text()).not.toContain(`Private Child ${suffix}`);
+    const readerPage = await reader.newPage();
+    await readerPage.goto(`/instruction/${parentId}`, { waitUntil: 'networkidle' });
+    await expect(readerPage.locator('body')).not.toContainText(`Private Child ${suffix}`);
+    await expect(readerPage.locator('body')).not.toContainText(`Child secret ${suffix}`);
+
+    await readerPage.goto('/', { waitUntil: 'networkidle' });
+    const parentCard = readerPage.locator('.card').filter({
+      has: readerPage.getByRole('heading', { name: `Shared Parent ${suffix}` }),
+    });
+    const duplicateResponsePromise = readerPage.waitForResponse(response =>
+      response.request().method() === 'POST'
+      && new URL(response.url()).pathname === `/api/instructions/${parentId}/duplicate`,
+    );
+    await parentCard.getByRole('button', { name: 'Duplicate' }).click();
+    const duplicate = await duplicateResponsePromise;
+    expect(duplicate.status(), await duplicate.text()).toBe(201);
+    const duplicated = await duplicate.json() as { id: string; ownerId: string; yaml: string };
+    duplicateId = duplicated.id;
+    expect(duplicated.ownerId).toBe(readerId);
+    expect(duplicated.yaml).toContain(`instruction: ${childId}`);
+    await expect(readerPage.getByRole('status').filter({ hasText: 'This copy still references' }))
+      .toContainText('nested instructions you cannot access');
+    expect((await reader.request.get(`/api/instructions/${duplicateId}`)).status()).toBe(200);
+    expect((await owner.request.get(`/api/instructions/${duplicateId}`)).status()).toBe(404);
+  } finally {
+    if (duplicateId)
+      await reader.request.delete(`/api/instructions/${duplicateId}`);
+    if (parentId)
+      await owner.request.delete(`/api/instructions/${parentId}`);
+    if (childId)
+      await owner.request.delete(`/api/instructions/${childId}`);
+    await owner.close();
+    await reader.close();
+  }
+});
+
+test('protects nested media on direct requests as well as playback requests', async ({ browser }) => {
+  const suffix = Date.now();
+  const owner = await browser.newContext();
+  const reader = await browser.newContext();
+  const draftId = uuidv7();
+  const image = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=', 'base64');
+  let childId: string | undefined;
+  let parentId: string | undefined;
+
+  try {
+    await registerUser(owner, 'media_owner', 'Media Owner', suffix);
+    await registerUser(reader, 'media_reader', 'Media Reader', suffix);
+
+    const intent = await owner.request.post('/api/media/upload-intents', {
+      data: {
+        filename: 'private-child.png',
+        contentType: 'image/png',
+        size: image.length,
+        draftId,
+      },
+    });
+    expect(intent.status(), await intent.text()).toBe(200);
+    const upload = await intent.json() as {
+      assetId: string;
+      uploadUrl: string;
+      requiredHeaders: Record<string, string>;
+    };
+    const uploaded = await owner.request.put(upload.uploadUrl, {
+      data: image,
+      headers: upload.requiredHeaders,
+    });
+    expect(uploaded.ok()).toBeTruthy();
+
+    const completed = await owner.request.post(`/api/media/${upload.assetId}/complete`, {
+      data: { draftId },
+    });
+    expect(completed.status(), await completed.text()).toBe(200);
+
+    const child = await owner.request.post('/api/instructions', {
+      data: {
+        draftId,
+        yaml: `name: Private Media Child ${suffix}\nsteps:\n  - text: Child image\n    image: ${upload.assetId}\n`,
+      },
+    });
+    expect(child.status(), await child.text()).toBe(201);
+    childId = (await child.json() as { id: string }).id;
+
+    const parent = await owner.request.post('/api/instructions', {
+      data: {
+        yaml: `name: Shared Media Parent ${suffix}\nsteps:\n  - text: Start child\n    instruction: ${childId}\n`,
+      },
+    });
+    expect(parent.status(), await parent.text()).toBe(201);
+    parentId = (await parent.json() as { id: string }).id;
+    const grant = await owner.request.patch(`/api/instructions/${parentId}/sharing`, {
+      data: {
+        registeredUsers: { view: true, edit: false, duplicate: false },
+      },
+    });
+    expect(grant.status(), await grant.text()).toBe(200);
+
+    const directOwnerRequest = await owner.request.get(`/api/media/${upload.assetId}`, { maxRedirects: 0 });
+    expect(directOwnerRequest.status()).toBe(302);
+    expect(directOwnerRequest.headers().location).toContain('X-Amz-Signature=');
+
+    const directReaderRequest = await reader.request.get(`/api/media/${upload.assetId}`);
+    expect(directReaderRequest.status()).toBe(404);
+    const nestedMediaRequest = await reader.request.post(`/api/instructions/${parentId}/media-urls`, {
+      data: {
+        media: [
+          { instructionId: childId, assetId: upload.assetId },
+        ],
+      },
+    });
+    expect(nestedMediaRequest.status()).toBe(404);
+  } finally {
+    if (parentId)
+      await owner.request.delete(`/api/instructions/${parentId}`);
+    if (childId)
+      await owner.request.delete(`/api/instructions/${childId}`);
+    await owner.close();
+    await reader.close();
+  }
+});
+
+test('warns before sharing a parent whose nested instruction is inaccessible', async ({ browser }) => {
+  const suffix = Date.now();
+  const owner = await browser.newContext();
+  const reader = await browser.newContext();
+  let childId: string | undefined;
+  let parentId: string | undefined;
+
+  try {
+    await registerUser(owner, 'warning_owner', 'Warning Owner', suffix);
+    await registerUser(reader, 'warning_reader', 'Warning Reader', suffix);
+
+    const child = await owner.request.post('/api/instructions', {
+      data: { yaml: `name: Private Warning Child ${suffix}\nsteps:\n  - text: Child detail\n` },
+    });
+    expect(child.status(), await child.text()).toBe(201);
+    childId = (await child.json() as { id: string }).id;
+
+    const parent = await owner.request.post('/api/instructions', {
+      data: {
+        yaml: `name: Warning Parent ${suffix}\nsteps:\n  - text: Start child\n    instruction: ${childId}\n`,
+      },
+    });
+    expect(parent.status(), await parent.text()).toBe(201);
+    parentId = (await parent.json() as { id: string }).id;
+
+    const ownerPage = await owner.newPage();
+    await ownerPage.goto(`/instruction/${parentId}/edit`, { waitUntil: 'networkidle' });
+    await ownerPage.getByRole('button', { name: 'Sharing options' }).click();
+    const registeredAudience = ownerPage.locator('fieldset').filter({
+      has: ownerPage.getByText('All registered Users', { exact: true }),
+    });
+    await registeredAudience.getByRole('checkbox', { name: 'View' }).check();
+    await ownerPage.getByRole('button', { name: 'Apply sharing' }).click();
+
+    await expect(ownerPage.getByRole('alert')).toContainText('Some nested instructions will not be accessible');
+    expect((await reader.request.get(`/api/instructions/${parentId}`)).status()).toBe(404);
+
+    await ownerPage.getByRole('button', { name: 'Apply sharing only' }).click();
+    expect((await reader.request.get(`/api/instructions/${parentId}`)).status()).toBe(200);
+    expect((await reader.request.get(`/api/instructions/${childId}`)).status()).toBe(404);
+
+    await registeredAudience.getByRole('checkbox', { name: 'Duplicate' }).check();
+    await ownerPage.getByRole('button', { name: 'Apply sharing' }).click();
+    await expect(ownerPage.getByRole('alert')).toContainText('Some nested instructions will not be accessible');
+    await ownerPage.getByRole('button', {
+      name: 'Apply sharing and grant view access to nested instructions',
+    }).click();
+    const childGrants = await owner.request.get(`/api/instructions/${childId}/sharing`);
+    expect(childGrants.status()).toBe(200);
+    expect(await childGrants.json()).toMatchObject({
+      registeredUsers: { view: true, edit: false, duplicate: false },
+    });
+    expect((await reader.request.get(`/api/instructions/${parentId}`)).status()).toBe(200);
+    expect((await reader.request.get(`/api/instructions/${childId}`)).status()).toBe(200);
+  } finally {
+    if (parentId)
+      await owner.request.delete(`/api/instructions/${parentId}`);
+    if (childId)
+      await owner.request.delete(`/api/instructions/${childId}`);
+    await owner.close();
+    await reader.close();
   }
 });

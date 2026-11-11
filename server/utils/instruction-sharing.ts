@@ -40,6 +40,19 @@ export function emptyInstructionAudienceGrants(): InstructionAudienceGrants {
   };
 }
 
+export function audienceHasViewGrant(
+  grants: InstructionAudienceGrants,
+  audience: 'public' | 'registeredUsers' | { groupId: string },
+): boolean {
+  if (audience === 'public')
+    return grants.public.view;
+  if (audience === 'registeredUsers')
+    return grants.public.view || grants.registeredUsers.view;
+  return grants.public.view
+    || grants.registeredUsers.view
+    || Boolean(grants.groups[audience.groupId]?.view);
+}
+
 export async function loadInstructionAudienceGrants(
   database: InstructionDatabase,
   instructionIds: string[],
@@ -115,60 +128,130 @@ export async function patchInstructionAudienceGrants(
   instructionId: string,
   patch: AudienceGrantPatch,
 ): Promise<void> {
+  await patchInstructionAudienceGrantsForInstructions(database, [
+    { instructionId, patch },
+  ]);
+}
+
+export async function patchInstructionAudienceGrantsForInstructions(
+  database: InstructionDatabase,
+  updates: Array<{ instructionId: string; patch: AudienceGrantPatch }>,
+): Promise<void> {
   await database.transaction(async (tx) => {
-    for (const key of ['public', 'registeredUsers'] as const) {
-      const actions = patch[key];
-      if (!actions)
-        continue;
+    for (const { instructionId, patch } of updates) {
+      for (const key of ['public', 'registeredUsers'] as const) {
+        const actions = patch[key];
+        if (!actions)
+          continue;
 
-      const audience: InstructionAudience = key === 'public'
-        ? 'public'
-        : 'registered-users';
-      if (!actions.view && !actions.edit && !actions.duplicate) {
+        const audience: InstructionAudience = key === 'public'
+          ? 'public'
+          : 'registered-users';
+        if (!actions.view && !actions.edit && !actions.duplicate) {
+          await tx
+            .delete(instructionAudienceGrantsTable)
+            .where(and(
+              eq(instructionAudienceGrantsTable.instructionId, instructionId),
+              eq(instructionAudienceGrantsTable.audience, audience),
+            ));
+          continue;
+        }
+
         await tx
-          .delete(instructionAudienceGrantsTable)
-          .where(and(
-            eq(instructionAudienceGrantsTable.instructionId, instructionId),
-            eq(instructionAudienceGrantsTable.audience, audience),
-          ));
-        continue;
+          .insert(instructionAudienceGrantsTable)
+          .values({
+            instructionId,
+            audience,
+            ...actions,
+          })
+          .onConflictDoUpdate({
+            target: [instructionAudienceGrantsTable.instructionId, instructionAudienceGrantsTable.audience],
+            set: actions,
+          });
       }
 
-      await tx
-        .insert(instructionAudienceGrantsTable)
-        .values({
-          instructionId,
-          audience,
-          ...actions,
-        })
-        .onConflictDoUpdate({
-          target: [instructionAudienceGrantsTable.instructionId, instructionAudienceGrantsTable.audience],
-          set: actions,
-        });
-    }
+      for (const [groupId, actions] of Object.entries(patch.groups ?? {})) {
+        if (!actions.view && !actions.edit && !actions.duplicate) {
+          await tx
+            .delete(instructionGroupGrantsTable)
+            .where(and(
+              eq(instructionGroupGrantsTable.instructionId, instructionId),
+              eq(instructionGroupGrantsTable.groupId, groupId),
+            ));
+          continue;
+        }
 
-    for (const [groupId, actions] of Object.entries(patch.groups ?? {})) {
-      if (!actions.view && !actions.edit && !actions.duplicate) {
         await tx
-          .delete(instructionGroupGrantsTable)
-          .where(and(
-            eq(instructionGroupGrantsTable.instructionId, instructionId),
-            eq(instructionGroupGrantsTable.groupId, groupId),
-          ));
-        continue;
+          .insert(instructionGroupGrantsTable)
+          .values({
+            instructionId,
+            groupId,
+            ...actions,
+          })
+          .onConflictDoUpdate({
+            target: [instructionGroupGrantsTable.instructionId, instructionGroupGrantsTable.groupId],
+            set: actions,
+          });
       }
-
-      await tx
-        .insert(instructionGroupGrantsTable)
-        .values({
-          instructionId,
-          groupId,
-          ...actions,
-        })
-        .onConflictDoUpdate({
-          target: [instructionGroupGrantsTable.instructionId, instructionGroupGrantsTable.groupId],
-          set: actions,
-        });
     }
   });
+}
+
+export function parseAudienceGrantPatch(body: unknown): AudienceGrantPatch | null {
+  if (!body || typeof body !== 'object' || Array.isArray(body))
+    return null;
+
+  const values = body as Record<string, unknown>;
+  const allowedAudiences = new Set(['public', 'registeredUsers', 'groups']);
+  if (Object.keys(values).length === 0 || Object.keys(values).some(key => !allowedAudiences.has(key)))
+    return null;
+
+  const patch: AudienceGrantPatch = {};
+  for (const [key, value] of Object.entries(values)) {
+    if (key === 'groups') {
+      if (!value || typeof value !== 'object' || Array.isArray(value))
+        return null;
+
+      const groups: Record<string, AudienceActions> = {};
+      for (const [groupId, grantValue] of Object.entries(value)) {
+        const grant = parseActions(grantValue);
+        if (!grant || !groupId)
+          return null;
+        groups[groupId] = grant;
+      }
+      patch.groups = groups;
+      continue;
+    }
+
+    const grant = parseActions(value);
+    if (!grant)
+      return null;
+
+    if (key === 'public')
+      patch.public = grant;
+    else
+      patch.registeredUsers = grant;
+  }
+
+  return patch;
+}
+
+function parseActions(value: unknown): AudienceActions | null {
+  if (!value || typeof value !== 'object' || Array.isArray(value))
+    return null;
+
+  const actions = value as Record<string, unknown>;
+  if (Object.keys(actions).length !== 3
+    || typeof actions.view !== 'boolean'
+    || typeof actions.edit !== 'boolean'
+    || typeof actions.duplicate !== 'boolean'
+    || (!actions.view && (actions.edit || actions.duplicate))) {
+    return null;
+  }
+
+  return {
+    view: actions.view,
+    edit: actions.edit,
+    duplicate: actions.duplicate,
+  };
 }
