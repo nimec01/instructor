@@ -32,21 +32,19 @@ export function useEditor(existingYaml?: string) {
   }
 
   function switchToYaml() {
-    const generated = wizardToYaml(wizardState.value);
-    const result = parseInstructionForValidation(generated);
-
-    if (!result.ok) {
-      errors.value = result.errors;
-      return false;
-    }
-
-    yamlText.value = generated;
+    yamlText.value = wizardToYaml(wizardState.value);
     errors.value = [];
     mode.value = 'yaml';
     return true;
   }
 
   function switchToWizard() {
+    if (yamlText.value === wizardToYaml(wizardState.value)) {
+      errors.value = [];
+      mode.value = 'wizard';
+      return true;
+    }
+
     const result = yamlToWizard(yamlText.value);
 
     if (!result.ok) {

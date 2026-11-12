@@ -29,6 +29,8 @@ instructions; existing instructions open in the wizard by default.
 
 - The wizard lowers the barrier for non-developers.
 - Raw-YAML mode stays as the source of truth; the wizard is a view layer.
-- Toggling validates before switching: invalid YAML is not accepted by the
-  wizard, and an invalid wizard state is not written back to YAML.
+- Switching from the wizard to YAML always exposes the generated draft, even
+  when it is incomplete. Returning to the wizard restores an unchanged draft
+  or validates edited YAML before accepting it; explicit validation and saving
+  report schema errors.
 - Templates reduce the setup burden for common instruction types.
