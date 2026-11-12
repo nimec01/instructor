@@ -42,7 +42,8 @@ test('only an instruction owner can list, read, edit, or delete a private instru
     await page.getByLabel('Display name').fill('Instruction Owner');
     await page.getByLabel('Username').fill(`owner_${suffix}`);
     await page.getByLabel('Email').fill(`owner_${suffix}@example.test`);
-    await page.getByLabel('Password').fill(password);
+    await page.getByLabel('Password', { exact: true }).fill(password);
+    await page.getByLabel('Repeat password').fill(password);
     await page.getByRole('button', { name: 'Create account' }).click();
     await expect(page).toHaveURL('/');
 

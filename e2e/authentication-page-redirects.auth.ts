@@ -56,7 +56,8 @@ test('redirects signed-in users from authentication pages', async ({ browser }) 
     await page.getByLabel('Display name').fill('Redirect Test Administrator');
     await page.getByLabel('Username').fill('redirect_admin');
     await page.getByLabel('Email').fill('redirect-admin@example.test');
-    await page.getByLabel('Password').fill('a-safe-e2e-password');
+    await page.getByLabel('Password', { exact: true }).fill('a-safe-e2e-password');
+    await page.getByLabel('Repeat password').fill('a-safe-e2e-password');
     await page.getByRole('button', { name: 'Create account' }).click();
     await expect(page).toHaveURL('/');
 
