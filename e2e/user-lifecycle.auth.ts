@@ -223,6 +223,124 @@ test('permanent User deletion warns before removing owned Instructions and Group
   }
 });
 
+test('Users can review, cancel, and confirm deletion of only their own account', async ({ browser }) => {
+  const suffix = Date.now();
+  const adminContext = await browser.newContext();
+  const userContext = await browser.newContext();
+  const memberContext = await browser.newContext();
+  const anonymousContext = await browser.newContext();
+
+  try {
+    if (adminUsername)
+      await signInAsAdmin(adminContext);
+    else
+      adminUsername = await registerUser(adminContext, 'admin', suffix, true);
+    const username = await registerUser(userContext, 'self_delete', suffix);
+    const memberUsername = await registerUser(memberContext, 'self_member', suffix);
+    const adminSession = await adminContext.request.get('/api/auth/get-session');
+    const adminId = (await adminSession.json() as { user: { id: string } }).user.id;
+
+    const groupName = `Self Delete Group ${suffix}`;
+    const groupResponse = await userContext.request.post('/api/groups', {
+      data: { name: groupName },
+    });
+    expect(groupResponse.status(), await groupResponse.text()).toBe(201);
+    const groupId = (await groupResponse.json() as { id: string }).id;
+    const memberResponse = await userContext.request.post(`/api/groups/${groupId}/members`, {
+      data: { username: memberUsername },
+    });
+    expect(memberResponse.status(), await memberResponse.text()).toBe(201);
+
+    const instructionName = `Self Delete Instruction ${suffix}`;
+    const instructionResponse = await userContext.request.post('/api/instructions', {
+      data: { yaml: `name: ${instructionName}\nsteps:\n  - text: Owned content\n` },
+    });
+    expect(instructionResponse.status(), await instructionResponse.text()).toBe(201);
+    const instructionId = (await instructionResponse.json() as { id: string }).id;
+    const grantsResponse = await userContext.request.patch(`/api/instructions/${instructionId}/sharing`, {
+      data: {
+        public: { view: true, edit: false, duplicate: false },
+        groups: {
+          [groupId]: { view: true, edit: false, duplicate: false },
+        },
+      },
+    });
+    expect(grantsResponse.status(), await grantsResponse.text()).toBe(200);
+
+    const membershipGroupName = `Self Delete Membership Group ${suffix}`;
+    const membershipGroupResponse = await adminContext.request.post('/api/groups', {
+      data: { name: membershipGroupName },
+    });
+    expect(membershipGroupResponse.status(), await membershipGroupResponse.text()).toBe(201);
+    const membershipGroupId = (await membershipGroupResponse.json() as { id: string }).id;
+    const addToMembershipGroup = await adminContext.request.post(`/api/groups/${membershipGroupId}/members`, {
+      data: { username },
+    });
+    expect(addToMembershipGroup.status(), await addToMembershipGroup.text()).toBe(201);
+
+    const membershipInstructionName = `Self Delete Membership Instruction ${suffix}`;
+    const membershipInstructionResponse = await adminContext.request.post('/api/instructions', {
+      data: { yaml: `name: ${membershipInstructionName}\nsteps:\n  - text: Membership access\n` },
+    });
+    expect(membershipInstructionResponse.status(), await membershipInstructionResponse.text()).toBe(201);
+    const membershipInstructionId = (await membershipInstructionResponse.json() as { id: string }).id;
+    const membershipGrant = await adminContext.request.patch(`/api/instructions/${membershipInstructionId}/sharing`, {
+      data: {
+        groups: {
+          [membershipGroupId]: { view: true, edit: false, duplicate: false },
+        },
+      },
+    });
+    expect(membershipGrant.status(), await membershipGrant.text()).toBe(200);
+
+    expect((await anonymousContext.request.get('/api/account/deletion-impact')).status()).toBe(401);
+    expect((await anonymousContext.request.delete('/api/account')).status()).toBe(401);
+    expect((await userContext.request.delete(`/api/account/${adminId}`)).status()).toBe(404);
+    expect(await (await adminContext.request.get('/api/auth/get-session')).json()).toMatchObject({
+      user: { id: adminId },
+    });
+
+    const page = await userContext.newPage();
+    await page.goto('/', { waitUntil: 'networkidle' });
+    await page.getByRole('button', { name: 'Erase my account' }).click();
+
+    const warning = page.getByRole('alert').filter({ hasText: groupName });
+    await expect(warning).toContainText(instructionName);
+    await expect(warning).toContainText('Public readers');
+    await expect(warning).toContainText(memberUsername);
+    await expect(warning).toContainText(membershipGroupName);
+    await expect(warning).toContainText(membershipInstructionName);
+    await expect(warning).toContainText(/access/i);
+
+    await warning.getByRole('button', { name: 'Cancel' }).click();
+    expect((await userContext.request.get('/api/auth/get-session')).status()).toBe(200);
+    expect((await userContext.request.get(`/api/instructions/${instructionId}`)).status()).toBe(200);
+    expect((await userContext.request.get(`/api/groups/${groupId}`)).status()).toBe(200);
+
+    await page.getByRole('button', { name: 'Erase my account' }).click();
+    await page.getByRole('button', { name: 'Permanently erase my account' }).click();
+    await expect(page).toHaveURL(/\/login$/);
+
+    expect(await (await userContext.request.get('/api/auth/get-session')).json()).toBeNull();
+    expect((await memberContext.request.get(`/api/instructions/${instructionId}`)).status()).toBe(404);
+    expect((await memberContext.request.get(`/api/groups/${groupId}`)).status()).toBe(404);
+    const remainingGroup = await adminContext.request.get(`/api/groups/${membershipGroupId}`);
+    expect(remainingGroup.status(), await remainingGroup.text()).toBe(200);
+    expect((await remainingGroup.json() as {
+      members: Array<{ username: string }>;
+    }).members.map(member => member.username)).not.toContain(username);
+    expect((await userContext.request.get(`/api/instructions/${membershipInstructionId}`)).status()).toBe(404);
+    expect(await (await adminContext.request.get('/api/auth/get-session')).json()).toMatchObject({
+      user: { id: adminId },
+    });
+  } finally {
+    await adminContext.close();
+    await userContext.close();
+    await memberContext.close();
+    await anonymousContext.close();
+  }
+});
+
 test('Group Owners must transfer or delete before leaving, and Group deletion preserves unrelated access', async ({ browser }) => {
   const suffix = Date.now();
   const ownerContext = await browser.newContext();

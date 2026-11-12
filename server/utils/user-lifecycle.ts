@@ -1,3 +1,4 @@
+import type { H3Event } from 'h3';
 import type { InstructionDatabase } from '../db/client';
 import { and, asc, eq, inArray, ne } from 'drizzle-orm';
 import {
@@ -5,9 +6,14 @@ import {
   instructionAudienceGrantsTable,
   instructionGroupGrantsTable,
   instructionsTable,
+  mediaAssetsTable,
   sharingGroupMembersTable,
   sharingGroupsTable,
 } from '../db/schema';
+import { getLogger } from './logger';
+import { deleteCommittedMedia } from './media-service';
+import { getMediaStorage } from './media-storage';
+import { getMediaAssetRepository } from './repository';
 
 export async function getUserDeletionImpact(database: InstructionDatabase, userId: string) {
   const [user] = await database
@@ -144,4 +150,51 @@ export async function getUserDeletionImpact(database: InstructionDatabase, userI
         .map(({ id, name }) => ({ id, name })),
     })),
   };
+}
+
+export async function deleteUserAccount(event: H3Event, database: InstructionDatabase, userId: string): Promise<boolean> {
+  const [user] = await database
+    .select({ id: authUserTable.id })
+    .from(authUserTable)
+    .where(eq(authUserTable.id, userId))
+    .limit(1);
+  if (!user)
+    return false;
+
+  const ownedInstructions = await database
+    .select({ id: instructionsTable.id })
+    .from(instructionsTable)
+    .where(eq(instructionsTable.ownerId, userId));
+  const instructionIds = ownedInstructions.map(instruction => instruction.id);
+  const assets = instructionIds.length
+    ? await database
+        .select({ id: mediaAssetsTable.id, objectKey: mediaAssetsTable.objectKey })
+        .from(mediaAssetsTable)
+        .where(inArray(mediaAssetsTable.instructionId, instructionIds))
+    : [];
+
+  await database.transaction(async (transaction) => {
+    if (assets.length > 0) {
+      await transaction
+        .update(mediaAssetsTable)
+        .set({
+          status: 'deleting',
+          updatedAt: new Date(),
+        })
+        .where(inArray(mediaAssetsTable.id, assets.map(asset => asset.id)));
+    }
+    await transaction
+      .delete(authUserTable)
+      .where(eq(authUserTable.id, userId));
+  });
+
+  if (assets.length > 0) {
+    try {
+      await deleteCommittedMedia(assets.map(asset => asset.objectKey), await getMediaAssetRepository(event), getMediaStorage(event));
+    } catch (error) {
+      getLogger().error({ err: error, userId }, 'Failed to clean up media for deleted User');
+    }
+  }
+
+  return true;
 }

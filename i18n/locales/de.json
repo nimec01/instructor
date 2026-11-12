@@ -60,6 +60,14 @@
     "verificationInstructions": "Öffnen Sie den Bestätigungslink in Ihrer E-Mail, um Ihre Adresse zu bestätigen.",
     "unexpectedError": "Die Anmeldung ist fehlgeschlagen. Bitte versuchen Sie es erneut."
   },
+  "accountDeletion": {
+    "deleteAccount": "Mein Konto entfernen",
+    "warningTitle": "Ihr Konto dauerhaft löschen?",
+    "warning": "Dies kann nicht rückgängig gemacht werden. Ihre eigenen Anleitungen und Freigabegruppen werden gelöscht, deren Mitglieder verlieren ihre Mitgliedschaft, Ihre übrigen Gruppenmitgliedschaften enden und betroffene Benutzer können den gruppenbasierten Zugriff auf Anleitungen verlieren.",
+    "confirmDelete": "Mein Konto dauerhaft entfernen",
+    "loadError": "Der Hinweis zum Löschen des Kontos konnte nicht geladen werden. Bitte versuchen Sie es erneut.",
+    "deleteError": "Ihr Konto konnte nicht gelöscht werden. Bitte versuchen Sie es erneut."
+  },
   "adminUsers": {
     "title": "Benutzerverwaltung",
     "user": "Benutzer",

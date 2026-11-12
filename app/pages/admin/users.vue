@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import type { UserDeletionImpact } from '~/lib/user-deletion';
 import { getAuthErrorMessage } from '~/lib/auth';
 
 interface AdminUser {
@@ -8,31 +9,6 @@ interface AdminUser {
   email: string;
   role: string;
   suspended: boolean;
-}
-
-interface UserDeletionImpact {
-  user: {
-    id: string;
-    username: string;
-    name: string;
-  };
-  instructions: Array<{
-    id: string;
-    name: string;
-    audiences: Array<'registered-users' | 'public'>;
-    groups: Array<{ id: string; name: string }>;
-  }>;
-  ownedGroups: Array<{
-    id: string;
-    name: string;
-    members: Array<{ username: string; name: string }>;
-    grantedInstructions: Array<{ id: string; name: string }>;
-  }>;
-  memberships: Array<{
-    id: string;
-    name: string;
-    grantedInstructions: Array<{ id: string; name: string }>;
-  }>;
 }
 
 const { t } = useI18n();
@@ -169,76 +145,15 @@ async function deleteUser() {
         {{ t('adminUsers.empty') }}
       </p>
     </div>
-    <section v-if="deletionImpact" role="alert" class="alert alert-warning alert-vertical">
-      <div class="w-full space-y-3">
-        <h2 class="font-bold">
-          {{ t('adminUsers.deleteWarningTitle', { name: deletionImpact.user.name }) }}
-        </h2>
-        <p>{{ t('adminUsers.deleteWarning') }}</p>
-        <div>
-          <h3 class="font-semibold">
-            {{ t('adminUsers.ownedInstructions') }}
-          </h3>
-          <ul class="list-inside list-disc">
-            <li v-for="instruction in deletionImpact.instructions" :key="instruction.id">
-              {{ instruction.name }}
-              <span v-if="instruction.audiences.length || instruction.groups.length" class="block">
-                {{ t('adminUsers.instructionAccessLoss') }}
-                <span v-if="instruction.audiences.includes('public')">{{ t('adminUsers.publicAudience') }}</span>
-                <span v-if="instruction.audiences.includes('registered-users')">{{ t('adminUsers.registeredAudience') }}</span>
-                <span v-if="instruction.groups.length">{{ instruction.groups.map(group => group.name).join(', ') }}</span>
-              </span>
-            </li>
-            <li v-if="deletionImpact.instructions.length === 0" class="list-none">
-              {{ t('adminUsers.none') }}
-            </li>
-          </ul>
-        </div>
-        <div>
-          <h3 class="font-semibold">
-            {{ t('adminUsers.ownedGroups') }}
-          </h3>
-          <ul class="list-inside list-disc">
-            <li v-for="group in deletionImpact.ownedGroups" :key="group.id">
-              <strong>{{ group.name }}</strong>
-              <span v-if="group.members.length">
-                {{ t('adminUsers.membersRemoved') }}:
-                {{ group.members.map(member => `${member.name} (@${member.username})`).join(', ') }}
-              </span>
-              <span v-else>{{ t('adminUsers.noMembers') }}</span>
-              <span v-if="group.grantedInstructions.length" class="block">
-                {{ t('adminUsers.groupAccessLoss') }}
-                {{ group.grantedInstructions.map(instruction => instruction.name).join(', ') }}
-              </span>
-            </li>
-            <li v-if="deletionImpact.ownedGroups.length === 0" class="list-none">
-              {{ t('adminUsers.none') }}
-            </li>
-          </ul>
-        </div>
-        <div v-if="deletionImpact.memberships.length">
-          <h3 class="font-semibold">
-            {{ t('adminUsers.groupsLeaving') }}
-          </h3>
-          <ul class="list-inside list-disc">
-            <li v-for="group in deletionImpact.memberships" :key="group.id">
-              {{ group.name }}
-              <span v-if="group.grantedInstructions.length">
-                — {{ t('adminUsers.accessLoss') }}:
-                {{ group.grantedInstructions.map(instruction => instruction.name).join(', ') }}
-              </span>
-            </li>
-          </ul>
-        </div>
-      </div>
-      <div class="flex flex-col gap-2 sm:flex-row sm:flex-wrap">
-        <button class="btn btn-sm" :disabled="Boolean(savingUserId)" @click="cancelDeletion">
-          {{ t('app.cancel') }}
-        </button>
-        <button class="btn btn-error btn-sm" :disabled="Boolean(savingUserId)" @click="deleteUser">
-          {{ t('adminUsers.confirmDelete') }}
-        </button>
-      </div>
-    </section>
+    <UserDeletionImpactWarning
+      v-if="deletionImpact"
+      :impact="deletionImpact"
+      :title="t('adminUsers.deleteWarningTitle', { name: deletionImpact.user.name })"
+      :warning="t('adminUsers.deleteWarning')"
+      :confirm-label="t('adminUsers.confirmDelete')"
+      :is-disabled="Boolean(savingUserId)"
+      @cancel="cancelDeletion"
+      @confirm="deleteUser"
+    />
   </main>
 </template>

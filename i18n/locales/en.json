@@ -60,6 +60,14 @@
     "verificationInstructions": "Open the verification link in your email to confirm your address.",
     "unexpectedError": "Authentication failed. Please try again."
   },
+  "accountDeletion": {
+    "deleteAccount": "Erase my account",
+    "warningTitle": "Permanently delete your account?",
+    "warning": "This cannot be undone. Your owned Instructions and Sharing Groups will be deleted, their members will lose membership, your other Group memberships will end, and affected Users may lose Group-derived Instruction access.",
+    "confirmDelete": "Permanently erase my account",
+    "loadError": "Could not load the account deletion warning. Please try again.",
+    "deleteError": "Could not delete your account. Please try again."
+  },
   "adminUsers": {
     "title": "User management",
     "user": "User",

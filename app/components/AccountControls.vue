@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import type { UserDeletionImpact } from '~/lib/user-deletion';
 import { getAuthErrorMessage } from '~/lib/auth';
 
 const { t } = useI18n();
@@ -32,6 +33,9 @@ const {
 const signOutError = ref('');
 const linkError = ref('');
 const linkingProvider = ref('');
+const deletionError = ref('');
+const isDeletionLoading = ref(false);
+const deletionImpact = ref<UserDeletionImpact | null>(null);
 if (typeof route.query.error === 'string' && route.query.linkError === '1')
   linkError.value = t('auth.providerLinkError');
 
@@ -72,6 +76,40 @@ async function signOut() {
   }
 }
 
+async function prepareAccountDeletion() {
+  deletionError.value = '';
+  isDeletionLoading.value = true;
+  try {
+    deletionImpact.value = await $fetch<UserDeletionImpact>('/api/account/deletion-impact');
+  } catch (error) {
+    deletionError.value = getAuthErrorMessage(error, t('accountDeletion.loadError'));
+  } finally {
+    isDeletionLoading.value = false;
+  }
+}
+
+function cancelAccountDeletion() {
+  deletionImpact.value = null;
+}
+
+async function deleteAccount() {
+  if (!deletionImpact.value)
+    return;
+
+  deletionError.value = '';
+  isDeletionLoading.value = true;
+  try {
+    await $fetch('/api/account', { method: 'DELETE' });
+    deletionImpact.value = null;
+    await refreshNuxtData('auth-session');
+    await navigateTo(localePath('/login'));
+  } catch (error) {
+    deletionError.value = getAuthErrorMessage(error, t('accountDeletion.deleteError'));
+  } finally {
+    isDeletionLoading.value = false;
+  }
+}
+
 async function linkProvider(providerId: string) {
   linkingProvider.value = providerId;
   linkError.value = '';
@@ -102,48 +140,59 @@ async function linkProvider(providerId: string) {
 <template>
   <div
     v-if="authConfig?.enabled && (authConfig.usernamePasswordEnabled || authConfig.oidcProviders?.length)"
-    class="flex flex-col items-start gap-2 px-4 py-2 sm:flex-row sm:items-center sm:justify-end"
+    class="space-y-2 px-4 py-2"
   >
-    <span v-if="session?.user" class="text-sm">
-      {{ session.user.name }}
-    </span>
-    <NuxtLink
-      v-if="session?.user?.role === 'admin'"
-      :to="localePath('/admin/sharing-groups')"
-      class="btn btn-ghost btn-sm"
-    >
-      {{ t('app.groupSettings') }}
-    </NuxtLink>
-    <NuxtLink
-      v-if="session?.user?.role === 'admin'"
-      :to="localePath('/admin/users')"
-      class="btn btn-ghost btn-sm"
-    >
-      {{ t('adminUsers.title') }}
-    </NuxtLink>
-    <NuxtLink v-else :to="localePath('/login')" class="btn btn-ghost btn-sm">
-      {{ t('auth.signIn') }}
-    </NuxtLink>
-    <NuxtLink
-      v-if="!session?.user && authConfig.registrationAvailable && authConfig.usernamePasswordEnabled"
-      :to="localePath('/register')"
-      class="btn btn-ghost btn-sm"
-    >
-      {{ t('auth.createAccount') }}
-    </NuxtLink>
-    <button
-      v-for="provider in linkableProviders"
-      :key="provider.providerId"
-      type="button"
-      class="btn btn-ghost btn-sm"
-      :disabled="Boolean(linkingProvider)"
-      @click="linkProvider(provider.providerId)"
-    >
-      {{ linkingProvider === provider.providerId ? t('auth.linkingProvider') : t('auth.linkProvider', { provider: provider.name }) }}
-    </button>
-    <button v-if="session?.user" type="button" class="btn btn-ghost btn-sm" @click="signOut">
-      {{ t('auth.signOut') }}
-    </button>
+    <div class="flex flex-col items-start gap-2 sm:flex-row sm:items-center sm:justify-end">
+      <span v-if="session?.user" class="text-sm">
+        {{ session.user.name }}
+      </span>
+      <NuxtLink
+        v-if="session?.user?.role === 'admin'"
+        :to="localePath('/admin/sharing-groups')"
+        class="btn btn-ghost btn-sm"
+      >
+        {{ t('app.groupSettings') }}
+      </NuxtLink>
+      <NuxtLink
+        v-if="session?.user?.role === 'admin'"
+        :to="localePath('/admin/users')"
+        class="btn btn-ghost btn-sm"
+      >
+        {{ t('adminUsers.title') }}
+      </NuxtLink>
+      <NuxtLink v-else :to="localePath('/login')" class="btn btn-ghost btn-sm">
+        {{ t('auth.signIn') }}
+      </NuxtLink>
+      <NuxtLink
+        v-if="!session?.user && authConfig.registrationAvailable && authConfig.usernamePasswordEnabled"
+        :to="localePath('/register')"
+        class="btn btn-ghost btn-sm"
+      >
+        {{ t('auth.createAccount') }}
+      </NuxtLink>
+      <button
+        v-for="provider in linkableProviders"
+        :key="provider.providerId"
+        type="button"
+        class="btn btn-ghost btn-sm"
+        :disabled="Boolean(linkingProvider)"
+        @click="linkProvider(provider.providerId)"
+      >
+        {{ linkingProvider === provider.providerId ? t('auth.linkingProvider') : t('auth.linkProvider', { provider: provider.name }) }}
+      </button>
+      <button v-if="session?.user" type="button" class="btn btn-ghost btn-sm" @click="signOut">
+        {{ t('auth.signOut') }}
+      </button>
+      <button
+        v-if="session?.user"
+        type="button"
+        class="btn btn-error btn-sm"
+        :disabled="isDeletionLoading"
+        @click="prepareAccountDeletion"
+      >
+        {{ t('accountDeletion.deleteAccount') }}
+      </button>
+    </div>
     <span v-if="signOutError" role="alert" class="text-sm text-error">
       {{ signOutError }}
     </span>
@@ -153,5 +202,18 @@ async function linkProvider(providerId: string) {
     <span v-if="linkedAccountsError" role="alert" class="text-sm text-error">
       {{ getAuthErrorMessage(linkedAccountsError, t('auth.unexpectedError')) }}
     </span>
+    <div v-if="deletionError" role="alert" class="alert alert-error">
+      {{ deletionError }}
+    </div>
+    <UserDeletionImpactWarning
+      v-if="deletionImpact"
+      :impact="deletionImpact"
+      :title="t('accountDeletion.warningTitle')"
+      :warning="t('accountDeletion.warning')"
+      :confirm-label="t('accountDeletion.confirmDelete')"
+      :is-disabled="isDeletionLoading"
+      @cancel="cancelAccountDeletion"
+      @confirm="deleteAccount"
+    />
   </div>
 </template>
