@@ -16,15 +16,22 @@ const username = ref('');
 const email = ref('');
 const displayName = ref('');
 const password = ref('');
+const passwordConfirmation = ref('');
 const bootstrapToken = ref('');
 const errorMessage = ref('');
 const successMessage = ref('');
 const submitting = ref(false);
 
 async function register() {
-  submitting.value = true;
   errorMessage.value = '';
   successMessage.value = '';
+
+  if (password.value !== passwordConfirmation.value) {
+    errorMessage.value = t('auth.passwordsDoNotMatch');
+    return;
+  }
+
+  submitting.value = true;
 
   try {
     await $fetch('/api/auth/sign-up/email', {
@@ -120,6 +127,21 @@ async function register() {
               v-model="password"
               class="input w-full"
               name="password"
+              type="password"
+              autocomplete="new-password"
+              minlength="8"
+              maxlength="128"
+              required
+            >
+          </fieldset>
+
+          <fieldset class="fieldset">
+            <label for="register-password-confirmation" class="fieldset-legend">{{ t('auth.repeatPassword') }}</label>
+            <input
+              id="register-password-confirmation"
+              v-model="passwordConfirmation"
+              class="input w-full"
+              name="password-confirmation"
               type="password"
               autocomplete="new-password"
               minlength="8"

@@ -34,6 +34,8 @@
     "email": "E-Mail",
     "displayName": "Anzeigename",
     "password": "Passwort",
+    "repeatPassword": "Passwort wiederholen",
+    "passwordsDoNotMatch": "Die Passwörter stimmen nicht überein.",
     "bootstrapToken": "Einrichtungstoken für das erste Konto",
     "bootstrapDescription": "Fragen Sie den Instanz-Host nach dem einmaligen Einrichtungstoken.",
     "noAccount": "Noch kein Konto?",

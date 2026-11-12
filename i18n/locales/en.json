@@ -34,6 +34,8 @@
     "email": "Email",
     "displayName": "Display name",
     "password": "Password",
+    "repeatPassword": "Repeat password",
+    "passwordsDoNotMatch": "Passwords do not match.",
     "bootstrapToken": "First-account setup token",
     "bootstrapDescription": "Ask the instance host for the one-time setup token.",
     "noAccount": "Need an account?",
