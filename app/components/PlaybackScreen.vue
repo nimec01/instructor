@@ -34,7 +34,7 @@ const {
   currentStep,
   elapsedFormatted,
   documentTitle,
-  resumeInvalidated,
+  resumeInvalidationReason,
   lateSyncStartStepIds,
   completeStep,
   skipStep,
@@ -201,8 +201,12 @@ function refreshMedia(instructionId: string, assetId: string) {
       v-if="phase === 'precheck'"
       class="flex flex-1 flex-col items-center justify-center gap-4 p-6"
     >
-      <div v-if="resumeInvalidated" role="alert" class="alert alert-info max-w-xl">
-        <span>{{ t('playback.resumeInvalidated') }}</span>
+      <div v-if="resumeInvalidationReason" role="alert" class="alert alert-info max-w-xl">
+        <span>
+          {{ t(resumeInvalidationReason === 'differentInstruction'
+            ? 'playback.resumeInvalidatedDifferentInstruction'
+            : 'playback.resumeInvalidatedOutdatedInstruction') }}
+        </span>
       </div>
       <PreCheckScreen
         :instruction-name="props.instruction.name"

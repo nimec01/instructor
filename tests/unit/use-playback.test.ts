@@ -448,7 +448,7 @@ describe('usePlayback', () => {
 
     expect(pb.phase.value).toBe('precheck');
     expect(storage.get('session')).toBeUndefined();
-    expect(pb.resumeInvalidated).toBe(true);
+    expect(pb.resumeInvalidationReason).toBe('outdatedInstruction');
   });
 
   it('discards a legacy saved session without a cascading timestamp', () => {
@@ -474,7 +474,7 @@ describe('usePlayback', () => {
 
     expect(pb.phase.value).toBe('precheck');
     expect(storage.get('session')).toBeUndefined();
-    expect(pb.resumeInvalidated).toBe(true);
+    expect(pb.resumeInvalidationReason).toBe('outdatedInstruction');
   });
 
   it('enters precheck for a saved session belonging to a different instruction', () => {
@@ -496,7 +496,7 @@ describe('usePlayback', () => {
 
     expect(pb.phase.value).toBe('precheck');
     expect(storage.get('session')).toBeUndefined();
-    expect(pb.resumeInvalidated).toBe(true);
+    expect(pb.resumeInvalidationReason).toBe('differentInstruction');
   });
 
   it('resuming keeps the saved session and starts playing', () => {

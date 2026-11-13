@@ -23,7 +23,7 @@ export interface UsePlaybackReturn {
   elapsedFormatted: ComputedRef<string>;
   documentTitle: ComputedRef<string | undefined>;
   hasSavedSession: ComputedRef<boolean>;
-  resumeInvalidated: boolean;
+  resumeInvalidationReason: 'differentInstruction' | 'outdatedInstruction' | undefined;
   lateSyncStartStepIds: ComputedRef<string[]>;
   completeStep: (stepId: string) => void;
   skipStep: (stepId: string) => void;
@@ -89,7 +89,7 @@ export function usePlayback(
   const savedSession = storage?.get(STORAGE_KEY_SESSION);
   const currentCascadingTimestamp = toMilliseconds(instructionCascadingUpdatedAt);
   let hasSaved = false;
-  let resumeInvalidated = false;
+  let resumeInvalidationReason: UsePlaybackReturn['resumeInvalidationReason'];
   let initialSession: PlaybackSession | undefined;
   if (savedSession !== undefined) {
     let loaded: PlaybackSession | undefined;
@@ -154,11 +154,13 @@ export function usePlayback(
         hasSaved = true;
       } else {
         storage?.remove(STORAGE_KEY_SESSION);
-        resumeInvalidated = true;
+        resumeInvalidationReason = 'outdatedInstruction';
       }
     } else {
       storage?.remove(STORAGE_KEY_SESSION);
-      resumeInvalidated = true;
+      resumeInvalidationReason = loaded && !matchesInstruction
+        ? 'differentInstruction'
+        : 'outdatedInstruction';
     }
   }
 
@@ -496,7 +498,7 @@ export function usePlayback(
     elapsedFormatted,
     documentTitle,
     hasSavedSession,
-    resumeInvalidated,
+    resumeInvalidationReason,
     lateSyncStartStepIds,
     completeStep,
     skipStep,
