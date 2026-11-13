@@ -292,6 +292,56 @@ steps:
       expect((await repo.getById('grandparent'))?.cascadingUpdatedAt).toEqual(sameMillisecondUpdate);
     });
 
+    it('keeps a shared ancestor current after a later indirect timestamp arrives', async () => {
+      const indirectTimestamp = new Date(NOW.getTime() + 100);
+      await createInstruction(repo, {
+        id: 'child',
+        allowReference: true,
+        yaml: 'name: Child\nsteps:\n  - text: Original',
+      }, NOW);
+      await createInstruction(repo, {
+        id: 'parent',
+        allowReference: true,
+        yaml: 'name: Parent\nsteps:\n  - text: Start child\n    instruction: child\n',
+      }, NOW);
+      await createInstruction(repo, {
+        id: 'grandchild',
+        allowReference: true,
+        yaml: 'name: Grandchild\nsteps:\n  - text: Start parent\n    instruction: parent\n',
+      }, indirectTimestamp);
+      await createInstruction(repo, {
+        id: 'shared',
+        yaml: `name: Shared
+steps:
+  - text: Start child
+    instruction: child
+  - text: Start grandchild
+    instruction: grandchild
+`,
+      }, NOW);
+
+      await updateInstruction(repo, 'child', {
+        yaml: 'name: Child\nsteps:\n  - text: Changed',
+      }, new Date(NOW.getTime() + 50));
+
+      const grandchild = await repo.getById('grandchild');
+      const shared = await repo.getById('shared');
+      expect(grandchild).not.toBeNull();
+      expect(shared).not.toBeNull();
+      if (!grandchild || !shared)
+        return;
+
+      const grandchildTimestamp = grandchild.cascadingUpdatedAt;
+      const sharedTimestamp = shared.cascadingUpdatedAt;
+      const grandchildMilliseconds = typeof grandchildTimestamp === 'string'
+        ? Date.parse(grandchildTimestamp)
+        : grandchildTimestamp.getTime();
+      const sharedMilliseconds = typeof sharedTimestamp === 'string'
+        ? Date.parse(sharedTimestamp)
+        : sharedTimestamp.getTime();
+      expect(sharedMilliseconds).toBeGreaterThanOrEqual(grandchildMilliseconds);
+    });
+
     it('updates the yaml and refreshes the timestamp', async () => {
       await repo.create(makeRecord('a'));
       const later = new Date('2026-04-01T00:00:00.000Z');

@@ -1,5 +1,6 @@
 import type { InstructionRepository } from './repository';
 import type { InstructionRecord } from './types';
+import { createCascadingTimestampPropagationPlan } from './ancestor-propagation';
 import { nextCascadingTimestamp } from './cascading-timestamp';
 
 /**
@@ -101,27 +102,52 @@ export class MemoryInstructionRepository implements InstructionRepository {
   }
 
   private updateReferringAncestors(id: string, timestamp: Date | string): void {
-    const pending = [id];
-    const visited = new Set(pending);
-    const timestampMilliseconds = toMilliseconds(timestamp);
+    const parentsByReferencedId = new Map<string, Set<string>>();
+    const discovered = new Set([id]);
+    const pendingIds = [id];
 
-    while (pending.length > 0) {
-      const referencedId = pending.pop()!;
+    while (pendingIds.length > 0) {
+      const referencedId = pendingIds.pop()!;
       for (const [parentId, parent] of this.records) {
         if (this.deletedIds.has(parentId)
-          || visited.has(parentId)
           || !parent.instruction.steps.some(step => step.instruction === referencedId)) {
           continue;
         }
 
-        const cascadingUpdatedAt = nextCascadingTimestamp(
-          parent.cascadingUpdatedAt,
-          new Date(timestampMilliseconds),
-        );
-        this.records.set(parentId, { ...parent, cascadingUpdatedAt });
-        visited.add(parentId);
-        pending.push(parentId);
+        const parents = parentsByReferencedId.get(referencedId) ?? new Set<string>();
+        parents.add(parentId);
+        parentsByReferencedId.set(referencedId, parents);
+
+        if (!discovered.has(parentId)) {
+          discovered.add(parentId);
+          pendingIds.push(parentId);
+        }
       }
+    }
+
+    const plan = createCascadingTimestampPropagationPlan(id, parentsByReferencedId);
+    const timestampById = new Map([
+      [
+        id,
+        toMilliseconds(timestamp),
+      ],
+    ]);
+    for (const parentId of plan.orderedIds.slice(1)) {
+      const parent = this.records.get(parentId);
+      const childTimestamps = [
+        ...(plan.referencedIdsByParentId.get(parentId) ?? []),
+      ]
+        .map(childId => timestampById.get(childId))
+        .filter((childTimestamp): childTimestamp is number => childTimestamp !== undefined);
+      if (!parent || childTimestamps.length === 0)
+        throw new Error(`Unable to propagate cascading timestamp to instruction ${parentId}`);
+
+      const cascadingUpdatedAt = nextCascadingTimestamp(
+        parent.cascadingUpdatedAt,
+        new Date(Math.max(...childTimestamps)),
+      );
+      this.records.set(parentId, { ...parent, cascadingUpdatedAt });
+      timestampById.set(parentId, cascadingUpdatedAt.getTime());
     }
   }
 }

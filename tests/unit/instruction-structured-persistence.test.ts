@@ -170,6 +170,76 @@ steps:
     }
   });
 
+  it('keeps shared ancestors current across multiple reference paths', async () => {
+    const { repository } = await createStore();
+    const now = new Date('2026-03-01T00:00:00.000Z');
+    const indirectTimestamp = new Date(now.getTime() + 100);
+    const child = await createInstruction(repository, {
+      yaml: 'name: Child\nsteps:\n  - text: Original\n',
+      allowReference: true,
+    }, now);
+    expect(child.ok).toBe(true);
+    if (!child.ok)
+      return;
+
+    const parent = await createInstruction(repository, {
+      yaml: `name: Parent
+steps:
+  - text: Start child
+    instruction: ${child.data.id}
+`,
+      allowReference: true,
+    }, now);
+    expect(parent.ok).toBe(true);
+    if (!parent.ok)
+      return;
+
+    const grandchild = await createInstruction(repository, {
+      yaml: `name: Grandchild
+steps:
+  - text: Start parent
+    instruction: ${parent.data.id}
+`,
+      allowReference: true,
+    }, indirectTimestamp);
+    expect(grandchild.ok).toBe(true);
+    if (!grandchild.ok)
+      return;
+
+    const shared = await createInstruction(repository, {
+      yaml: `name: Shared
+steps:
+  - text: Start child
+    instruction: ${child.data.id}
+  - text: Start grandchild
+    instruction: ${grandchild.data.id}
+`,
+    }, now);
+    expect(shared.ok).toBe(true);
+    if (!shared.ok)
+      return;
+
+    const updated = await updateInstruction(repository, child.data.id, {
+      yaml: 'name: Child\nsteps:\n  - text: Changed\n',
+    }, new Date(now.getTime() + 50));
+    expect(updated.ok).toBe(true);
+
+    const reloadedGrandchild = await getInstruction(repository, grandchild.data.id);
+    const reloadedShared = await getInstruction(repository, shared.data.id);
+    expect(reloadedGrandchild.ok && reloadedShared.ok).toBe(true);
+    if (reloadedGrandchild.ok && reloadedShared.ok) {
+      const grandchildTimestamp = reloadedGrandchild.data.cascadingUpdatedAt;
+      const sharedTimestamp = reloadedShared.data.cascadingUpdatedAt;
+      const grandchildMilliseconds = typeof grandchildTimestamp === 'string'
+        ? Date.parse(grandchildTimestamp)
+        : grandchildTimestamp.getTime();
+      const sharedMilliseconds = typeof sharedTimestamp === 'string'
+        ? Date.parse(sharedTimestamp)
+        : sharedTimestamp.getTime();
+      expect(sharedMilliseconds).toBeGreaterThanOrEqual(grandchildMilliseconds);
+    }
+  });
+
   it('stores reference permissions and ordered nested instruction keys', async () => {
     const { database, repository } = await createStore();
     const child = await createInstruction(repository, {

@@ -4,6 +4,7 @@ import type { Instruction, Step } from '../../app/lib/instruction/schema';
 import type { InstructionDatabase } from './client';
 import type { InstructionRow, InstructionStepRow, MediaAssetRow } from './schema';
 import { and, asc, eq, inArray, isNull } from 'drizzle-orm';
+import { createCascadingTimestampPropagationPlan } from '../../app/lib/instruction-store/ancestor-propagation';
 import { nextCascadingTimestamp } from '../../app/lib/instruction-store/cascading-timestamp';
 import { DurationString, InstructionYamlSchema, MediaAssetIdSchema } from '../../app/lib/instruction/schema';
 import { serializeInstruction } from '../../app/lib/instruction/yaml';
@@ -35,69 +36,73 @@ export function createDrizzleRepository(database: InstructionDatabase): Instruct
     changedId: string,
     timestamp: Date,
   ): Promise<void> {
-    let pending = [
-      { id: changedId, timestamp },
-    ];
-    const visited = new Set([changedId]);
+    const parentsByReferencedId = new Map<string, Set<string>>();
+    const discovered = new Set([changedId]);
+    let pendingIds = [changedId];
 
-    while (pending.length > 0) {
-      const referencedIds = pending;
-      pending = [];
+    while (pendingIds.length > 0) {
       const references = await tx
         .select({
           parentId: instructionStepsTable.instructionId,
           referencedId: instructionStepsTable.instruction,
         })
         .from(instructionStepsTable)
-        .where(inArray(instructionStepsTable.instruction, referencedIds.map(reference => reference.id)));
-      const timestampByReferenceId = new Map(referencedIds.map(reference => [
-        reference.id,
-        reference.timestamp.getTime(),
-      ]));
-      const timestampByParentId = new Map<string, number>();
+        .where(inArray(instructionStepsTable.instruction, pendingIds));
+      const nextParentIds = new Set<string>();
+
       for (const reference of references) {
-        if (visited.has(reference.parentId) || !reference.referencedId)
+        if (!reference.referencedId)
           continue;
 
-        const referenceTimestamp = timestampByReferenceId.get(reference.referencedId);
-        if (referenceTimestamp !== undefined) {
-          const previousTimestamp = timestampByParentId.get(reference.parentId);
-          timestampByParentId.set(
-            reference.parentId,
-            previousTimestamp === undefined
-              ? referenceTimestamp
-              : Math.max(previousTimestamp, referenceTimestamp),
-          );
+        const parents = parentsByReferencedId.get(reference.referencedId) ?? new Set<string>();
+        parents.add(reference.parentId);
+        parentsByReferencedId.set(reference.referencedId, parents);
+
+        if (!discovered.has(reference.parentId)) {
+          discovered.add(reference.parentId);
+          nextParentIds.add(reference.parentId);
         }
       }
-      const parentIds = [
-        ...timestampByParentId.keys(),
-      ];
-      if (parentIds.length === 0)
-        continue;
+      pendingIds = [...nextParentIds];
+    }
 
-      const parents = await tx
-        .select({
-          id: instructionsTable.id,
-          cascadingUpdatedAt: instructionsTable.cascadingUpdatedAt,
-        })
-        .from(instructionsTable)
-        .where(inArray(instructionsTable.id, parentIds));
-      for (const parent of parents) {
-        const referenceTimestamp = timestampByParentId.get(parent.id);
-        if (referenceTimestamp === undefined)
-          continue;
-        const cascadingUpdatedAt = nextCascadingTimestamp(
-          parent.cascadingUpdatedAt,
-          new Date(referenceTimestamp),
-        );
-        await tx
-          .update(instructionsTable)
-          .set({ cascadingUpdatedAt })
-          .where(eq(instructionsTable.id, parent.id));
-        visited.add(parent.id);
-        pending.push({ id: parent.id, timestamp: cascadingUpdatedAt });
-      }
+    const plan = createCascadingTimestampPropagationPlan(changedId, parentsByReferencedId);
+    const parentIds = plan.orderedIds.slice(1);
+    const parentRows = parentIds.length > 0
+      ? await tx
+          .select({
+            id: instructionsTable.id,
+            cascadingUpdatedAt: instructionsTable.cascadingUpdatedAt,
+          })
+          .from(instructionsTable)
+          .where(inArray(instructionsTable.id, parentIds))
+      : [];
+    const parentById = new Map(parentRows.map(parent => [parent.id, parent]));
+    const timestampById = new Map([
+      [
+        changedId,
+        timestamp.getTime(),
+      ],
+    ]);
+    for (const parentId of parentIds) {
+      const parent = parentById.get(parentId);
+      const childTimestamps = [
+        ...(plan.referencedIdsByParentId.get(parentId) ?? []),
+      ]
+        .map(id => timestampById.get(id))
+        .filter((childTimestamp): childTimestamp is number => childTimestamp !== undefined);
+      if (!parent || childTimestamps.length === 0)
+        throw new Error(`Unable to propagate cascading timestamp to instruction ${parentId}`);
+
+      const cascadingUpdatedAt = nextCascadingTimestamp(
+        parent.cascadingUpdatedAt,
+        new Date(Math.max(...childTimestamps)),
+      );
+      await tx
+        .update(instructionsTable)
+        .set({ cascadingUpdatedAt })
+        .where(eq(instructionsTable.id, parent.id));
+      timestampById.set(parent.id, cascadingUpdatedAt.getTime());
     }
   }
 
