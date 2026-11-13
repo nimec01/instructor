@@ -223,7 +223,6 @@ function recordToRow(record: InstructionRecord): InstructionRow {
   return {
     id: record.id,
     ownerId: record.ownerId ?? null,
-    legacyYaml: '',
     name: record.name,
     type: record.type ?? null,
     tags: record.tags ?? null,
@@ -240,7 +239,6 @@ function recordToRow(record: InstructionRecord): InstructionRow {
 
 function recordToUpdate(record: InstructionRecord) {
   return {
-    legacyYaml: '',
     name: record.name,
     type: record.type ?? null,
     tags: record.tags ?? null,

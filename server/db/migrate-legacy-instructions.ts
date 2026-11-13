@@ -1,18 +1,19 @@
 import type { InstructionDatabase } from './client';
-import { eq, ne } from 'drizzle-orm';
+import { eq, sql } from 'drizzle-orm';
 import { extractInstructionMetadata } from '../../app/lib/instruction-store/metadata';
 import { parseInstruction } from '../../app/lib/instruction/yaml';
 import { instructionStepsToRows } from './instruction-step-rows';
 import { instructionsTable, instructionStepsTable } from './schema';
 
 export async function migrateLegacyInstructions(database: InstructionDatabase): Promise<void> {
-  const rows = await database
-    .select()
-    .from(instructionsTable)
-    .where(ne(instructionsTable.legacyYaml, ''));
+  const columns = await database.all<{ name: string }>(sql.raw('PRAGMA table_info(instructions)'));
+  if (!columns.some(column => column.name === 'yaml'))
+    return;
+
+  const rows = await database.all<{ id: string; yaml: string }>(sql`SELECT id, yaml FROM instructions WHERE yaml <> ''`);
 
   for (const row of rows) {
-    const parsed = parseInstruction(row.legacyYaml);
+    const parsed = parseInstruction(row.yaml);
     if (!parsed.ok) {
       throw new Error(`Cannot migrate instruction ${row.id}: ${parsed.errors.map(error => `${error.path}: ${error.message}`).join('; ')}`);
     }
@@ -23,7 +24,6 @@ export async function migrateLegacyInstructions(database: InstructionDatabase): 
       await tx
         .update(instructionsTable)
         .set({
-          legacyYaml: '',
           name: metadata.name,
           type: metadata.type,
           tags: metadata.tags,
@@ -37,6 +37,7 @@ export async function migrateLegacyInstructions(database: InstructionDatabase): 
         .where(eq(instructionsTable.id, row.id));
 
       await tx.insert(instructionStepsTable).values(instructionStepsToRows(row.id, instruction.steps));
+      await tx.run(sql`UPDATE instructions SET yaml = '' WHERE id = ${row.id}`);
     });
   }
 }

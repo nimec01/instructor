@@ -78,6 +78,13 @@
       "when": 1794594951963,
       "tag": "0010_structured-instruction-records",
       "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "6",
+      "when": 1794596723404,
+      "tag": "0011_remove-legacy-yaml",
+      "breakpoints": true
     }
   ]
 }

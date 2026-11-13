@@ -22,8 +22,6 @@ export const authUserTable = sqliteTable('user', {
 
 export const instructionsTable = sqliteTable('instructions', {
   id: text('id').primaryKey(),
-  // Kept only to migrate existing rows; new writes leave it empty.
-  legacyYaml: text('yaml').notNull(),
   name: text('name').notNull(),
   type: text('type'),
   tags: text('tags', { mode: 'json' }).$type<string[] | null>(),
