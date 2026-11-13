@@ -7,7 +7,7 @@ import { eq, sql } from 'drizzle-orm';
 import { afterEach, describe, expect, it } from 'vitest';
 import { createInstruction, getInstruction, updateInstruction } from '~/lib/instruction-store/service';
 import { parseInstruction } from '~/lib/instruction/yaml';
-import { applyMigrations, applyMigrationsBeforeYamlDrop, createDatabase, createReadyDatabase } from '../../server/db/client';
+import { applyMigrations, createReadyDatabase } from '../../server/db/client';
 import { createDrizzleRepository } from '../../server/db/drizzle-repository';
 import { instructionsTable } from '../../server/db/schema';
 
@@ -32,24 +32,6 @@ async function createStore() {
     close: ready.close,
     directory,
   });
-
-  return {
-    database: ready.database,
-    repository: createDrizzleRepository(ready.database),
-  };
-}
-
-async function createStoreBeforeYamlDrop() {
-  const directory = await mkdtemp(join(tmpdir(), 'instructor-instructions-'));
-  const ready = createDatabase({
-    dsn: `file:${join(directory, 'instructions.db')}`,
-  });
-  databases.push({
-    close: ready.close,
-    directory,
-  });
-
-  await applyMigrationsBeforeYamlDrop(ready.database);
 
   return {
     database: ready.database,
@@ -153,37 +135,12 @@ steps:
     }
   });
 
-  it('converts existing YAML rows before dropping the YAML column', async () => {
-    const { database, repository } = await createStoreBeforeYamlDrop();
-    const legacyYaml = `# One-time migration comment
-name: Legacy recipe
-type: recipe
-ingredients:
-  - tomatoes
-steps:
-  - id: first
-    text: Prepare
-  - id: second
-    text: Cook
-`;
-    await database.run(sql`
-      INSERT INTO instructions (
-        id, yaml, name, type, tags, tools, ingredients, step_count,
-        estimated_duration, created_at, updated_at, owner_id
-      ) VALUES (
-        'legacy', ${legacyYaml}, 'Stale metadata', NULL, NULL, NULL, NULL,
-        0, NULL, 1767225600000, 1767225600000, NULL
-      )
-    `);
-    await applyMigrations(database);
+  it('can reapply schema migrations without error', async () => {
+    const { database } = await createStore();
+
     await applyMigrations(database);
 
-    const migrated = await repository.getById('legacy');
     const columns = await database.all<{ name: string }>(sql.raw('PRAGMA table_info(instructions)'));
-
-    expect(migrated?.name).toBe('Legacy recipe');
-    expect(migrated?.instruction.steps.map(step => step.id)).toEqual(['first', 'second']);
-    expect(migrated?.yaml).not.toContain('One-time migration comment');
     expect(columns.some(column => column.name === 'yaml')).toBe(false);
   });
 });

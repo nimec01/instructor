@@ -2,4 +2,4 @@
 "instructor": patch
 ---
 
-Remove the legacy YAML database column after migrating existing instruction records
+Drop the legacy YAML database column without migrating its contents
