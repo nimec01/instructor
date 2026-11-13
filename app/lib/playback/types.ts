@@ -25,7 +25,7 @@ export interface PlaybackPlan {
 }
 
 export interface FlattenError {
-  type: 'cycle_detected' | 'unresolved_reference' | 'reference_permission_denied';
+  type: 'cycle_detected' | 'unresolved_reference' | 'reference_permission_denied' | 'deleted_reference';
   instructionId: string;
   message: string;
 }

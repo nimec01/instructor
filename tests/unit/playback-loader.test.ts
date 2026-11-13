@@ -122,4 +122,21 @@ describe('loadPlaybackData', () => {
       },
     });
   });
+
+  it('reports deleted nested instructions separately from revoked permission', async () => {
+    const result = await loadPlaybackData(
+      'root',
+      { instruction: ROOT_INSTRUCTION },
+      async () => ({ status: 'deleted' }),
+    );
+
+    expect(result).toEqual({
+      ok: false,
+      error: {
+        type: 'deleted_reference',
+        instructionId: 'child',
+        message: 'A nested instruction has been deleted.',
+      },
+    });
+  });
 });

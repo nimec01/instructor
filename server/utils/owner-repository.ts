@@ -118,8 +118,12 @@ export function createInstructionAccessRepository(
 
     async getByIdForReference(id) {
       const record = await repository.getById(id);
-      if (!record)
-        return { status: 'not_found' };
+      if (!record) {
+        const status = await repository.getByIdForReference?.(id);
+        return status?.status === 'deleted'
+          ? { status: 'deleted' as const }
+          : { status: 'not_found' as const };
+      }
 
       const permissions = await loadPermissions(record);
       if (!permissions.view || !permissions.canReference)
@@ -188,9 +192,6 @@ export function createInstructionAccessRepository(
     scoped.deleteWithMedia = async (id) => {
       if (!await getOwnedRecord(id))
         return { deleted: false, objectKeys: [] };
-
-      if (await loadReferencedInstructionIds([id]).then(ids => ids.has(id)))
-        return { deleted: false, objectKeys: [], inUse: true };
 
       return deleteWithMedia(id);
     };

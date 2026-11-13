@@ -32,6 +32,7 @@ const saveError = ref<string | null>(null);
 const canEdit = ref(true);
 const canDuplicate = ref(true);
 const canDelete = ref(true);
+const instructionInUse = ref(false);
 const canManageSharing = ref(false);
 const canManageReferencePermission = ref(true);
 const sharingVisible = ref(false);
@@ -86,8 +87,10 @@ onMounted(async () => {
       id: string;
       yaml: string;
       allowReference?: boolean;
+      inUse?: boolean;
       permissions?: InstructionPermissions;
     }>(`/api/instructions/${id.value}`);
+    instructionInUse.value = record.inUse ?? record.permissions?.inUse ?? false;
     if (record.permissions) {
       canEdit.value = record.permissions.edit;
       canDuplicate.value = record.permissions.duplicate;
@@ -522,6 +525,9 @@ useHead({
         </h3>
         <p class="py-4">
           {{ t('app.deleteDialogDescription') }}
+        </p>
+        <p v-if="instructionInUse" class="alert alert-warning mb-4">
+          {{ t('app.deleteReferencedWarning') }}
         </p>
 
         <div v-if="deleteError" class="alert alert-error mb-4">

@@ -6,7 +6,7 @@ import { buildPlaybackPlan } from './plan';
 type InstructionRecordData = Pick<InstructionRecord, 'instruction'>;
 type FetchInstructionResult
   = | { status: 'allowed'; record: InstructionRecordData }
-    | { status: 'forbidden' | 'not_found' };
+    | { status: 'deleted' | 'forbidden' | 'not_found' };
 type FetchInstruction = (id: string, referencedById: string) => Promise<FetchInstructionResult>;
 
 export type PlaybackLoadResult
@@ -40,6 +40,17 @@ export async function loadPlaybackData(
       resolvedEdges.add(edgeKey);
 
       const result = await fetchInstruction(nestedId, current.id);
+      if (result.status === 'deleted') {
+        return {
+          ok: false,
+          error: {
+            type: 'deleted_reference',
+            instructionId: nestedId,
+            message: 'A nested instruction has been deleted.',
+          },
+        };
+      }
+
       if (result.status === 'forbidden') {
         return {
           ok: false,

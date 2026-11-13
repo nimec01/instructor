@@ -187,10 +187,18 @@ steps:
     expect(defaultPermission.ok && defaultPermission.data.allowReference).toBe(false);
 
     expect(await deleteInstruction(repository, child.data.id)).toEqual({
-      ok: false,
-      error: { code: 'in_use' },
+      ok: true,
+      data: undefined,
     });
-    expect((await getInstruction(repository, child.data.id)).ok).toBe(true);
+    expect(await getInstruction(repository, child.data.id)).toEqual({
+      ok: false,
+      error: { code: 'not_found' },
+    });
+    expect(await repository.getByIdForReference?.(child.data.id)).toEqual({
+      status: 'deleted',
+    });
+    const retainedParent = await getInstruction(repository, parent.data.id);
+    expect(retainedParent.ok && retainedParent.data.instruction.steps[1]?.instruction).toBe(child.data.id);
   });
 
   it('prevents concurrent saves from creating a reference cycle', async () => {

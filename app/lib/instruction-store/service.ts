@@ -35,8 +35,7 @@ export type StoreErrorCode
     | 'unresolved_reference'
     | 'invalid_nested_instruction'
     | 'reference_permission_denied'
-    | 'cyclic_reference'
-    | 'in_use';
+    | 'cyclic_reference';
 
 export type StoreResult<T>
   = | { ok: true; data: T; cleanupObjectKeys?: string[] }
@@ -99,7 +98,7 @@ async function validateNestedInstructions(
             return { status: 'forbidden' as const };
           return { status: 'allowed' as const, record };
         });
-    if (access.status === 'not_found') {
+    if (access.status === 'not_found' || access.status === 'deleted') {
       return 'unresolved_reference';
     }
     if (access.status === 'forbidden')
@@ -345,23 +344,9 @@ export async function deleteInstruction(
   repository: InstructionRepository,
   id: string,
 ): Promise<StoreResult<undefined>> {
-  if (repository.hasReferences && await repository.hasReferences(id)) {
-    return {
-      ok: false,
-      error: { code: 'in_use' },
-    };
-  }
-
   const removed = repository.deleteWithMedia
     ? await repository.deleteWithMedia(id)
     : { deleted: await repository.delete(id), objectKeys: [] };
-
-  if (removed.inUse) {
-    return {
-      ok: false,
-      error: { code: 'in_use' },
-    };
-  }
 
   if (!removed.deleted) {
     return {

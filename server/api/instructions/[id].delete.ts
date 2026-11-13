@@ -12,12 +12,8 @@ export default defineEventHandler(async (event) => {
 
   if (!result.ok) {
     throw createError({
-      statusCode: result.error.code === 'in_use'
-        ? 409
-        : 404,
-      statusMessage: result.error.code === 'in_use'
-        ? 'This instruction is in use'
-        : 'Instruction not found',
+      statusCode: 404,
+      statusMessage: 'Instruction not found',
       data: { code: result.error.code },
     });
   }

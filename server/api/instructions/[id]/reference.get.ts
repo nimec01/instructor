@@ -1,4 +1,4 @@
-import { getBaseRepository, getRepository } from '../../../utils/repository';
+import { getRepository } from '../../../utils/repository';
 
 export default defineEventHandler(async (event) => {
   const id = getRouterParam(event, 'id') ?? '';
@@ -13,19 +13,28 @@ export default defineEventHandler(async (event) => {
     throw createError({ statusCode: 404, statusMessage: 'Instruction not found' });
   }
 
-  const baseRepository = await getBaseRepository(event);
-  if (!await baseRepository.getById(id)) {
-    throw createError({ statusCode: 404, statusMessage: 'Instruction not found' });
-  }
-
   const reference = repository.getByIdForReference
     ? await repository.getByIdForReference(id)
     : await repository.getById(id).then((record) => {
-        if (!record || !(record.permissions?.canReference ?? (record.allowReference === true)))
+        if (!record)
+          return { status: 'not_found' as const };
+        if (!(record.permissions?.canReference ?? (record.allowReference === true)))
           return { status: 'forbidden' as const };
 
         return { status: 'allowed' as const, record };
       });
+
+  if (reference.status === 'deleted') {
+    throw createError({
+      statusCode: 410,
+      statusMessage: 'This nested instruction has been deleted',
+      data: { code: 'deleted_reference' },
+    });
+  }
+
+  if (reference.status === 'not_found') {
+    throw createError({ statusCode: 404, statusMessage: 'Instruction not found' });
+  }
 
   if (reference.status !== 'allowed' || !reference.record) {
     throw createError({

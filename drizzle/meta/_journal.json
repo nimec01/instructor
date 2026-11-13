@@ -92,6 +92,13 @@
       "when": 1794603979076,
       "tag": "0012_solid_timeslip",
       "breakpoints": true
+    },
+    {
+      "idx": 13,
+      "version": "6",
+      "when": 1794608384471,
+      "tag": "0013_chilly_liz_osborn",
+      "breakpoints": true
     }
   ]
 }

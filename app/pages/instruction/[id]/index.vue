@@ -36,6 +36,8 @@ async function fetchInstruction() {
           : undefined;
         if (status === 403)
           return { status: 'forbidden' };
+        if (status === 410)
+          return { status: 'deleted' };
         if (status === 404)
           return { status: 'not_found' };
         throw e;
@@ -43,9 +45,13 @@ async function fetchInstruction() {
     });
 
     if (!result.ok) {
-      error.value = result.error.type === 'reference_permission_denied'
-        ? t('playback.referencePermissionDenied')
-        : result.error.message;
+      if (result.error.type === 'reference_permission_denied') {
+        error.value = t('playback.referencePermissionDenied');
+      } else if (result.error.type === 'deleted_reference') {
+        error.value = t('playback.deletedReference');
+      } else {
+        error.value = result.error.message;
+      }
       return;
     }
 

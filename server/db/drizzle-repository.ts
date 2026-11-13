@@ -3,11 +3,17 @@ import type { InstructionRecord } from '../../app/lib/instruction-store/types';
 import type { Instruction, Step } from '../../app/lib/instruction/schema';
 import type { InstructionDatabase } from './client';
 import type { InstructionRow, InstructionStepRow, MediaAssetRow } from './schema';
-import { asc, eq, inArray } from 'drizzle-orm';
+import { and, asc, eq, inArray, isNull } from 'drizzle-orm';
 import { DurationString, InstructionYamlSchema, MediaAssetIdSchema } from '../../app/lib/instruction/schema';
 import { serializeInstruction } from '../../app/lib/instruction/yaml';
 import { instructionStepsToRows } from './instruction-step-rows';
-import { instructionsTable, instructionStepsTable, mediaAssetsTable } from './schema';
+import {
+  instructionAudienceGrantsTable,
+  instructionGroupGrantsTable,
+  instructionsTable,
+  instructionStepsTable,
+  mediaAssetsTable,
+} from './schema';
 
 let instructionWriteQueue: Promise<void> = Promise.resolve();
 
@@ -21,9 +27,99 @@ function serializeInstructionWrite<T>(operation: () => Promise<T>): Promise<T> {
 }
 
 export function createDrizzleRepository(database: InstructionDatabase): InstructionRepository {
+  async function getActiveRecord(id: string): Promise<InstructionRecord | null> {
+    const rows = await database.select().from(instructionsTable).where(eq(instructionsTable.id, id)).limit(1);
+    const row = rows[0];
+
+    if (!row || row.deletedAt)
+      return null;
+
+    const stepRows = await database
+      .select()
+      .from(instructionStepsTable)
+      .where(eq(instructionStepsTable.instructionId, id))
+      .orderBy(asc(instructionStepsTable.position));
+
+    return rowToRecord(row, stepRows);
+  }
+
+  async function deleteWithMedia(id: string) {
+    return serializeInstructionWrite(() => database.transaction(async (tx) => {
+      const instructionRows = await tx
+        .select()
+        .from(instructionsTable)
+        .where(eq(instructionsTable.id, id))
+        .limit(1);
+      const instructionRow = instructionRows[0];
+      if (!instructionRow || instructionRow.deletedAt)
+        return { deleted: false, objectKeys: [] };
+
+      const assets = await tx
+        .select()
+        .from(mediaAssetsTable)
+        .where(eq(mediaAssetsTable.instructionId, id));
+      const references = await tx
+        .select({ instructionId: instructionStepsTable.instructionId })
+        .from(instructionStepsTable)
+        .where(eq(instructionStepsTable.instruction, id))
+        .limit(1);
+
+      const now = new Date();
+      let deleted = true;
+      if (references.length > 0) {
+        await tx
+          .update(instructionsTable)
+          .set({
+            ownerId: null,
+            name: 'Deleted instruction',
+            type: null,
+            tags: null,
+            tools: null,
+            ingredients: null,
+            stepCount: 0,
+            estimatedDuration: null,
+            allowReference: false,
+            deletedAt: now,
+            updatedAt: now,
+          })
+          .where(eq(instructionsTable.id, id));
+        await tx.delete(instructionStepsTable).where(eq(instructionStepsTable.instructionId, id));
+        await tx.delete(instructionAudienceGrantsTable).where(eq(instructionAudienceGrantsTable.instructionId, id));
+        await tx.delete(instructionGroupGrantsTable).where(eq(instructionGroupGrantsTable.instructionId, id));
+      } else {
+        const result = await tx.delete(instructionsTable).where(eq(instructionsTable.id, id));
+        deleted = result.rowsAffected > 0;
+      }
+
+      if (!deleted) {
+        return { deleted: false, objectKeys: [] };
+      }
+
+      if (assets.length > 0) {
+        await tx
+          .update(mediaAssetsTable)
+          .set({
+            instructionId: null,
+            status: 'deleting',
+            updatedAt: now,
+          })
+          .where(inArray(mediaAssetsTable.id, assets.map(asset => asset.id)));
+      }
+
+      return {
+        deleted: true,
+        objectKeys: assets.map(asset => asset.objectKey),
+      };
+    }));
+  }
+
   return {
     async list(): Promise<InstructionRecord[]> {
-      const rows = await database.select().from(instructionsTable).orderBy(asc(instructionsTable.name));
+      const rows = await database
+        .select()
+        .from(instructionsTable)
+        .where(isNull(instructionsTable.deletedAt))
+        .orderBy(asc(instructionsTable.name));
       const stepRows = rows.length > 0
         ? await database
             .select()
@@ -37,19 +133,32 @@ export function createDrizzleRepository(database: InstructionDatabase): Instruct
     },
 
     async getById(id: string): Promise<InstructionRecord | null> {
+      return getActiveRecord(id);
+    },
+
+    async getByIdForReference(id: string) {
       const rows = await database.select().from(instructionsTable).where(eq(instructionsTable.id, id)).limit(1);
       const row = rows[0];
-
       if (!row)
-        return null;
+        return { status: 'not_found' as const };
+      if (row.deletedAt)
+        return { status: 'deleted' as const };
 
-      const stepRows = await database
-        .select()
+      const record = await getActiveRecord(id);
+      if (!record)
+        return { status: 'not_found' as const };
+      if (!record.allowReference)
+        return { status: 'forbidden' as const };
+      return { status: 'allowed' as const, record };
+    },
+
+    async hasReferences(id: string): Promise<boolean> {
+      const rows = await database
+        .select({ id: instructionStepsTable.instructionId })
         .from(instructionStepsTable)
-        .where(eq(instructionStepsTable.instructionId, id))
-        .orderBy(asc(instructionStepsTable.position));
-
-      return rowToRecord(row, stepRows);
+        .where(eq(instructionStepsTable.instruction, id))
+        .limit(1);
+      return rows.length > 0;
     },
 
     async create(record: InstructionRecord): Promise<InstructionRecord> {
@@ -66,7 +175,10 @@ export function createDrizzleRepository(database: InstructionDatabase): Instruct
         const result = await tx
           .update(instructionsTable)
           .set(recordToUpdate(record))
-          .where(eq(instructionsTable.id, record.id));
+          .where(and(
+            eq(instructionsTable.id, record.id),
+            isNull(instructionsTable.deletedAt),
+          ));
 
         if (result.rowsAffected === 0)
           return false;
@@ -135,7 +247,10 @@ export function createDrizzleRepository(database: InstructionDatabase): Instruct
           const result = await tx
             .update(instructionsTable)
             .set(recordToUpdate(record))
-            .where(eq(instructionsTable.id, record.id));
+            .where(and(
+              eq(instructionsTable.id, record.id),
+              isNull(instructionsTable.deletedAt),
+            ));
 
           if (result.rowsAffected === 0) {
             return {
@@ -193,47 +308,11 @@ export function createDrizzleRepository(database: InstructionDatabase): Instruct
     },
 
     async delete(id: string): Promise<boolean> {
-      const result = await database.delete(instructionsTable).where(eq(instructionsTable.id, id));
-
-      return result.rowsAffected > 0;
+      return (await deleteWithMedia(id)).deleted;
     },
 
     async deleteWithMedia(id: string) {
-      return database.transaction(async (tx) => {
-        const assets = await tx
-          .select()
-          .from(mediaAssetsTable)
-          .where(eq(mediaAssetsTable.instructionId, id));
-        const references = await tx
-          .select({ instructionId: instructionStepsTable.instructionId })
-          .from(instructionStepsTable)
-          .where(eq(instructionStepsTable.instruction, id))
-          .limit(1);
-        if (references.length > 0)
-          return { deleted: false, objectKeys: [], inUse: true };
-
-        const result = await tx.delete(instructionsTable).where(eq(instructionsTable.id, id));
-
-        if (result.rowsAffected === 0) {
-          return { deleted: false, objectKeys: [] };
-        }
-
-        if (assets.length > 0) {
-          await tx
-            .update(mediaAssetsTable)
-            .set({
-              instructionId: null,
-              status: 'deleting',
-              updatedAt: new Date(),
-            })
-            .where(inArray(mediaAssetsTable.id, assets.map(asset => asset.id)));
-        }
-
-        return {
-          deleted: true,
-          objectKeys: assets.map(asset => asset.objectKey),
-        };
-      });
+      return deleteWithMedia(id);
     },
   };
 }
@@ -282,6 +361,7 @@ function recordToRow(record: InstructionRecord): InstructionRow {
     stepCount: record.stepCount,
     estimatedDuration: record.estimatedDuration ?? null,
     allowReference: record.allowReference ?? false,
+    deletedAt: null,
     createdAt: toDate(record.createdAt),
     updatedAt: toDate(record.updatedAt),
   };

@@ -9,7 +9,6 @@ const INSTRUCTION_ERROR_MESSAGES: Record<StoreErrorCode, string> = {
   invalid_nested_instruction: 'A referenced instruction contains invalid YAML',
   reference_permission_denied: 'A nested instruction is no longer available for reference',
   cyclic_reference: 'Nested instruction references cannot form a cycle',
-  in_use: 'This instruction is in use',
 };
 
 export function instructionErrorMessage(code: StoreErrorCode): string {

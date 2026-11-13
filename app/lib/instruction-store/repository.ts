@@ -14,6 +14,8 @@ export interface InstructionRepository {
   } | {
     status: 'forbidden';
   } | {
+    status: 'deleted';
+  } | {
     status: 'not_found';
   }>;
   hasReferences?: (id: string) => Promise<boolean>;
@@ -38,6 +40,5 @@ export interface InstructionRepository {
   deleteWithMedia?: (id: string) => Promise<{
     deleted: boolean;
     objectKeys: string[];
-    inUse?: boolean;
   }>;
 }

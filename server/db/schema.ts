@@ -30,6 +30,7 @@ export const instructionsTable = sqliteTable('instructions', {
   stepCount: integer('step_count').notNull(),
   estimatedDuration: text('estimated_duration'),
   allowReference: integer('allow_reference', { mode: 'boolean' }).notNull().default(false),
+  deletedAt: integer('deleted_at', { mode: 'timestamp' }),
   createdAt: integer('created_at', { mode: 'timestamp' }).notNull(),
   updatedAt: integer('updated_at', { mode: 'timestamp' }).notNull(),
   ownerId: text('owner_id').references(() => authUserTable.id, { onDelete: 'cascade' }),
