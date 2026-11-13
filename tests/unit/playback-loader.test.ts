@@ -83,4 +83,21 @@ describe('loadPlaybackData', () => {
       'serve',
     ]);
   });
+
+  it('reports unresolved nested instruction references', async () => {
+    const result = await loadPlaybackData(
+      'root',
+      { instruction: ROOT_INSTRUCTION },
+      async () => undefined,
+    );
+
+    expect(result).toEqual({
+      ok: false,
+      error: {
+        type: 'unresolved_reference',
+        instructionId: 'child',
+        message: 'Unresolved reference: instruction "child" could not be found.',
+      },
+    });
+  });
 });
