@@ -1,9 +1,9 @@
 <script setup lang="ts">
-import type { Instruction, InstructionBase } from '~/lib/instruction/schema';
+import type { InstructionRecord } from '~/lib/instruction-store/types';
+import type { Instruction } from '~/lib/instruction/schema';
 import type { PlaybackPlan } from '~/lib/playback/types';
 import { computed, onMounted, ref } from 'vue';
-import { parseInstruction } from '~/lib/instruction/yaml';
-import { buildPlaybackPlan } from '~/lib/playback/plan';
+import { loadPlaybackData } from '~/lib/playback/load';
 
 definePageMeta({ layout: false });
 
@@ -17,68 +17,28 @@ const plan = ref<PlaybackPlan | null>(null);
 const error = ref<string | null>(null);
 const loading = ref(true);
 
-const nestedInstructions = ref<Map<string, InstructionBase>>(new Map());
-
-async function fetchNestedInstructions(root: InstructionBase): Promise<Map<string, InstructionBase>> {
-  const instructionsByUuid = new Map<string, InstructionBase>();
-  const queuedUuids = new Set<string>();
-  const queue: InstructionBase[] = [root];
-
-  while (queue.length > 0) {
-    const current = queue.shift()!;
-
-    for (const step of current.steps) {
-      const refUuid = step.instruction;
-      if (!refUuid || instructionsByUuid.has(refUuid) || queuedUuids.has(refUuid)) {
-        continue;
-      }
-
-      queuedUuids.add(refUuid);
-
-      try {
-        const record = await $fetch<{ id: string; yaml: string }>(`/api/instructions/${refUuid}`);
-        const result = parseInstruction(record.yaml);
-
-        if (result.ok) {
-          instructionsByUuid.set(refUuid, result.data);
-          queue.push(result.data);
-        }
-      } catch {
-        // Nested instruction not found; will be caught by buildPlaybackPlan
-      }
-    }
-  }
-
-  return instructionsByUuid;
-}
-
 async function fetchInstruction() {
   loading.value = true;
   error.value = null;
 
   try {
-    const record = await $fetch<{ id: string; yaml: string }>(`/api/instructions/${id.value}`);
+    const record = await $fetch<Pick<InstructionRecord, 'id' | 'instruction'>>(`/api/instructions/${id.value}`);
+    const result = await loadPlaybackData(record.id, record, async (nestedId) => {
+      try {
+        return await $fetch<Pick<InstructionRecord, 'instruction'>>(`/api/instructions/${nestedId}`);
+      } catch {
+        // Missing nested instructions are reported by the plan builder.
+        return undefined;
+      }
+    });
 
-    const result = parseInstruction(record.yaml);
     if (!result.ok) {
-      error.value = t('playback.invalidInstruction', {
-        errors: result.errors.map(e => e.message).join(', '),
-      });
+      error.value = result.error.message;
       return;
     }
 
-    instruction.value = result.data;
-    nestedInstructions.value = await fetchNestedInstructions(result.data);
-
-    const resolver = (refUuid: string) => nestedInstructions.value.get(refUuid);
-    const planResult = buildPlaybackPlan(result.data, id.value, resolver);
-
-    if (!planResult.ok) {
-      error.value = planResult.error.message;
-      return;
-    }
-
-    plan.value = planResult.data;
+    instruction.value = result.data.instruction;
+    plan.value = result.data.plan;
   } catch (e) {
     error.value = e instanceof Error
       ? e.message

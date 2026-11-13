@@ -1,6 +1,8 @@
 export { getInstructionColorClass } from './color';
 export { buildConcurrentGroups } from './concurrent';
 export { flattenSteps } from './flatten';
+export { loadPlaybackData } from './load';
+export type { PlaybackLoadResult } from './load';
 export { createLocalStorage } from './local-storage';
 export { mediaReferenceKey } from './media';
 export { buildPlaybackPlan } from './plan';
