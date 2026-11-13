@@ -32,6 +32,7 @@ const {
   precheck,
   currentStep,
   elapsedFormatted,
+  documentTitle,
   lateSyncStartStepIds,
   completeStep,
   skipStep,
@@ -47,6 +48,8 @@ const {
   unconfirmPreCheckItem,
   unacknowledgeMissing,
 } = usePlayback(toRef(props, 'instruction'), toRef(props, 'plan'), props.instructionId, storage);
+
+useHead({ title: documentTitle });
 
 const showSidebar = ref(false);
 const helpModal = ref<{ showModal: () => void; closeModal: () => void } | null>(null);

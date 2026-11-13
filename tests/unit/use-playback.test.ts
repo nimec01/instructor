@@ -43,6 +43,43 @@ function makeInstruction(overrides: Partial<Instruction> = {}): Instruction {
 }
 
 describe('usePlayback', () => {
+  it('shows the estimated remaining time in the playback title', () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date('2026-01-01T00:00:00Z'));
+    const plan = ref({ ...roughGuide, estimatedDuration: 5 });
+    const pb = usePlayback(ref(makeInstruction()), plan, 'pasta', createMemoryStorage());
+
+    try {
+      expect(pb.documentTitle.value).toBe('Pasta Dinner');
+
+      pb.startPlayback();
+      expect(pb.documentTitle.value).toBe('5s - Pasta Dinner');
+
+      vi.advanceTimersByTime(1200);
+      expect(pb.documentTitle.value).toBe('4s - Pasta Dinner');
+
+      vi.advanceTimersByTime(4000);
+      expect(pb.documentTitle.value).toBe('0s - Pasta Dinner');
+    } finally {
+      vi.clearAllTimers();
+      vi.useRealTimers();
+    }
+  });
+
+  it('keeps the instruction title when no estimated duration is available', () => {
+    vi.useFakeTimers();
+    const pb = usePlayback(ref(makeInstruction()), ref(roughGuide), 'pasta', createMemoryStorage());
+
+    try {
+      pb.startPlayback();
+
+      expect(pb.documentTitle.value).toBe('Pasta Dinner');
+    } finally {
+      vi.clearAllTimers();
+      vi.useRealTimers();
+    }
+  });
+
   it('starts in precheck phase with a fresh session', () => {
     const instruction = ref(makeInstruction());
     const plan = ref(roughGuide);

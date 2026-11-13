@@ -5,6 +5,7 @@ import type { PlaybackSession } from '~/lib/playback/session';
 import type { StorageAdapter } from '~/lib/playback/storage';
 import type { FlatStep, PlaybackPlan } from '~/lib/playback/types';
 import { computed, getCurrentInstance, onUnmounted, ref, watch } from 'vue';
+import { formatDuration } from '~/lib/instruction/duration';
 import { createPreCheckItems, initialPreCheckState, isPreCheckSatisfied } from '~/lib/playback/precheck';
 import { isSessionComplete, sessionReducer } from '~/lib/playback/session';
 import { adjustTimerForElapsedTime, tickTimer } from '~/lib/playback/timer';
@@ -20,6 +21,7 @@ export interface UsePlaybackReturn {
   currentStep: ComputedRef<FlatStep | undefined>;
   isComplete: ComputedRef<boolean>;
   elapsedFormatted: ComputedRef<string>;
+  documentTitle: ComputedRef<string | undefined>;
   hasSavedSession: ComputedRef<boolean>;
   lateSyncStartStepIds: ComputedRef<string[]>;
   completeStep: (stepId: string) => void;
@@ -380,6 +382,21 @@ export function usePlayback(
     return formatElapsed(session.value.timer.totalElapsed);
   });
 
+  const documentTitle = computed(() => {
+    const name = instruction.value?.name;
+    if (!name) {
+      return undefined;
+    }
+
+    const estimatedDuration = plan.value?.estimatedDuration;
+    if (phase.value !== 'playing' || !session.value || estimatedDuration === undefined) {
+      return name;
+    }
+
+    const remaining = Math.max(0, Math.ceil(estimatedDuration - session.value.timer.totalElapsed));
+    return `${formatDuration(remaining)} - ${name}`;
+  });
+
   const hasSavedSession = computed(() => hasSaved);
 
   function confirmPreCheckItem(itemId: string) {
@@ -454,6 +471,7 @@ export function usePlayback(
     currentStep,
     isComplete,
     elapsedFormatted,
+    documentTitle,
     hasSavedSession,
     lateSyncStartStepIds,
     completeStep,
