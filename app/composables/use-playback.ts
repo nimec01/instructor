@@ -388,13 +388,26 @@ export function usePlayback(
       return undefined;
     }
 
-    const estimatedDuration = plan.value?.estimatedDuration;
-    if (phase.value !== 'playing' || !session.value || estimatedDuration === undefined) {
+    if (phase.value !== 'playing' || !session.value) {
       return name;
     }
 
-    const remaining = Math.max(0, Math.ceil(estimatedDuration - session.value.timer.totalElapsed));
-    return `${formatDuration(remaining)} - ${name}`;
+    const currentStepId = currentStep.value?.id;
+    const stepRemaining = currentStepId
+      ? session.value.timer.stepTimers[currentStepId]?.countdownRemaining
+      : undefined;
+    const estimatedDuration = plan.value?.estimatedDuration;
+    const remaining = stepRemaining !== undefined
+      ? stepRemaining
+      : estimatedDuration !== undefined
+        ? estimatedDuration - session.value.timer.totalElapsed
+        : undefined;
+
+    if (remaining === undefined) {
+      return name;
+    }
+
+    return `${formatDuration(Math.max(0, Math.ceil(remaining)))} - ${name}`;
   });
 
   const hasSavedSession = computed(() => hasSaved);

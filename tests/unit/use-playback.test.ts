@@ -43,10 +43,21 @@ function makeInstruction(overrides: Partial<Instruction> = {}): Instruction {
 }
 
 describe('usePlayback', () => {
-  it('shows the estimated remaining time in the playback title', () => {
+  it('shows the current step timer in the playback title', () => {
     vi.useFakeTimers();
     vi.setSystemTime(new Date('2026-01-01T00:00:00Z'));
-    const plan = ref({ ...roughGuide, estimatedDuration: 5 });
+    const plan = ref<PlaybackPlan>({
+      flatSteps: [
+        {
+          id: 's1',
+          text: 'Wait',
+          duration: 5,
+          originInstructionId: 'pasta',
+        },
+      ],
+      concurrentGroups: [],
+      estimatedDuration: 60,
+    });
     const pb = usePlayback(ref(makeInstruction()), plan, 'pasta', createMemoryStorage());
 
     try {
@@ -66,14 +77,52 @@ describe('usePlayback', () => {
     }
   });
 
-  it('keeps the instruction title when no estimated duration is available', () => {
+  it('keeps the instruction title when the current step has no timer', () => {
     vi.useFakeTimers();
-    const pb = usePlayback(ref(makeInstruction()), ref(roughGuide), 'pasta', createMemoryStorage());
+    const plan: PlaybackPlan = {
+      flatSteps: [
+        {
+          id: 's1',
+          text: 'Wait',
+          originInstructionId: 'pasta',
+        },
+      ],
+      concurrentGroups: [],
+    };
+    const pb = usePlayback(ref(makeInstruction()), ref(plan), 'pasta', createMemoryStorage());
 
     try {
       pb.startPlayback();
 
       expect(pb.documentTitle.value).toBe('Pasta Dinner');
+    } finally {
+      vi.clearAllTimers();
+      vi.useRealTimers();
+    }
+  });
+
+  it('uses the instruction estimate when the current step has no timer', () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date('2026-01-01T00:00:00Z'));
+    const plan: PlaybackPlan = {
+      flatSteps: [
+        {
+          id: 's1',
+          text: 'Wait',
+          originInstructionId: 'pasta',
+        },
+      ],
+      concurrentGroups: [],
+      estimatedDuration: 5,
+    };
+    const pb = usePlayback(ref(makeInstruction()), ref(plan), 'pasta', createMemoryStorage());
+
+    try {
+      pb.startPlayback();
+      expect(pb.documentTitle.value).toBe('5s - Pasta Dinner');
+
+      vi.advanceTimersByTime(1200);
+      expect(pb.documentTitle.value).toBe('4s - Pasta Dinner');
     } finally {
       vi.clearAllTimers();
       vi.useRealTimers();
