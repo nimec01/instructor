@@ -5,7 +5,7 @@ import type { InstructionDatabase } from './client';
 import type { InstructionRow, InstructionStepRow, MediaAssetRow } from './schema';
 import { and, asc, eq, inArray, isNull } from 'drizzle-orm';
 import { createCascadingTimestampPropagationPlan } from '../../app/lib/instruction-store/ancestor-propagation';
-import { nextCascadingTimestamp } from '../../app/lib/instruction-store/cascading-timestamp';
+import { nextCascadingTimestamp, nextCascadingTimestampAfterReferences } from '../../app/lib/instruction-store/cascading-timestamp';
 import { DurationString, InstructionYamlSchema, MediaAssetIdSchema } from '../../app/lib/instruction/schema';
 import { serializeInstruction } from '../../app/lib/instruction/yaml';
 import { instructionStepsToRows } from './instruction-step-rows';
@@ -83,9 +83,9 @@ export function createDrizzleRepository(database: InstructionDatabase): Instruct
       if (!parent || childTimestamps.length === 0)
         throw new Error(`Unable to propagate cascading timestamp to instruction ${parentId}`);
 
-      const cascadingUpdatedAt = nextCascadingTimestamp(
+      const cascadingUpdatedAt = nextCascadingTimestampAfterReferences(
         parent.cascadingUpdatedAt,
-        new Date(Math.max(...childTimestamps)),
+        childTimestamps,
       );
       await tx
         .update(instructionsTable)

@@ -1,7 +1,7 @@
 import type { InstructionRepository } from './repository';
 import type { InstructionRecord } from './types';
 import { createCascadingTimestampPropagationPlan } from './ancestor-propagation';
-import { nextCascadingTimestamp } from './cascading-timestamp';
+import { nextCascadingTimestamp, nextCascadingTimestampAfterReferences } from './cascading-timestamp';
 
 /**
  * In-memory implementation used as the default driver in unit tests and as a
@@ -135,9 +135,9 @@ export class MemoryInstructionRepository implements InstructionRepository {
       if (!parent || childTimestamps.length === 0)
         throw new Error(`Unable to propagate cascading timestamp to instruction ${parentId}`);
 
-      const cascadingUpdatedAt = nextCascadingTimestamp(
+      const cascadingUpdatedAt = nextCascadingTimestampAfterReferences(
         parent.cascadingUpdatedAt,
-        new Date(Math.max(...childTimestamps)),
+        childTimestamps,
       );
       this.records.set(parentId, { ...parent, cascadingUpdatedAt });
       timestampById.set(parentId, cascadingUpdatedAt.getTime());
