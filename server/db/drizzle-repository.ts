@@ -4,6 +4,7 @@ import type { Instruction, Step } from '../../app/lib/instruction/schema';
 import type { InstructionDatabase } from './client';
 import type { InstructionRow, InstructionStepRow, MediaAssetRow } from './schema';
 import { and, asc, eq, inArray, isNull } from 'drizzle-orm';
+import { nextCascadingTimestamp } from '../../app/lib/instruction-store/cascading-timestamp';
 import { DurationString, InstructionYamlSchema, MediaAssetIdSchema } from '../../app/lib/instruction/schema';
 import { serializeInstruction } from '../../app/lib/instruction/yaml';
 import { instructionStepsToRows } from './instruction-step-rows';
@@ -542,8 +543,4 @@ function toDate(value: Date | string): Date {
   return typeof value === 'string'
     ? new Date(value)
     : value;
-}
-
-function nextCascadingTimestamp(current: Date, requested: Date): Date {
-  return new Date(Math.max(requested.getTime(), current.getTime() + 1));
 }

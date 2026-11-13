@@ -3,6 +3,7 @@ import type { InstructionRepository } from './repository';
 import type { InstructionRecord } from './types';
 import { v7 as uuidv7 } from 'uuid';
 import { parseInstruction, serializeInstruction } from '../instruction/yaml';
+import { nextCascadingTimestamp } from './cascading-timestamp';
 import { extractInstructionMetadata } from './metadata';
 
 export interface CreateInstructionInput {
@@ -61,13 +62,6 @@ function getAssetIds(instruction: Instruction): string[] {
   return [
     ...new Set(instruction.steps.flatMap(step => [step.image, step.video].filter((id): id is string => Boolean(id)))),
   ];
-}
-
-function nextCascadingTimestamp(current: Date | string, requested: Date): Date {
-  const currentMilliseconds = typeof current === 'string'
-    ? new Date(current).getTime()
-    : current.getTime();
-  return new Date(Math.max(requested.getTime(), currentMilliseconds + 1));
 }
 
 async function validateNestedInstructions(

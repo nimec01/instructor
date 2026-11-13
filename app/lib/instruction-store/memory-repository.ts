@@ -1,5 +1,6 @@
 import type { InstructionRepository } from './repository';
 import type { InstructionRecord } from './types';
+import { nextCascadingTimestamp } from './cascading-timestamp';
 
 /**
  * In-memory implementation used as the default driver in unit tests and as a
@@ -123,13 +124,6 @@ export class MemoryInstructionRepository implements InstructionRepository {
       }
     }
   }
-}
-
-function nextCascadingTimestamp(current: Date | string, requested: Date | string): Date {
-  return new Date(Math.max(
-    toMilliseconds(current) + 1,
-    toMilliseconds(requested),
-  ));
 }
 
 function toMilliseconds(value: Date | string): number {
