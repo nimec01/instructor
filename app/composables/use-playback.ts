@@ -396,18 +396,12 @@ export function usePlayback(
     const stepRemaining = currentStepId
       ? session.value.timer.stepTimers[currentStepId]?.countdownRemaining
       : undefined;
-    const estimatedDuration = plan.value?.estimatedDuration;
-    const remaining = stepRemaining !== undefined
-      ? stepRemaining
-      : estimatedDuration !== undefined
-        ? estimatedDuration - session.value.timer.totalElapsed
-        : undefined;
 
-    if (remaining === undefined) {
+    if (stepRemaining === undefined) {
       return name;
     }
 
-    return `${formatDuration(Math.max(0, Math.ceil(remaining)))} - ${name}`;
+    return `${formatDuration(Math.max(0, Math.ceil(stepRemaining)))} - ${name}`;
   });
 
   const hasSavedSession = computed(() => hasSaved);

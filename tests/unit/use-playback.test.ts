@@ -88,6 +88,7 @@ describe('usePlayback', () => {
         },
       ],
       concurrentGroups: [],
+      estimatedDuration: 60,
     };
     const pb = usePlayback(ref(makeInstruction()), ref(plan), 'pasta', createMemoryStorage());
 
@@ -95,34 +96,6 @@ describe('usePlayback', () => {
       pb.startPlayback();
 
       expect(pb.documentTitle.value).toBe('Pasta Dinner');
-    } finally {
-      vi.clearAllTimers();
-      vi.useRealTimers();
-    }
-  });
-
-  it('uses the instruction estimate when the current step has no timer', () => {
-    vi.useFakeTimers();
-    vi.setSystemTime(new Date('2026-01-01T00:00:00Z'));
-    const plan: PlaybackPlan = {
-      flatSteps: [
-        {
-          id: 's1',
-          text: 'Wait',
-          originInstructionId: 'pasta',
-        },
-      ],
-      concurrentGroups: [],
-      estimatedDuration: 5,
-    };
-    const pb = usePlayback(ref(makeInstruction()), ref(plan), 'pasta', createMemoryStorage());
-
-    try {
-      pb.startPlayback();
-      expect(pb.documentTitle.value).toBe('5s - Pasta Dinner');
-
-      vi.advanceTimersByTime(1200);
-      expect(pb.documentTitle.value).toBe('4s - Pasta Dinner');
     } finally {
       vi.clearAllTimers();
       vi.useRealTimers();
