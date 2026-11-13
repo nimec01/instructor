@@ -12,7 +12,7 @@ async function runInstructionSharingGateE2e() {
       'playwright',
       'test',
       '--config',
-      'playwright.instruction-sharing-gate.config.ts',
+      'e2e/config/playwright.instruction-sharing-gate.config.ts',
       ...process.argv.slice(2),
     ], {
       env: {

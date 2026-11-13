@@ -41,6 +41,8 @@ async function runE2e() {
       'exec',
       'playwright',
       'test',
+      '--config',
+      'e2e/config/playwright.config.ts',
       '--pass-with-no-tests',
       ...process.argv.slice(2),
     ], {

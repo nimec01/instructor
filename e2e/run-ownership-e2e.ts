@@ -30,7 +30,7 @@ async function runOwnershipE2e() {
       'playwright',
       'test',
       '--config',
-      'playwright.ownership.config.ts',
+      'e2e/config/playwright.ownership.config.ts',
       ...process.argv.slice(2),
     ], {
       env: {

@@ -12,7 +12,7 @@ async function runAuthenticationPageRedirectsE2e(required: boolean): Promise<num
       'playwright',
       'test',
       '--config',
-      'playwright.auth-page-redirects.config.ts',
+      'e2e/config/playwright.auth-page-redirects.config.ts',
     ], {
       env: {
         ...process.env,

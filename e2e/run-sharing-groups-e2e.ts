@@ -12,7 +12,7 @@ async function runSharingGroupsE2e() {
       'playwright',
       'test',
       '--config',
-      'playwright.sharing-groups.config.ts',
+      'e2e/config/playwright.sharing-groups.config.ts',
       ...process.argv.slice(2),
     ], {
       env: {

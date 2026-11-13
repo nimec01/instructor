@@ -12,7 +12,7 @@ async function runUserLifecycleE2e() {
       'playwright',
       'test',
       '--config',
-      'playwright.user-lifecycle.config.ts',
+      'e2e/config/playwright.user-lifecycle.config.ts',
       ...process.argv.slice(2),
     ], {
       env: {

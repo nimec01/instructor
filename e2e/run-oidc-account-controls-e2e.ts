@@ -39,7 +39,7 @@ async function runOidcAccountControlsE2e() {
       'playwright',
       'test',
       '--config',
-      'playwright.oidc-account-controls.config.ts',
+      'e2e/config/playwright.oidc-account-controls.config.ts',
     ], {
       env: {
         ...process.env,

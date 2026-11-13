@@ -1,8 +1,8 @@
 import { defineConfig, devices } from '@playwright/test';
 
 export default defineConfig({
-  testDir: './e2e',
-  testMatch: 'instruction-sharing-gate.auth.ts',
+  testDir: '..',
+  testMatch: 'instruction-ownership.auth.ts',
   timeout: 30_000,
   expect: {
     timeout: 10_000,

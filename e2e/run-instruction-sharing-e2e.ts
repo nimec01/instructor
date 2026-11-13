@@ -37,7 +37,7 @@ async function runInstructionSharingE2e() {
       'playwright',
       'test',
       '--config',
-      'playwright.instruction-sharing.config.ts',
+      'e2e/config/playwright.instruction-sharing.config.ts',
       ...process.argv.slice(2),
     ], {
       env: {

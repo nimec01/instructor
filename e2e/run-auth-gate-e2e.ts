@@ -12,7 +12,7 @@ async function runAuthGateE2e() {
       'playwright',
       'test',
       '--config',
-      'playwright.auth-gate.config.ts',
+      'e2e/config/playwright.auth-gate.config.ts',
     ], {
       env: {
         ...process.env,
