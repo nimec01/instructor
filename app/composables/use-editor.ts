@@ -1,4 +1,5 @@
 import type { EditorMode, EditorSaveResult, WizardState } from '~/lib/editor/types';
+import { $fetch } from 'ofetch';
 import { v7 as uuidv7 } from 'uuid';
 import { computed, ref } from 'vue';
 import { addStep, applyTemplate, createEmptyWizardState, removeStep, wizardToYaml, yamlToWizard } from '~/lib/editor/conversion';
