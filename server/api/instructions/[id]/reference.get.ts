@@ -20,10 +20,12 @@ export default defineEventHandler(async (event) => {
 
   const reference = repository.getByIdForReference
     ? await repository.getByIdForReference(id)
-    : {
-        status: 'allowed' as const,
-        record: await repository.getById(id),
-      };
+    : await repository.getById(id).then((record) => {
+        if (!record || !(record.permissions?.canReference ?? (record.allowReference === true)))
+          return { status: 'forbidden' as const };
+
+        return { status: 'allowed' as const, record };
+      });
 
   if (reference.status !== 'allowed' || !reference.record) {
     throw createError({

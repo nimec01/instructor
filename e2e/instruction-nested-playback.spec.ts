@@ -11,6 +11,7 @@ test('plays nested instruction steps in place between the parent steps', async (
 
   const childResponse = await page.request.post('/api/instructions', {
     data: {
+      allowReference: true,
       yaml: `name: ${childName}
 steps:
   - id: child-first-${suffix}
@@ -52,6 +53,59 @@ steps:
     await expect(page.getByRole('heading', { name: nestedSecond, exact: true })).toBeVisible();
     await page.getByRole('button', { name: 'Complete step' }).click();
     await expect(page.getByRole('heading', { name: parentAfter, exact: true })).toBeVisible();
+  } finally {
+    if (parentId)
+      await page.request.delete(`/api/instructions/${parentId}`);
+    await page.request.delete(`/api/instructions/${child.id}`);
+  }
+});
+
+test('does not resolve a nested instruction after its reference permission is revoked', async ({ page }) => {
+  const suffix = Date.now();
+  const childResponse = await page.request.post('/api/instructions', {
+    data: {
+      allowReference: true,
+      yaml: `name: E2E Revocable Child ${suffix}
+steps:
+  - text: Child step
+`,
+    },
+  });
+  expect(childResponse.ok()).toBeTruthy();
+  const child = await childResponse.json() as { id: string };
+  let parentId: string | undefined;
+
+  try {
+    const parentResponse = await page.request.post('/api/instructions', {
+      data: {
+        yaml: `name: E2E Revocable Parent ${suffix}
+steps:
+  - text: Start nested instruction
+    instruction: ${child.id}
+`,
+      },
+    });
+    expect(parentResponse.ok()).toBeTruthy();
+    parentId = (await parentResponse.json() as { id: string }).id;
+
+    const revokeResponse = await page.request.put(`/api/instructions/${child.id}`, {
+      data: {
+        allowReference: false,
+        yaml: `name: E2E Revocable Child ${suffix}
+steps:
+  - text: Child step
+`,
+      },
+    });
+    expect(revokeResponse.ok(), await revokeResponse.text()).toBeTruthy();
+
+    const referenceResponse = await page.request.get(
+      `/api/instructions/${child.id}/reference?from=${parentId}`,
+    );
+    expect(referenceResponse.status()).toBe(403);
+    expect(await referenceResponse.json()).toMatchObject({
+      data: { code: 'reference_permission_denied' },
+    });
   } finally {
     if (parentId)
       await page.request.delete(`/api/instructions/${parentId}`);

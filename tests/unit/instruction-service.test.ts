@@ -126,6 +126,26 @@ steps:
       });
     });
 
+    it('requires an explicit reference opt-in without an access-aware repository', async () => {
+      await repo.create({
+        ...makeRecord('private-child'),
+        allowReference: false,
+      });
+
+      const result = await createInstruction(repo, {
+        yaml: `name: Parent
+steps:
+  - text: Start child
+    instruction: private-child
+`,
+      }, NOW);
+
+      expect(result).toEqual({
+        ok: false,
+        error: { code: 'reference_permission_denied' },
+      });
+    });
+
     it('rejects a nested instruction whose owner has not allowed references', async () => {
       await repo.create({
         ...makeRecord('private-child'),
@@ -154,7 +174,10 @@ steps:
     });
 
     it('keeps existing references when permission is revoked', async () => {
-      await repo.create(makeRecord('child'));
+      await repo.create({
+        ...makeRecord('child'),
+        allowReference: true,
+      });
       const parent = await createInstruction(repo, {
         yaml: `name: Parent
 steps:
@@ -190,11 +213,14 @@ steps:
     });
 
     it('rejects unresolved references inside a nested instruction', async () => {
-      await repo.create(makeRecord('child', `name: Child
+      await repo.create({
+        ...makeRecord('child', `name: Child
 steps:
   - text: Start missing grandchild
     instruction: missing-grandchild
-`));
+`),
+        allowReference: true,
+      });
 
       const result = await createInstruction(
         repo,
@@ -283,8 +309,12 @@ steps:
     });
 
     it('rejects a cycle introduced through an update', async () => {
-      await repo.create(makeRecord('child'));
+      await repo.create({
+        ...makeRecord('child'),
+        allowReference: true,
+      });
       const parent = await createInstruction(repo, {
+        allowReference: true,
         yaml: `name: Parent
 steps:
   - text: Start child

@@ -87,7 +87,7 @@ async function validateNestedInstructions(
       : await repository.getById(current.id).then((record) => {
           if (!record)
             return { status: 'not_found' as const };
-          if (record.permissions?.canReference === false)
+          if (!(record.permissions?.canReference ?? (record.allowReference === true)))
             return { status: 'forbidden' as const };
           return { status: 'allowed' as const, record };
         });

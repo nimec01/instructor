@@ -139,6 +139,7 @@ steps:
     const { database, repository } = await createStore();
     const child = await createInstruction(repository, {
       yaml: 'name: Nested\nsteps:\n  - text: Child step\n',
+      allowReference: true,
     });
     expect(child.ok).toBe(true);
     if (!child.ok)
@@ -180,7 +181,9 @@ steps:
       [2, null],
     ]);
 
-    const defaultPermission = await getInstruction(repository, child.data.id);
+    const defaultPermission = await createInstruction(repository, {
+      yaml: 'name: Default permission\nsteps:\n  - text: Private step\n',
+    });
     expect(defaultPermission.ok && defaultPermission.data.allowReference).toBe(false);
 
     expect(await deleteInstruction(repository, child.data.id)).toEqual({
@@ -194,9 +197,11 @@ steps:
     const { repository } = await createStore();
     const first = await createInstruction(repository, {
       yaml: 'name: First\nsteps:\n  - text: First step\n',
+      allowReference: true,
     });
     const second = await createInstruction(repository, {
       yaml: 'name: Second\nsteps:\n  - text: Second step\n',
+      allowReference: true,
     });
     expect(first.ok && second.ok).toBe(true);
     if (!first.ok || !second.ok)
