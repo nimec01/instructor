@@ -1,9 +1,12 @@
 <script setup lang="ts">
 import type { InstructionRecord } from '~/lib/instruction-store/types';
 import type { Instruction } from '~/lib/instruction/schema';
+import type { PlaybackSessionInvalidationReason } from '~/lib/playback/session-validation';
 import type { PlaybackPlan } from '~/lib/playback/types';
 import { computed, onMounted, ref } from 'vue';
 import { loadPlaybackData } from '~/lib/playback/load';
+import { createLocalStorage } from '~/lib/playback/local-storage';
+import { loadPlaybackSession } from '~/lib/playback/session-validation';
 
 definePageMeta({ layout: false });
 
@@ -16,14 +19,27 @@ const instruction = ref<Instruction | null>(null);
 const instructionCascadingUpdatedAt = ref<Date | string>();
 const plan = ref<PlaybackPlan | null>(null);
 const error = ref<string | null>(null);
+const resumeInvalidationReason = ref<PlaybackSessionInvalidationReason>();
 const loading = ref(true);
+const playbackStorage = import.meta.client
+  ? createLocalStorage('instructor:', window.localStorage)
+  : undefined;
 
 async function fetchInstruction() {
   loading.value = true;
   error.value = null;
+  resumeInvalidationReason.value = undefined;
 
   try {
     const record = await $fetch<Pick<InstructionRecord, 'id' | 'instruction' | 'cascadingUpdatedAt'>>(`/api/instructions/${id.value}`);
+    instructionCascadingUpdatedAt.value = record.cascadingUpdatedAt;
+    const { invalidationReason } = loadPlaybackSession(
+      playbackStorage,
+      record.id,
+      record.cascadingUpdatedAt,
+    );
+    resumeInvalidationReason.value = invalidationReason;
+
     const result = await loadPlaybackData(record.id, record, async (nestedId, referencedById) => {
       try {
         const nestedRecord = await $fetch<Pick<InstructionRecord, 'instruction'>>(`/api/instructions/${nestedId}/reference`, {
@@ -57,7 +73,6 @@ async function fetchInstruction() {
     }
 
     instruction.value = result.data.instruction;
-    instructionCascadingUpdatedAt.value = record.cascadingUpdatedAt;
     plan.value = result.data.plan;
   } catch (e) {
     error.value = e instanceof Error
@@ -84,8 +99,17 @@ useHead({
 
     <!-- Error -->
     <div v-else-if="error" class="flex flex-1 items-center justify-center p-6">
-      <div class="alert alert-error max-w-md">
-        <span>{{ error }}</span>
+      <div class="flex flex-col gap-4">
+        <div v-if="resumeInvalidationReason" role="alert" class="alert alert-info max-w-md">
+          <span>
+            {{ t(resumeInvalidationReason === 'differentInstruction'
+              ? 'playback.resumeInvalidatedDifferentInstruction'
+              : 'playback.resumeInvalidatedOutdatedInstruction') }}
+          </span>
+        </div>
+        <div class="alert alert-error max-w-md">
+          <span>{{ error }}</span>
+        </div>
       </div>
     </div>
 
@@ -103,6 +127,7 @@ useHead({
       :plan="plan"
       :instruction-id="id"
       :instruction-cascading-updated-at="instructionCascadingUpdatedAt"
+      :resume-invalidation-reason="resumeInvalidationReason"
       @exit="$router.push(localePath('/'))"
     />
   </main>

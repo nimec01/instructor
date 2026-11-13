@@ -36,37 +36,26 @@ export function createDrizzleRepository(database: InstructionDatabase): Instruct
     changedId: string,
     timestamp: Date,
   ): Promise<void> {
-    const parentsByReferencedId = new Map<string, Set<string>>();
-    const discovered = new Set([changedId]);
-    let pendingIds = [changedId];
-
-    while (pendingIds.length > 0) {
+    const plan = await createCascadingTimestampPropagationPlan(changedId, async (referencedIds) => {
       const references = await tx
         .select({
           parentId: instructionStepsTable.instructionId,
           referencedId: instructionStepsTable.instruction,
         })
         .from(instructionStepsTable)
-        .where(inArray(instructionStepsTable.instruction, pendingIds));
-      const nextParentIds = new Set<string>();
+        .where(inArray(instructionStepsTable.instruction, [...referencedIds]));
+      const parentsByReferencedId = new Map<string, Set<string>>();
+      for (const referencedId of referencedIds)
+        parentsByReferencedId.set(referencedId, new Set());
 
       for (const reference of references) {
         if (!reference.referencedId)
           continue;
-
-        const parents = parentsByReferencedId.get(reference.referencedId) ?? new Set<string>();
-        parents.add(reference.parentId);
-        parentsByReferencedId.set(reference.referencedId, parents);
-
-        if (!discovered.has(reference.parentId)) {
-          discovered.add(reference.parentId);
-          nextParentIds.add(reference.parentId);
-        }
+        parentsByReferencedId.get(reference.referencedId)?.add(reference.parentId);
       }
-      pendingIds = [...nextParentIds];
-    }
 
-    const plan = createCascadingTimestampPropagationPlan(changedId, parentsByReferencedId);
+      return parentsByReferencedId;
+    });
     const parentIds = plan.orderedIds.slice(1);
     const parentRows = parentIds.length > 0
       ? await tx

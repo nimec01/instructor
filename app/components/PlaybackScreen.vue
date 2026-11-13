@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import type { Instruction } from '~/lib/instruction/schema';
+import type { PlaybackSessionInvalidationReason } from '~/lib/playback/session-validation';
 import type { StorageAdapter } from '~/lib/playback/storage';
 import type { FlatStep, PlaybackPlan } from '~/lib/playback/types';
 import { computed, ref, toRef, watch } from 'vue';
@@ -15,6 +16,7 @@ const props = defineProps<{
   plan: PlaybackPlan;
   instructionId: string;
   instructionCascadingUpdatedAt?: Date | string;
+  resumeInvalidationReason?: PlaybackSessionInvalidationReason;
 }>();
 
 const emit = defineEmits<{
@@ -34,7 +36,7 @@ const {
   currentStep,
   elapsedFormatted,
   documentTitle,
-  resumeInvalidationReason,
+  resumeInvalidationReason: playbackResumeInvalidationReason,
   lateSyncStartStepIds,
   completeStep,
   skipStep,
@@ -56,6 +58,8 @@ const {
   storage,
   props.instructionCascadingUpdatedAt,
 );
+
+const resumeInvalidationReason = computed(() => playbackResumeInvalidationReason ?? props.resumeInvalidationReason);
 
 useHead({ title: documentTitle });
 

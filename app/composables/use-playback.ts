@@ -8,9 +8,8 @@ import { computed, getCurrentInstance, onUnmounted, ref, watch } from 'vue';
 import { formatDuration } from '~/lib/instruction/duration';
 import { createPreCheckItems, initialPreCheckState, isPreCheckSatisfied } from '~/lib/playback/precheck';
 import { isSessionComplete, sessionReducer } from '~/lib/playback/session';
+import { loadPlaybackSession, PLAYBACK_SESSION_STORAGE_KEY, toMilliseconds } from '~/lib/playback/session-validation';
 import { adjustTimerForElapsedTime, tickTimer } from '~/lib/playback/timer';
-
-const STORAGE_KEY_SESSION = 'session';
 
 export type PlaybackPhase = 'precheck' | 'resume' | 'playing' | 'complete';
 
@@ -86,22 +85,17 @@ export function usePlayback(
     return result;
   });
 
-  const savedSession = storage?.get(STORAGE_KEY_SESSION);
+  const {
+    savedSession,
+    session: loaded,
+    invalidationReason,
+  } = loadPlaybackSession(storage, instructionId, instructionCascadingUpdatedAt);
   const currentCascadingTimestamp = toMilliseconds(instructionCascadingUpdatedAt);
   let hasSaved = false;
   let resumeInvalidationReason: UsePlaybackReturn['resumeInvalidationReason'];
   let initialSession: PlaybackSession | undefined;
   if (savedSession !== undefined) {
-    let loaded: PlaybackSession | undefined;
-    if (isPlaybackSession(savedSession)) {
-      loaded = savedSession;
-    }
-    const matchesInstruction = loaded?.instructionId === instructionId;
-    const matchesTimestamp = currentCascadingTimestamp !== undefined
-      && typeof loaded?.instructionCascadingUpdatedAt === 'number'
-      && loaded.instructionCascadingUpdatedAt === currentCascadingTimestamp;
-
-    if (loaded && matchesInstruction && matchesTimestamp) {
+    if (loaded && invalidationReason === undefined) {
       const currentStepId = loaded.stepIds[loaded.currentStepIndex];
       const hasMatchingSteps = loaded.stepIds.length === stepIds.value.length
         && stepIds.value.every(stepId => loaded.stepIds.includes(stepId));
@@ -153,14 +147,11 @@ export function usePlayback(
         initialSession = loaded;
         hasSaved = true;
       } else {
-        storage?.remove(STORAGE_KEY_SESSION);
+        storage?.remove(PLAYBACK_SESSION_STORAGE_KEY);
         resumeInvalidationReason = 'outdatedInstruction';
       }
     } else {
-      storage?.remove(STORAGE_KEY_SESSION);
-      resumeInvalidationReason = loaded && !matchesInstruction
-        ? 'differentInstruction'
-        : 'outdatedInstruction';
+      resumeInvalidationReason = invalidationReason ?? 'outdatedInstruction';
     }
   }
 
@@ -272,7 +263,7 @@ export function usePlayback(
     // after the complete step removes the session from storage, and writing it
     // back here would leave a stale "in progress" session behind.
     if (isSessionComplete(currentSession)) {
-      storage.remove(STORAGE_KEY_SESSION);
+      storage.remove(PLAYBACK_SESSION_STORAGE_KEY);
       return;
     }
     const sessionToPersist = currentSession.paused
@@ -281,7 +272,7 @@ export function usePlayback(
           lastUpdatedAt: Date.now(),
         }
       : currentSession;
-    storage.set(STORAGE_KEY_SESSION, sessionToPersist);
+    storage.set(PLAYBACK_SESSION_STORAGE_KEY, sessionToPersist);
   }
 
   watch(session, persistSession, { deep: true });
@@ -360,7 +351,7 @@ export function usePlayback(
     }
     if (phase.value === 'precheck') {
       if (storage) {
-        storage.remove(STORAGE_KEY_SESSION);
+        storage.remove(PLAYBACK_SESSION_STORAGE_KEY);
       }
       session.value = sessionReducer(undefined, {
         type: 'start',
@@ -517,50 +508,6 @@ export function usePlayback(
 }
 
 export { isPreCheckSatisfied };
-
-function isPlaybackSession(value: unknown): value is PlaybackSession {
-  if (!isRecord(value) || !isRecord(value.timer)) {
-    return false;
-  }
-
-  return typeof value.instructionId === 'string'
-    && (value.instructionCascadingUpdatedAt === undefined || typeof value.instructionCascadingUpdatedAt === 'number')
-    && Array.isArray(value.stepIds)
-    && value.stepIds.every(stepId => typeof stepId === 'string')
-    && typeof value.currentStepIndex === 'number'
-    && Number.isInteger(value.currentStepIndex)
-    && value.currentStepIndex >= 0
-    && value.currentStepIndex < value.stepIds.length
-    && Array.isArray(value.completedSteps)
-    && value.completedSteps.every(stepId => typeof stepId === 'string')
-    && Array.isArray(value.skippedSteps)
-    && value.skippedSteps.every(stepId => typeof stepId === 'string')
-    && typeof value.paused === 'boolean'
-    && isRecord(value.timer.stepTimers)
-    && typeof value.timer.currentStepId === 'string'
-    && typeof value.timer.totalElapsed === 'number';
-}
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === 'object' && value !== null;
-}
-
-function toMilliseconds(value: Date | string | undefined): number | undefined {
-  if (value === undefined) {
-    return undefined;
-  }
-
-  let timestamp: number;
-  if (value instanceof Date) {
-    timestamp = value.getTime();
-  } else {
-    timestamp = Date.parse(value);
-  }
-  if (!Number.isFinite(timestamp)) {
-    return undefined;
-  }
-  return timestamp;
-}
 
 function getRunningStepIds(
   session: PlaybackSession,

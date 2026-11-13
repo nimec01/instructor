@@ -66,7 +66,7 @@ export class MemoryInstructionRepository implements InstructionRepository {
       ),
     };
     this.records.set(record.id, updated);
-    this.updateReferringAncestors(record.id, updated.cascadingUpdatedAt);
+    await this.updateReferringAncestors(record.id, updated.cascadingUpdatedAt);
     return updated;
   }
 
@@ -93,7 +93,7 @@ export class MemoryInstructionRepository implements InstructionRepository {
       };
       this.records.set(id, tombstone);
       this.deletedIds.add(id);
-      this.updateReferringAncestors(id, tombstone.cascadingUpdatedAt);
+      await this.updateReferringAncestors(id, tombstone.cascadingUpdatedAt);
       return { deleted: true, objectKeys: [] };
     }
 
@@ -101,31 +101,24 @@ export class MemoryInstructionRepository implements InstructionRepository {
     return { deleted: true, objectKeys: [] };
   }
 
-  private updateReferringAncestors(id: string, timestamp: Date | string): void {
-    const parentsByReferencedId = new Map<string, Set<string>>();
-    const discovered = new Set([id]);
-    const pendingIds = [id];
+  private async updateReferringAncestors(id: string, timestamp: Date | string): Promise<void> {
+    const plan = await createCascadingTimestampPropagationPlan(id, (referencedIds) => {
+      const parentsByReferencedId = new Map<string, Set<string>>();
+      for (const referencedId of referencedIds)
+        parentsByReferencedId.set(referencedId, new Set());
 
-    while (pendingIds.length > 0) {
-      const referencedId = pendingIds.pop()!;
       for (const [parentId, parent] of this.records) {
-        if (this.deletedIds.has(parentId)
-          || !parent.instruction.steps.some(step => step.instruction === referencedId)) {
+        if (this.deletedIds.has(parentId))
           continue;
-        }
 
-        const parents = parentsByReferencedId.get(referencedId) ?? new Set<string>();
-        parents.add(parentId);
-        parentsByReferencedId.set(referencedId, parents);
-
-        if (!discovered.has(parentId)) {
-          discovered.add(parentId);
-          pendingIds.push(parentId);
+        for (const referencedId of referencedIds) {
+          if (parent.instruction.steps.some(step => step.instruction === referencedId))
+            parentsByReferencedId.get(referencedId)?.add(parentId);
         }
       }
-    }
 
-    const plan = createCascadingTimestampPropagationPlan(id, parentsByReferencedId);
+      return parentsByReferencedId;
+    });
     const timestampById = new Map([
       [
         id,

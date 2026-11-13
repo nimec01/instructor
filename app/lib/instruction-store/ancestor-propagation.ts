@@ -1,21 +1,31 @@
-export function createCascadingTimestampPropagationPlan(
+export async function createCascadingTimestampPropagationPlan(
   changedId: string,
-  parentsByReferencedId: ReadonlyMap<string, ReadonlySet<string>>,
-): {
+  getParents: (
+    referencedIds: readonly string[],
+  ) => ReadonlyMap<string, ReadonlySet<string>> | Promise<ReadonlyMap<string, ReadonlySet<string>>>,
+): Promise<{
   orderedIds: string[];
   referencedIdsByParentId: Map<string, Set<string>>;
-} {
+}> {
+  const parentsByReferencedId = new Map<string, Set<string>>();
   const discovered = new Set([changedId]);
-  const pending = [changedId];
+  let pendingIds = [changedId];
 
-  while (pending.length > 0) {
-    const referencedId = pending.shift()!;
-    for (const parentId of parentsByReferencedId.get(referencedId) ?? []) {
-      if (discovered.has(parentId))
-        continue;
-      discovered.add(parentId);
-      pending.push(parentId);
+  while (pendingIds.length > 0) {
+    const parentsByCurrentId = await getParents(pendingIds);
+    const nextParentIds = new Set<string>();
+
+    for (const referencedId of pendingIds) {
+      const parents = new Set(parentsByCurrentId.get(referencedId) ?? []);
+      parentsByReferencedId.set(referencedId, parents);
+      for (const parentId of parents) {
+        if (discovered.has(parentId))
+          continue;
+        discovered.add(parentId);
+        nextParentIds.add(parentId);
+      }
     }
+    pendingIds = [...nextParentIds];
   }
 
   const referencedIdsByParentId = new Map<string, Set<string>>();
