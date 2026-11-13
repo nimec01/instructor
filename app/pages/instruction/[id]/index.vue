@@ -13,6 +13,7 @@ const localePath = useLocalePath();
 const id = computed(() => route.params.id as string);
 
 const instruction = ref<Instruction | null>(null);
+const instructionCascadingUpdatedAt = ref<Date | string>();
 const plan = ref<PlaybackPlan | null>(null);
 const error = ref<string | null>(null);
 const loading = ref(true);
@@ -22,7 +23,7 @@ async function fetchInstruction() {
   error.value = null;
 
   try {
-    const record = await $fetch<Pick<InstructionRecord, 'id' | 'instruction'>>(`/api/instructions/${id.value}`);
+    const record = await $fetch<Pick<InstructionRecord, 'id' | 'instruction' | 'cascadingUpdatedAt'>>(`/api/instructions/${id.value}`);
     const result = await loadPlaybackData(record.id, record, async (nestedId, referencedById) => {
       try {
         const nestedRecord = await $fetch<Pick<InstructionRecord, 'instruction'>>(`/api/instructions/${nestedId}/reference`, {
@@ -56,6 +57,7 @@ async function fetchInstruction() {
     }
 
     instruction.value = result.data.instruction;
+    instructionCascadingUpdatedAt.value = record.cascadingUpdatedAt;
     plan.value = result.data.plan;
   } catch (e) {
     error.value = e instanceof Error
@@ -100,6 +102,7 @@ useHead({
       :instruction="instruction"
       :plan="plan"
       :instruction-id="id"
+      :instruction-cascading-updated-at="instructionCascadingUpdatedAt"
       @exit="$router.push(localePath('/'))"
     />
   </main>

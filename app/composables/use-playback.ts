@@ -23,6 +23,7 @@ export interface UsePlaybackReturn {
   elapsedFormatted: ComputedRef<string>;
   documentTitle: ComputedRef<string | undefined>;
   hasSavedSession: ComputedRef<boolean>;
+  resumeInvalidated: boolean;
   lateSyncStartStepIds: ComputedRef<string[]>;
   completeStep: (stepId: string) => void;
   skipStep: (stepId: string) => void;
@@ -50,6 +51,7 @@ export function usePlayback(
   planRef: Ref<PlaybackPlan | null>,
   instructionId: string,
   storage?: StorageAdapter,
+  instructionCascadingUpdatedAt?: Date | string,
 ): UsePlaybackReturn {
   const instruction = computed(() => instructionRef.value);
   const plan = computed(() => planRef.value);
@@ -85,66 +87,79 @@ export function usePlayback(
   });
 
   const savedSession = storage?.get(STORAGE_KEY_SESSION);
-  const hasSaved = !!savedSession
-    && typeof savedSession === 'object'
-    && 'instructionId' in savedSession
-    && (savedSession as { instructionId: string }).instructionId === instructionId;
-
+  const currentCascadingTimestamp = toMilliseconds(instructionCascadingUpdatedAt);
+  let hasSaved = false;
+  let resumeInvalidated = false;
   let initialSession: PlaybackSession | undefined;
-  if (hasSaved && savedSession && typeof savedSession === 'object') {
-    const loaded = savedSession as PlaybackSession;
-    const currentStepId = loaded.stepIds[loaded.currentStepIndex];
-    if (
-      currentStepId
-      && loaded.stepIds.length === stepIds.value.length
-      && stepIds.value.every(stepId => loaded.stepIds.includes(stepId))
-    ) {
-      loaded.stepIds = stepIds.value;
-      loaded.currentStepIndex = stepIds.value.indexOf(currentStepId);
+  if (savedSession !== undefined) {
+    let loaded: PlaybackSession | undefined;
+    if (isPlaybackSession(savedSession)) {
+      loaded = savedSession;
+    }
+    const matchesInstruction = loaded?.instructionId === instructionId;
+    const matchesTimestamp = currentCascadingTimestamp !== undefined
+      && typeof loaded?.instructionCascadingUpdatedAt === 'number'
+      && loaded.instructionCascadingUpdatedAt === currentCascadingTimestamp;
 
-      const currentStep = plan.value?.flatSteps.find(step => step.id === currentStepId);
-      const isWaitingForSyncStart = currentStep?.syncStartOffset !== undefined
-        && currentStep.syncStartOffset > loaded.timer.totalElapsed
-        && (loaded.timer.stepTimers[currentStepId]?.elapsed ?? 0) === 0;
-      if (isWaitingForSyncStart) {
-        const done = new Set([
-          ...loaded.completedSteps,
-          ...loaded.skippedSteps,
-        ]);
-        const parentStepId = stepIds.value.find((stepId) => {
-          const step = plan.value?.flatSteps.find(candidate => candidate.id === stepId);
-          return step?.syncStartOffset === undefined && !done.has(stepId);
-        });
-        if (parentStepId) {
-          loaded.currentStepIndex = stepIds.value.indexOf(parentStepId);
-          loaded.timer = { ...loaded.timer, currentStepId: parentStepId };
+    if (loaded && matchesInstruction && matchesTimestamp) {
+      const currentStepId = loaded.stepIds[loaded.currentStepIndex];
+      const hasMatchingSteps = loaded.stepIds.length === stepIds.value.length
+        && stepIds.value.every(stepId => loaded.stepIds.includes(stepId));
+      if (currentStepId && hasMatchingSteps) {
+        loaded.stepIds = stepIds.value;
+        loaded.currentStepIndex = stepIds.value.indexOf(currentStepId);
+
+        const currentStep = plan.value?.flatSteps.find(step => step.id === currentStepId);
+        const isWaitingForSyncStart = currentStep?.syncStartOffset !== undefined
+          && currentStep.syncStartOffset > loaded.timer.totalElapsed
+          && (loaded.timer.stepTimers[currentStepId]?.elapsed ?? 0) === 0;
+        if (isWaitingForSyncStart) {
+          const done = new Set([
+            ...loaded.completedSteps,
+            ...loaded.skippedSteps,
+          ]);
+          const parentStepId = stepIds.value.find((stepId) => {
+            const step = plan.value?.flatSteps.find(candidate => candidate.id === stepId);
+            return step?.syncStartOffset === undefined && !done.has(stepId);
+          });
+          if (parentStepId) {
+            loaded.currentStepIndex = stepIds.value.indexOf(parentStepId);
+            loaded.timer = { ...loaded.timer, currentStepId: parentStepId };
+          }
         }
+        loaded.concurrentGroupStepIds ??= concurrentGroupStepIds.value;
+        if (typeof loaded.lastUpdatedAt === 'number') {
+          const now = Date.now();
+          const elapsedMs = now - loaded.lastUpdatedAt;
+          if (elapsedMs > 0) {
+            const elapsedSeconds = elapsedMs / 1000;
+            const done = new Set([
+              ...loaded.completedSteps,
+              ...loaded.skippedSteps,
+            ]);
+            const activeSyncStepIds = getSyncStartSteps(plan.value)
+              .filter(step => done.has(step.id)
+                || (loaded.timer.stepTimers[step.id]?.elapsed ?? 0) > 0
+                || loaded.lateSyncStartStepIds?.includes(step.id))
+              .map(step => step.id);
+            loaded.timer = adjustTimerForElapsedTime(
+              loaded.timer,
+              elapsedSeconds,
+              getRunningStepIds(loaded, activeSyncStepIds, getScheduledSyncSteps(plan.value)),
+            );
+            loaded.lastUpdatedAt = now;
+          }
+        }
+        initialSession = loaded;
+        hasSaved = true;
+      } else {
+        storage?.remove(STORAGE_KEY_SESSION);
+        resumeInvalidated = true;
       }
+    } else {
+      storage?.remove(STORAGE_KEY_SESSION);
+      resumeInvalidated = true;
     }
-    loaded.concurrentGroupStepIds ??= concurrentGroupStepIds.value;
-    if (typeof loaded.lastUpdatedAt === 'number') {
-      const now = Date.now();
-      const elapsedMs = now - loaded.lastUpdatedAt;
-      if (elapsedMs > 0) {
-        const elapsedSeconds = elapsedMs / 1000;
-        const done = new Set([
-          ...loaded.completedSteps,
-          ...loaded.skippedSteps,
-        ]);
-        const activeSyncStepIds = getSyncStartSteps(plan.value)
-          .filter(step => done.has(step.id)
-            || (loaded.timer.stepTimers[step.id]?.elapsed ?? 0) > 0
-            || loaded.lateSyncStartStepIds?.includes(step.id))
-          .map(step => step.id);
-        loaded.timer = adjustTimerForElapsedTime(
-          loaded.timer,
-          elapsedSeconds,
-          getRunningStepIds(loaded, activeSyncStepIds, getScheduledSyncSteps(plan.value)),
-        );
-        loaded.lastUpdatedAt = now;
-      }
-    }
-    initialSession = loaded;
   }
 
   const session = ref<PlaybackSession | undefined>(initialSession);
@@ -348,6 +363,7 @@ export function usePlayback(
       session.value = sessionReducer(undefined, {
         type: 'start',
         instructionId,
+        instructionCascadingUpdatedAt: currentCascadingTimestamp,
         stepIds: stepIds.value,
         durations: stepDurations.value,
         concurrentGroupStepIds: concurrentGroupStepIds.value,
@@ -480,6 +496,7 @@ export function usePlayback(
     elapsedFormatted,
     documentTitle,
     hasSavedSession,
+    resumeInvalidated,
     lateSyncStartStepIds,
     completeStep,
     skipStep,
@@ -498,6 +515,50 @@ export function usePlayback(
 }
 
 export { isPreCheckSatisfied };
+
+function isPlaybackSession(value: unknown): value is PlaybackSession {
+  if (!isRecord(value) || !isRecord(value.timer)) {
+    return false;
+  }
+
+  return typeof value.instructionId === 'string'
+    && (value.instructionCascadingUpdatedAt === undefined || typeof value.instructionCascadingUpdatedAt === 'number')
+    && Array.isArray(value.stepIds)
+    && value.stepIds.every(stepId => typeof stepId === 'string')
+    && typeof value.currentStepIndex === 'number'
+    && Number.isInteger(value.currentStepIndex)
+    && value.currentStepIndex >= 0
+    && value.currentStepIndex < value.stepIds.length
+    && Array.isArray(value.completedSteps)
+    && value.completedSteps.every(stepId => typeof stepId === 'string')
+    && Array.isArray(value.skippedSteps)
+    && value.skippedSteps.every(stepId => typeof stepId === 'string')
+    && typeof value.paused === 'boolean'
+    && isRecord(value.timer.stepTimers)
+    && typeof value.timer.currentStepId === 'string'
+    && typeof value.timer.totalElapsed === 'number';
+}
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null;
+}
+
+function toMilliseconds(value: Date | string | undefined): number | undefined {
+  if (value === undefined) {
+    return undefined;
+  }
+
+  let timestamp: number;
+  if (value instanceof Date) {
+    timestamp = value.getTime();
+  } else {
+    timestamp = Date.parse(value);
+  }
+  if (!Number.isFinite(timestamp)) {
+    return undefined;
+  }
+  return timestamp;
+}
 
 function getRunningStepIds(
   session: PlaybackSession,

@@ -23,6 +23,7 @@ function makeRecord(
     stepCount: steps.length,
     createdAt: NOW,
     updatedAt: NOW,
+    cascadingUpdatedAt: NOW,
   };
 }
 

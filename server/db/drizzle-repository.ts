@@ -15,6 +15,8 @@ import {
   mediaAssetsTable,
 } from './schema';
 
+type InstructionTransaction = Parameters<Parameters<InstructionDatabase['transaction']>[0]>[0];
+
 let instructionWriteQueue: Promise<void> = Promise.resolve();
 
 function serializeInstructionWrite<T>(operation: () => Promise<T>): Promise<T> {
@@ -27,6 +29,77 @@ function serializeInstructionWrite<T>(operation: () => Promise<T>): Promise<T> {
 }
 
 export function createDrizzleRepository(database: InstructionDatabase): InstructionRepository {
+  async function updateCascadingAncestors(
+    tx: InstructionTransaction,
+    changedId: string,
+    timestamp: Date,
+  ): Promise<void> {
+    let pending = [
+      { id: changedId, timestamp },
+    ];
+    const visited = new Set([changedId]);
+
+    while (pending.length > 0) {
+      const referencedIds = pending;
+      pending = [];
+      const references = await tx
+        .select({
+          parentId: instructionStepsTable.instructionId,
+          referencedId: instructionStepsTable.instruction,
+        })
+        .from(instructionStepsTable)
+        .where(inArray(instructionStepsTable.instruction, referencedIds.map(reference => reference.id)));
+      const timestampByReferenceId = new Map(referencedIds.map(reference => [
+        reference.id,
+        reference.timestamp.getTime(),
+      ]));
+      const timestampByParentId = new Map<string, number>();
+      for (const reference of references) {
+        if (visited.has(reference.parentId) || !reference.referencedId)
+          continue;
+
+        const referenceTimestamp = timestampByReferenceId.get(reference.referencedId);
+        if (referenceTimestamp !== undefined) {
+          const previousTimestamp = timestampByParentId.get(reference.parentId);
+          timestampByParentId.set(
+            reference.parentId,
+            previousTimestamp === undefined
+              ? referenceTimestamp
+              : Math.max(previousTimestamp, referenceTimestamp),
+          );
+        }
+      }
+      const parentIds = [
+        ...timestampByParentId.keys(),
+      ];
+      if (parentIds.length === 0)
+        continue;
+
+      const parents = await tx
+        .select({
+          id: instructionsTable.id,
+          cascadingUpdatedAt: instructionsTable.cascadingUpdatedAt,
+        })
+        .from(instructionsTable)
+        .where(inArray(instructionsTable.id, parentIds));
+      for (const parent of parents) {
+        const referenceTimestamp = timestampByParentId.get(parent.id);
+        if (referenceTimestamp === undefined)
+          continue;
+        const cascadingUpdatedAt = new Date(Math.max(
+          referenceTimestamp,
+          parent.cascadingUpdatedAt.getTime() + 1,
+        ));
+        await tx
+          .update(instructionsTable)
+          .set({ cascadingUpdatedAt })
+          .where(eq(instructionsTable.id, parent.id));
+        visited.add(parent.id);
+        pending.push({ id: parent.id, timestamp: cascadingUpdatedAt });
+      }
+    }
+  }
+
   async function getActiveRecord(id: string): Promise<InstructionRecord | null> {
     const rows = await database.select().from(instructionsTable).where(eq(instructionsTable.id, id)).limit(1);
     const row = rows[0];
@@ -81,11 +154,17 @@ export function createDrizzleRepository(database: InstructionDatabase): Instruct
             allowReference: false,
             deletedAt: now,
             updatedAt: now,
+            cascadingUpdatedAt: nextCascadingTimestamp(instructionRow.cascadingUpdatedAt, now),
           })
           .where(eq(instructionsTable.id, id));
         await tx.delete(instructionStepsTable).where(eq(instructionStepsTable.instructionId, id));
         await tx.delete(instructionAudienceGrantsTable).where(eq(instructionAudienceGrantsTable.instructionId, id));
         await tx.delete(instructionGroupGrantsTable).where(eq(instructionGroupGrantsTable.instructionId, id));
+        await updateCascadingAncestors(
+          tx,
+          id,
+          nextCascadingTimestamp(instructionRow.cascadingUpdatedAt, now),
+        );
       } else {
         const result = await tx.delete(instructionsTable).where(eq(instructionsTable.id, id));
         deleted = result.rowsAffected > 0;
@@ -185,6 +264,7 @@ export function createDrizzleRepository(database: InstructionDatabase): Instruct
 
         await tx.delete(instructionStepsTable).where(eq(instructionStepsTable.instructionId, record.id));
         await tx.insert(instructionStepsTable).values(instructionStepsToRows(record.id, record.instruction.steps));
+        await updateCascadingAncestors(tx, record.id, toDate(record.cascadingUpdatedAt));
         return true;
       });
 
@@ -263,6 +343,8 @@ export function createDrizzleRepository(database: InstructionDatabase): Instruct
         if (options.mode === 'update')
           await tx.delete(instructionStepsTable).where(eq(instructionStepsTable.instructionId, record.id));
         await tx.insert(instructionStepsTable).values(instructionStepsToRows(record.id, record.instruction.steps));
+        if (options.mode === 'update')
+          await updateCascadingAncestors(tx, record.id, toDate(record.cascadingUpdatedAt));
 
         const stagedIds = assets
           .filter(asset => asset.instructionId === null)
@@ -344,6 +426,7 @@ function rowToRecord(row: InstructionRow, stepRows: InstructionStepRow[]): Instr
     allowReference: row.allowReference,
     createdAt: row.createdAt,
     updatedAt: row.updatedAt,
+    cascadingUpdatedAt: row.cascadingUpdatedAt,
   };
 }
 
@@ -364,6 +447,7 @@ function recordToRow(record: InstructionRecord): InstructionRow {
     deletedAt: null,
     createdAt: toDate(record.createdAt),
     updatedAt: toDate(record.updatedAt),
+    cascadingUpdatedAt: toDate(record.cascadingUpdatedAt),
   };
 }
 
@@ -380,6 +464,7 @@ function recordToUpdate(record: InstructionRecord) {
     estimatedDuration: record.estimatedDuration ?? null,
     allowReference: record.allowReference ?? false,
     updatedAt: toDate(record.updatedAt),
+    cascadingUpdatedAt: toDate(record.cascadingUpdatedAt),
   };
 }
 
@@ -457,4 +542,8 @@ function toDate(value: Date | string): Date {
   return typeof value === 'string'
     ? new Date(value)
     : value;
+}
+
+function nextCascadingTimestamp(current: Date, requested: Date): Date {
+  return new Date(Math.max(requested.getTime(), current.getTime() + 1));
 }

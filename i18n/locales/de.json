@@ -260,6 +260,7 @@
     "referencePermissionDenied": "Eine verschachtelte Anleitung ist nicht mehr zur Verwendung freigegeben.",
     "deletedReference": "Eine verschachtelte Anleitung wurde gelöscht.",
     "resumeMessage": "Sie haben eine unterbrochene Sitzung. Setzen Sie fort, wo Sie aufgeh\u00f6rt haben, oder starten Sie neu.",
+    "resumeInvalidated": "Die gespeicherte Sitzung wurde gelöscht, weil sie nicht zu dieser Anleitung passt oder keine Versionsinformationen enthält. Starten Sie eine neue Sitzung.",
     "resumeSession": "Fortsetzen",
     "resumeTimer": "Fortsetzen",
     "restart": "Neu starten",

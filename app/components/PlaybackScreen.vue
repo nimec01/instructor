@@ -14,6 +14,7 @@ const props = defineProps<{
   instruction: Instruction;
   plan: PlaybackPlan;
   instructionId: string;
+  instructionCascadingUpdatedAt?: Date | string;
 }>();
 
 const emit = defineEmits<{
@@ -33,6 +34,7 @@ const {
   currentStep,
   elapsedFormatted,
   documentTitle,
+  resumeInvalidated,
   lateSyncStartStepIds,
   completeStep,
   skipStep,
@@ -47,7 +49,13 @@ const {
   acknowledgeMissing,
   unconfirmPreCheckItem,
   unacknowledgeMissing,
-} = usePlayback(toRef(props, 'instruction'), toRef(props, 'plan'), props.instructionId, storage);
+} = usePlayback(
+  toRef(props, 'instruction'),
+  toRef(props, 'plan'),
+  props.instructionId,
+  storage,
+  props.instructionCascadingUpdatedAt,
+);
 
 useHead({ title: documentTitle });
 
@@ -191,8 +199,11 @@ function refreshMedia(instructionId: string, assetId: string) {
     <!-- Pre-check -->
     <div
       v-if="phase === 'precheck'"
-      class="flex flex-1 items-center justify-center"
+      class="flex flex-1 flex-col items-center justify-center gap-4 p-6"
     >
+      <div v-if="resumeInvalidated" role="alert" class="alert alert-info max-w-xl">
+        <span>{{ t('playback.resumeInvalidated') }}</span>
+      </div>
       <PreCheckScreen
         :instruction-name="props.instruction.name"
         :state="precheck"

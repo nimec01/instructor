@@ -28,6 +28,7 @@ const roughGuide: PlaybackPlan = {
   ],
   concurrentGroups: [],
 };
+const CASCADE_UPDATED_AT = new Date('2026-01-01T00:00:00.000Z');
 
 function makeInstruction(overrides: Partial<Instruction> = {}): Instruction {
   return {
@@ -128,12 +129,13 @@ describe('usePlayback', () => {
     const instruction = ref(makeInstruction());
     const plan = ref(roughGuide);
     const storage = createMemoryStorage();
-    const pb = usePlayback(instruction, plan, 'pasta', storage);
+    const pb = usePlayback(instruction, plan, 'pasta', storage, CASCADE_UPDATED_AT);
 
     pb.startPlayback();
 
     expect(pb.phase.value).toBe('playing');
     expect(pb.session.value?.instructionId).toBe('pasta');
+    expect(pb.session.value?.instructionCascadingUpdatedAt).toBe(CASCADE_UPDATED_AT.getTime());
     expect(pb.session.value?.stepIds).toEqual(['s1', 's2', 's3']);
     expect(pb.currentStep.value?.id).toBe('s1');
     expect(pb.currentStep.value?.text).toBe('Boil water');
@@ -330,6 +332,7 @@ describe('usePlayback', () => {
     const storage = createMemoryStorage();
     storage.set('session', {
       instructionId: 'pasta',
+      instructionCascadingUpdatedAt: CASCADE_UPDATED_AT.getTime(),
       stepIds: ['nested', 'parent'],
       durations: {},
       currentStepIndex: 0,
@@ -346,7 +349,7 @@ describe('usePlayback', () => {
       paused: false,
       lastUpdatedAt: Date.now(),
     });
-    const pb = usePlayback(ref(makeInstruction()), ref(plan), 'pasta', storage);
+    const pb = usePlayback(ref(makeInstruction()), ref(plan), 'pasta', storage, CASCADE_UPDATED_AT);
 
     try {
       pb.startPlayback();
@@ -401,6 +404,7 @@ describe('usePlayback', () => {
     const storage = createMemoryStorage();
     storage.set('session', {
       instructionId: 'pasta',
+      instructionCascadingUpdatedAt: CASCADE_UPDATED_AT.getTime(),
       stepIds: ['s1', 's2', 's3'],
       durations: {},
       currentStepIndex: 1,
@@ -410,11 +414,67 @@ describe('usePlayback', () => {
       paused: false,
     });
 
-    const pb = usePlayback(instruction, plan, 'pasta', storage);
+    const pb = usePlayback(instruction, plan, 'pasta', storage, CASCADE_UPDATED_AT);
 
     expect(pb.phase.value).toBe('resume');
     expect(pb.session.value?.currentStepIndex).toBe(1);
     expect(pb.currentStep.value?.id).toBe('s2');
+    expect(storage.get('session')).toBeDefined();
+  });
+
+  it('discards a saved session when the instruction cascading timestamp changed', () => {
+    const instruction = ref(makeInstruction());
+    const plan = ref(roughGuide);
+    const storage = createMemoryStorage();
+    storage.set('session', {
+      instructionId: 'pasta',
+      instructionCascadingUpdatedAt: Date.parse('2026-03-01T00:00:00.000Z'),
+      stepIds: ['s1', 's2', 's3'],
+      durations: {},
+      currentStepIndex: 1,
+      completedSteps: ['s1'],
+      skippedSteps: [],
+      timer: { stepTimers: {}, currentStepId: 's2', totalElapsed: 12 },
+      paused: false,
+    });
+
+    const pb = usePlayback(
+      instruction,
+      plan,
+      'pasta',
+      storage,
+      '2026-03-01T00:00:00.001Z',
+    );
+
+    expect(pb.phase.value).toBe('precheck');
+    expect(storage.get('session')).toBeUndefined();
+    expect(pb.resumeInvalidated).toBe(true);
+  });
+
+  it('discards a legacy saved session without a cascading timestamp', () => {
+    const storage = createMemoryStorage();
+    storage.set('session', {
+      instructionId: 'pasta',
+      stepIds: ['s1', 's2', 's3'],
+      durations: {},
+      currentStepIndex: 1,
+      completedSteps: ['s1'],
+      skippedSteps: [],
+      timer: { stepTimers: {}, currentStepId: 's2', totalElapsed: 12 },
+      paused: false,
+    });
+
+    const pb = usePlayback(
+      ref(makeInstruction()),
+      ref(roughGuide),
+      'pasta',
+      storage,
+      CASCADE_UPDATED_AT,
+    );
+
+    expect(pb.phase.value).toBe('precheck');
+    expect(storage.get('session')).toBeUndefined();
+    expect(pb.resumeInvalidated).toBe(true);
   });
 
   it('enters precheck for a saved session belonging to a different instruction', () => {
@@ -432,9 +492,11 @@ describe('usePlayback', () => {
       paused: false,
     });
 
-    const pb = usePlayback(instruction, plan, 'pasta', storage);
+    const pb = usePlayback(instruction, plan, 'pasta', storage, CASCADE_UPDATED_AT);
 
     expect(pb.phase.value).toBe('precheck');
+    expect(storage.get('session')).toBeUndefined();
+    expect(pb.resumeInvalidated).toBe(true);
   });
 
   it('resuming keeps the saved session and starts playing', () => {
@@ -443,6 +505,7 @@ describe('usePlayback', () => {
     const storage = createMemoryStorage();
     storage.set('session', {
       instructionId: 'pasta',
+      instructionCascadingUpdatedAt: CASCADE_UPDATED_AT.getTime(),
       stepIds: ['s1', 's2', 's3'],
       durations: {},
       currentStepIndex: 2,
@@ -452,7 +515,7 @@ describe('usePlayback', () => {
       paused: false,
     });
 
-    const pb = usePlayback(instruction, plan, 'pasta', storage);
+    const pb = usePlayback(instruction, plan, 'pasta', storage, CASCADE_UPDATED_AT);
     expect(pb.phase.value).toBe('resume');
 
     pb.startPlayback(false);
@@ -468,6 +531,7 @@ describe('usePlayback', () => {
     const storage = createMemoryStorage();
     storage.set('session', {
       instructionId: 'pasta',
+      instructionCascadingUpdatedAt: CASCADE_UPDATED_AT.getTime(),
       stepIds: ['s1', 's2', 's3'],
       durations: {},
       currentStepIndex: 2,
@@ -477,7 +541,7 @@ describe('usePlayback', () => {
       paused: false,
     });
 
-    const pb = usePlayback(instruction, plan, 'pasta', storage);
+    const pb = usePlayback(instruction, plan, 'pasta', storage, CASCADE_UPDATED_AT);
     expect(pb.phase.value).toBe('resume');
 
     pb.startPlayback(true);
@@ -493,6 +557,7 @@ describe('usePlayback', () => {
     const storage = createMemoryStorage();
     storage.set('session', {
       instructionId: 'pasta',
+      instructionCascadingUpdatedAt: CASCADE_UPDATED_AT.getTime(),
       stepIds: ['s1', 's2', 's3'],
       durations: {},
       currentStepIndex: 2,
@@ -502,9 +567,10 @@ describe('usePlayback', () => {
       paused: false,
     });
 
-    const pb = usePlayback(instruction, plan, 'pasta', storage);
+    const pb = usePlayback(instruction, plan, 'pasta', storage, CASCADE_UPDATED_AT);
     pb.startPlayback(true);
     expect(pb.phase.value).toBe('precheck');
+    expect(storage.get('session')).toBeDefined();
 
     pb.startPlayback(false);
 
@@ -581,6 +647,7 @@ describe('usePlayback', () => {
     const storage = createMemoryStorage();
     storage.set('session', {
       instructionId: 'pasta',
+      instructionCascadingUpdatedAt: CASCADE_UPDATED_AT.getTime(),
       stepIds: ['s1', 's2', 's3'],
       durations: {},
       currentStepIndex: 2,
@@ -590,7 +657,7 @@ describe('usePlayback', () => {
       paused: false,
     });
 
-    const pb = usePlayback(instruction, plan, 'pasta', storage);
+    const pb = usePlayback(instruction, plan, 'pasta', storage, CASCADE_UPDATED_AT);
     pb.startPlayback(true);
     pb.startPlayback(false);
     await nextTick();

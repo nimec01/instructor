@@ -1,4 +1,5 @@
 import type { InstructionItem } from '../../app/lib/instruction/schema';
+import { sql } from 'drizzle-orm';
 import { index, integer, sqliteTable, text, uniqueIndex } from 'drizzle-orm/sqlite-core';
 
 export const authUserTable = sqliteTable('user', {
@@ -33,6 +34,7 @@ export const instructionsTable = sqliteTable('instructions', {
   deletedAt: integer('deleted_at', { mode: 'timestamp' }),
   createdAt: integer('created_at', { mode: 'timestamp' }).notNull(),
   updatedAt: integer('updated_at', { mode: 'timestamp' }).notNull(),
+  cascadingUpdatedAt: integer('cascading_updated_at', { mode: 'timestamp' }).notNull().default(sql`0`),
   ownerId: text('owner_id').references(() => authUserTable.id, { onDelete: 'cascade' }),
 }, table => [
   index('instructions_owner_id_idx').on(table.ownerId),

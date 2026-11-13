@@ -1,5 +1,5 @@
 import type { InstructionRecord } from '~/lib/instruction-store/types';
-import { beforeEach, describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { MemoryInstructionRepository } from '~/lib/instruction-store/memory-repository';
 import {
   createInstruction,
@@ -26,6 +26,7 @@ function makeRecord(id: string, yaml = `name: ${id}\nsteps:\n  - text: Step\n`):
     stepCount: parsed.data.steps.length,
     createdAt: NOW,
     updatedAt: NOW,
+    cascadingUpdatedAt: NOW,
   };
 }
 
@@ -84,6 +85,9 @@ describe('instruction service', () => {
       );
 
       expect(result.ok).toBe(true);
+      if (result.ok) {
+        expect(result.data.cascadingUpdatedAt).toEqual(NOW);
+      }
     });
 
     it('reports missing_yaml when the yaml is absent', async () => {
@@ -243,6 +247,51 @@ steps:
   });
 
   describe('updateInstruction', () => {
+    it('propagates cascading timestamps through referring ancestors', async () => {
+      await createInstruction(repo, {
+        id: 'child',
+        allowReference: true,
+        yaml: 'name: Child\nsteps:\n  - text: Original',
+      }, NOW);
+      await createInstruction(repo, {
+        id: 'parent',
+        allowReference: true,
+        yaml: `name: Parent
+steps:
+  - text: Start child
+    instruction: child
+`,
+      }, NOW);
+      await createInstruction(repo, {
+        id: 'grandparent',
+        yaml: `name: Grandparent
+steps:
+  - text: Start parent
+    instruction: parent
+`,
+      }, NOW);
+      const changedAt = new Date('2026-04-01T00:00:00.001Z');
+
+      await updateInstruction(repo, 'child', {
+        yaml: 'name: Child\nsteps:\n  - text: Changed',
+        allowReference: false,
+      }, changedAt);
+
+      expect((await repo.getById('child'))?.cascadingUpdatedAt).toEqual(changedAt);
+      expect((await repo.getById('parent'))?.cascadingUpdatedAt).toEqual(changedAt);
+      expect((await repo.getById('grandparent'))?.cascadingUpdatedAt).toEqual(changedAt);
+      expect((await repo.getById('parent'))?.updatedAt).toEqual(NOW);
+
+      await updateInstruction(repo, 'child', {
+        yaml: 'name: Child\nsteps:\n  - text: Changed',
+        allowReference: false,
+      }, changedAt);
+      const sameMillisecondUpdate = new Date(changedAt.getTime() + 1);
+      expect((await repo.getById('child'))?.cascadingUpdatedAt).toEqual(sameMillisecondUpdate);
+      expect((await repo.getById('parent'))?.cascadingUpdatedAt).toEqual(sameMillisecondUpdate);
+      expect((await repo.getById('grandparent'))?.cascadingUpdatedAt).toEqual(sameMillisecondUpdate);
+    });
+
     it('updates the yaml and refreshes the timestamp', async () => {
       await repo.create(makeRecord('a'));
       const later = new Date('2026-04-01T00:00:00.000Z');
@@ -447,6 +496,45 @@ steps:
   });
 
   describe('deleteInstruction', () => {
+    it('propagates cascading timestamps when a referenced instruction is deleted', async () => {
+      await createInstruction(repo, {
+        id: 'child',
+        allowReference: true,
+        yaml: 'name: Child\nsteps:\n  - text: Child step',
+      }, NOW);
+      await createInstruction(repo, {
+        id: 'parent',
+        allowReference: true,
+        yaml: `name: Parent
+steps:
+  - text: Start child
+    instruction: child
+`,
+      }, NOW);
+      await createInstruction(repo, {
+        id: 'grandparent',
+        yaml: `name: Grandparent
+steps:
+  - text: Start parent
+    instruction: parent
+`,
+      }, NOW);
+      const deletedAt = new Date('2026-04-01T00:00:00.001Z');
+
+      vi.useFakeTimers();
+      vi.setSystemTime(deletedAt);
+      try {
+        const result = await deleteInstruction(repo, 'child');
+
+        expect(result.ok).toBe(true);
+        expect(await repo.getByIdForReference?.('child')).toMatchObject({ status: 'deleted' });
+        expect((await repo.getById('parent'))?.cascadingUpdatedAt).toEqual(deletedAt);
+        expect((await repo.getById('grandparent'))?.cascadingUpdatedAt).toEqual(deletedAt);
+      } finally {
+        vi.useRealTimers();
+      }
+    });
+
     it('deletes an existing instruction', async () => {
       await repo.create(makeRecord('gone'));
 

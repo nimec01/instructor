@@ -42,6 +42,7 @@ export async function seedInstructions(
       ...metadata,
       createdAt: now,
       updatedAt: now,
+      cascadingUpdatedAt: now,
     };
 
     created.push(await repository.create(record));

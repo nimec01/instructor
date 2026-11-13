@@ -13,10 +13,10 @@ export interface InstructionRecord {
   tags?: string[] | null;
   stepCount: number;
   estimatedDuration?: string | null;
-  // Dates arrive as strings once serialized over the wire (Nuxt SSR payload);
-  // nothing on the client reads these, so accept either representation.
+  // Dates arrive as strings once serialized over the wire (Nuxt SSR payload).
   createdAt: Date | string;
   updatedAt: Date | string;
+  cascadingUpdatedAt: Date | string;
 }
 
 export interface InstructionPermissions {

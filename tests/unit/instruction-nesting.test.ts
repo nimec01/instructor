@@ -27,6 +27,7 @@ function makeRecord(
     stepCount: steps.length,
     createdAt: new Date('2026-01-01T00:00:00.000Z'),
     updatedAt: new Date('2026-01-01T00:00:00.000Z'),
+    cascadingUpdatedAt: new Date('2026-01-01T00:00:00.000Z'),
   };
 }
 

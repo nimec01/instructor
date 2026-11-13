@@ -260,6 +260,7 @@
     "referencePermissionDenied": "A nested instruction is no longer available for reference.",
     "deletedReference": "A nested instruction has been deleted.",
     "resumeMessage": "You have an interrupted session. Resume where you left off or restart.",
+    "resumeInvalidated": "The saved playthrough was cleared because it does not match this instruction or predates version tracking. Start a new playthrough.",
     "resumeSession": "Resume",
     "resumeTimer": "Continue",
     "restart": "Restart",

@@ -63,6 +63,13 @@ function getAssetIds(instruction: Instruction): string[] {
   ];
 }
 
+function nextCascadingTimestamp(current: Date | string, requested: Date): Date {
+  const currentMilliseconds = typeof current === 'string'
+    ? new Date(current).getTime()
+    : current.getTime();
+  return new Date(Math.max(requested.getTime(), currentMilliseconds + 1));
+}
+
 async function validateNestedInstructions(
   repository: InstructionRepository,
   instruction: Instruction,
@@ -192,6 +199,7 @@ export async function createInstruction(
     ...extractInstructionMetadata(parsed.instruction),
     createdAt: now,
     updatedAt: now,
+    cascadingUpdatedAt: now,
   };
 
   const saved = await saveInstructionRecord(
@@ -255,6 +263,7 @@ export async function duplicateInstruction(
     ...extractInstructionMetadata(duplicated),
     createdAt: now,
     updatedAt: now,
+    cascadingUpdatedAt: now,
   };
 
   const duplicatedAssetIds = getAssetIds(duplicated);
@@ -314,6 +323,7 @@ export async function updateInstruction(
     yaml: serializeInstruction(parsed.instruction),
     ...extractInstructionMetadata(parsed.instruction),
     updatedAt: now,
+    cascadingUpdatedAt: nextCascadingTimestamp(existing.cascadingUpdatedAt, now),
   };
 
   const saved = await saveInstructionRecord(

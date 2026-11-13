@@ -3,6 +3,7 @@ import { createTimerState, navigateToStep as timerNavigateToStep } from './timer
 
 export interface PlaybackSession {
   instructionId: string;
+  instructionCascadingUpdatedAt?: number;
   stepIds: string[];
   concurrentGroupStepIds?: string[][];
   durations: Record<string, number>;
@@ -16,7 +17,7 @@ export interface PlaybackSession {
 }
 
 export type SessionAction
-  = | { type: 'start'; instructionId: string; stepIds: string[]; durations?: Record<string, number>; concurrentGroupStepIds?: string[][] }
+  = | { type: 'start'; instructionId: string; instructionCascadingUpdatedAt?: number; stepIds: string[]; durations?: Record<string, number>; concurrentGroupStepIds?: string[][] }
     | { type: 'completeStep'; stepId: string }
     | { type: 'skipStep'; stepId: string }
     | { type: 'pause' }
@@ -114,12 +115,16 @@ function findNextIndexAfterGroupAction(
 
 function startSession(
   instructionId: string,
+  instructionCascadingUpdatedAt: number | undefined,
   stepIds: string[],
   durations?: Record<string, number>,
   concurrentGroupStepIds?: string[][],
 ): PlaybackSession {
   return {
     instructionId,
+    ...(instructionCascadingUpdatedAt !== undefined
+      ? { instructionCascadingUpdatedAt }
+      : {}),
     stepIds,
     concurrentGroupStepIds,
     durations: durations ?? {},
@@ -265,6 +270,9 @@ export function sessionReducer(
       action.type === 'start'
         ? action.instructionId
         : '',
+      action.type === 'start'
+        ? action.instructionCascadingUpdatedAt
+        : undefined,
       action.type === 'start'
         ? action.stepIds
         : [],

@@ -51,12 +51,21 @@ export class MemoryInstructionRepository implements InstructionRepository {
   }
 
   async update(record: InstructionRecord): Promise<InstructionRecord | null> {
-    if (!this.records.has(record.id) || this.deletedIds.has(record.id)) {
+    const existing = this.records.get(record.id);
+    if (!existing || this.deletedIds.has(record.id)) {
       return null;
     }
 
-    this.records.set(record.id, record);
-    return record;
+    const updated = {
+      ...record,
+      cascadingUpdatedAt: nextCascadingTimestamp(
+        existing.cascadingUpdatedAt,
+        record.cascadingUpdatedAt,
+      ),
+    };
+    this.records.set(record.id, updated);
+    this.updateReferringAncestors(record.id, updated.cascadingUpdatedAt);
+    return updated;
   }
 
   async delete(id: string): Promise<boolean> {
@@ -69,6 +78,7 @@ export class MemoryInstructionRepository implements InstructionRepository {
       return { deleted: false, objectKeys: [] };
 
     if (await this.hasReferences(id)) {
+      const now = new Date();
       const tombstone: InstructionRecord = {
         ...record,
         instruction: { name: 'Deleted instruction', steps: [] },
@@ -76,13 +86,54 @@ export class MemoryInstructionRepository implements InstructionRepository {
         name: 'Deleted instruction',
         stepCount: 0,
         allowReference: false,
+        updatedAt: now,
+        cascadingUpdatedAt: nextCascadingTimestamp(record.cascadingUpdatedAt, now),
       };
       this.records.set(id, tombstone);
       this.deletedIds.add(id);
+      this.updateReferringAncestors(id, tombstone.cascadingUpdatedAt);
       return { deleted: true, objectKeys: [] };
     }
 
     this.records.delete(id);
     return { deleted: true, objectKeys: [] };
   }
+
+  private updateReferringAncestors(id: string, timestamp: Date | string): void {
+    const pending = [id];
+    const visited = new Set(pending);
+    const timestampMilliseconds = toMilliseconds(timestamp);
+
+    while (pending.length > 0) {
+      const referencedId = pending.pop()!;
+      for (const [parentId, parent] of this.records) {
+        if (this.deletedIds.has(parentId)
+          || visited.has(parentId)
+          || !parent.instruction.steps.some(step => step.instruction === referencedId)) {
+          continue;
+        }
+
+        const cascadingUpdatedAt = new Date(Math.max(
+          timestampMilliseconds,
+          toMilliseconds(parent.cascadingUpdatedAt) + 1,
+        ));
+        this.records.set(parentId, { ...parent, cascadingUpdatedAt });
+        visited.add(parentId);
+        pending.push(parentId);
+      }
+    }
+  }
+}
+
+function nextCascadingTimestamp(current: Date | string, requested: Date | string): Date {
+  return new Date(Math.max(
+    toMilliseconds(current) + 1,
+    toMilliseconds(requested),
+  ));
+}
+
+function toMilliseconds(value: Date | string): number {
+  return typeof value === 'string'
+    ? new Date(value).getTime()
+    : value.getTime();
 }
