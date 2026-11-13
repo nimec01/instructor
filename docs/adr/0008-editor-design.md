@@ -28,7 +28,8 @@ instructions; existing instructions open in the wizard by default.
 ## Consequences
 
 - The wizard lowers the barrier for non-developers.
-- Raw-YAML mode stays as the source of truth; the wizard is a view layer.
+- Raw-YAML mode is a validated import/export view; the structured instruction
+  record is the source of truth (see ADR-0017).
 - Switching from the wizard to YAML always exposes the generated draft, even
   when it is incomplete. Returning to the wizard restores an unchanged draft
   or validates edited YAML before accepting it; explicit validation and saving

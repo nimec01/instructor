@@ -6,6 +6,7 @@ import type { InstructionRow, InstructionStepRow, MediaAssetRow } from './schema
 import { asc, eq, inArray } from 'drizzle-orm';
 import { DurationString, InstructionYamlSchema, MediaAssetIdSchema } from '../../app/lib/instruction/schema';
 import { serializeInstruction } from '../../app/lib/instruction/yaml';
+import { instructionStepsToRows } from './instruction-step-rows';
 import { instructionsTable, instructionStepsTable, mediaAssetsTable } from './schema';
 
 export function createDrizzleRepository(database: InstructionDatabase): InstructionRepository {
@@ -43,7 +44,7 @@ export function createDrizzleRepository(database: InstructionDatabase): Instruct
     async create(record: InstructionRecord): Promise<InstructionRecord> {
       await database.transaction(async (tx) => {
         await tx.insert(instructionsTable).values(recordToRow(record));
-        await tx.insert(instructionStepsTable).values(stepRowsFor(record));
+        await tx.insert(instructionStepsTable).values(instructionStepsToRows(record.id, record.instruction.steps));
       });
 
       return record;
@@ -60,7 +61,7 @@ export function createDrizzleRepository(database: InstructionDatabase): Instruct
           return false;
 
         await tx.delete(instructionStepsTable).where(eq(instructionStepsTable.instructionId, record.id));
-        await tx.insert(instructionStepsTable).values(stepRowsFor(record));
+        await tx.insert(instructionStepsTable).values(instructionStepsToRows(record.id, record.instruction.steps));
         return true;
       });
 
@@ -106,7 +107,7 @@ export function createDrizzleRepository(database: InstructionDatabase): Instruct
 
         if (options.mode === 'update')
           await tx.delete(instructionStepsTable).where(eq(instructionStepsTable.instructionId, record.id));
-        await tx.insert(instructionStepsTable).values(stepRowsFor(record));
+        await tx.insert(instructionStepsTable).values(instructionStepsToRows(record.id, record.instruction.steps));
 
         const stagedIds = assets
           .filter(asset => asset.instructionId === null)
@@ -251,22 +252,6 @@ function recordToUpdate(record: InstructionRecord) {
     estimatedDuration: record.estimatedDuration ?? null,
     updatedAt: toDate(record.updatedAt),
   };
-}
-
-function stepRowsFor(record: InstructionRecord) {
-  return record.instruction.steps.map((step, position) => ({
-    instructionId: record.id,
-    position,
-    stepId: step.id ?? null,
-    text: step.text,
-    duration: step.duration ?? null,
-    image: step.image ?? null,
-    video: step.video ?? null,
-    instruction: step.instruction ?? null,
-    syncEnd: step.sync_end ?? false,
-    group: step.group ?? null,
-    optional: step.optional ?? false,
-  }));
 }
 
 function groupSteps(rows: InstructionStepRow[]): Map<string, InstructionStepRow[]> {
