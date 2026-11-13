@@ -1,16 +1,8 @@
 import type { S3ClientConfig } from '@aws-sdk/client-s3';
 import type { H3Event } from 'h3';
+import type { MediaStorage } from './media-storage-types';
 import { CopyObjectCommand, DeleteObjectCommand, GetObjectCommand, HeadObjectCommand, PutObjectCommand, S3Client } from '@aws-sdk/client-s3';
 import { getSignedUrl } from '@aws-sdk/s3-request-presigner';
-
-export interface MediaStorage {
-  createUploadUrl: (objectKey: string, contentType: string) => Promise<string>;
-  getObjectInfo: (objectKey: string) => Promise<{ size: number }>;
-  readObjectPrefix: (objectKey: string, length: number) => Promise<Uint8Array>;
-  createReadUrl: (objectKey: string, contentType: string) => Promise<string>;
-  deleteObject: (objectKey: string) => Promise<void>;
-  copyObject: (sourceKey: string, targetKey: string) => Promise<void>;
-}
 
 interface StorageConfig {
   endpoint: string;

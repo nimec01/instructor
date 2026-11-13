@@ -4,6 +4,7 @@ import { MemoryInstructionRepository } from '~/lib/instruction-store/memory-repo
 import {
   createInstruction,
   deleteInstruction,
+  duplicateInstruction,
   getInstruction,
   listInstructions,
   updateInstruction,
@@ -350,6 +351,98 @@ steps:
         ok: false,
         error: { code: 'not_found' },
       });
+    });
+  });
+
+  describe('duplicateInstruction', () => {
+    it('duplicates structured fields and ordered steps with remapped media', async () => {
+      const baseRepository = new MemoryInstructionRepository();
+      const child = makeRecord('child');
+      child.allowReference = true;
+      await baseRepository.create(child);
+      const source = makeRecord('source', `name: Dinner
+type: recipe
+tags:
+  - family
+tools:
+  - knife
+estimated_duration: 20m
+ingredients:
+  - onion
+steps:
+  - id: prepare
+    text: Prepare ingredients
+    image: 018f47d1-7b6a-7abc-8def-0123456789ab
+    instruction: child
+  - id: cook
+    text: Cook dinner
+    video: 018f47d1-7b6a-7abc-8def-0123456789ac
+`);
+      source.allowReference = true;
+      source.yaml = 'intentionally stale and invalid: [';
+      await baseRepository.create(source);
+
+      let savedAssetIds: string[] = [];
+      const repository = Object.assign(baseRepository, {
+        async saveWithMedia(
+          record: InstructionRecord,
+          options: { mode: 'create' | 'update'; assetIds: string[]; draftId?: string },
+        ) {
+          savedAssetIds = options.assetIds;
+          const saved = options.mode === 'create'
+            ? await baseRepository.create(record)
+            : await baseRepository.update(record);
+          if (!saved)
+            return { ok: false as const, code: 'not_found' as const };
+          return { ok: true as const, record: saved, cleanupObjectKeys: [] };
+        },
+      });
+
+      const result = await duplicateInstruction(repository, 'source', {
+        id: 'copy',
+        ownerId: 'owner',
+        draftId: 'copy-draft',
+        mediaIdMapping: {
+          '018f47d1-7b6a-7abc-8def-0123456789ab': '018f47d1-7b6a-7abc-8def-0123456789ad',
+          '018f47d1-7b6a-7abc-8def-0123456789ac': '018f47d1-7b6a-7abc-8def-0123456789ae',
+        },
+        now: NOW,
+      });
+
+      expect(result.ok).toBe(true);
+      if (!result.ok)
+        return;
+
+      expect(result.data).toMatchObject({
+        id: 'copy',
+        ownerId: 'owner',
+        name: 'Copy of Dinner',
+        instruction: {
+          type: 'recipe',
+          tags: ['family'],
+          tools: ['knife'],
+          estimated_duration: '20m',
+          ingredients: ['onion'],
+          steps: [
+            {
+              id: 'prepare',
+              text: 'Prepare ingredients',
+              image: '018f47d1-7b6a-7abc-8def-0123456789ad',
+              instruction: 'child',
+            },
+            {
+              id: 'cook',
+              text: 'Cook dinner',
+              video: '018f47d1-7b6a-7abc-8def-0123456789ae',
+            },
+          ],
+        },
+      });
+      expect(result.data.createdAt).toBe(NOW);
+      expect(savedAssetIds).toEqual([
+        '018f47d1-7b6a-7abc-8def-0123456789ad',
+        '018f47d1-7b6a-7abc-8def-0123456789ae',
+      ]);
     });
   });
 

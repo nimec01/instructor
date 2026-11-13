@@ -1,10 +1,9 @@
 import type { MediaAssetRepository } from '../db/media-assets';
 import type { MediaAssetRow } from '../db/schema';
-import type { MediaStorage } from './media-storage';
+import type { MediaStorage } from './media-storage-types';
 import type { InstructionRepository } from '~/lib/instruction-store/repository';
 import { v7 as uuidv7 } from 'uuid';
 import { MediaAssetIdSchema } from '~/lib/instruction/schema';
-import { parseInstruction, serializeInstruction } from '~/lib/instruction/yaml';
 
 const IMAGE_LIMIT = 20 * 1024 * 1024;
 const VIDEO_LIMIT = 200 * 1024 * 1024;
@@ -239,11 +238,8 @@ async function getReachableInstructionIds(
     const record = await instructionRepository.getById(instructionId);
     if (!record)
       throw new MediaServiceError(404, 'Instruction not found');
-    const parsed = parseInstruction(record.yaml);
-    if (!parsed.ok)
-      throw new MediaServiceError(409, `Instruction ${instructionId} contains invalid YAML`);
 
-    for (const step of parsed.data.steps) {
+    for (const step of record.instruction.steps) {
       if (step.instruction && !reachable.has(step.instruction))
         queue.push(step.instruction);
     }
@@ -378,29 +374,4 @@ export async function discardStagedMedia(
   }
   if (failures.length > 0)
     throw new AggregateError(failures, 'Failed to remove staged media');
-}
-
-export function rewriteDuplicatedMedia(
-  sourceYaml: string,
-  name: string,
-  idMapping: Record<string, string>,
-) {
-  const parsed = parseInstruction(sourceYaml);
-  if (!parsed.ok)
-    throw new MediaServiceError(409, 'Source instruction YAML is invalid');
-
-  const duplicated = {
-    ...parsed.data,
-    name,
-    steps: parsed.data.steps.map(step => ({
-      ...step,
-      ...(step.image
-        ? { image: idMapping[step.image] ?? step.image }
-        : {}),
-      ...(step.video
-        ? { video: idMapping[step.video] ?? step.video }
-        : {}),
-    })),
-  };
-  return serializeInstruction(duplicated);
 }

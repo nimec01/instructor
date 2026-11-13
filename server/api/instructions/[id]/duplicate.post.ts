@@ -1,9 +1,8 @@
 import { v7 as uuidv7 } from 'uuid';
-import { createInstruction } from '~/lib/instruction-store/service';
-import { parseInstruction } from '~/lib/instruction/yaml';
+import { duplicateInstruction } from '~/lib/instruction-store/service';
 import { instructionErrorMessage } from '../../../utils/instruction-error';
 import { collectNestedInstructionIds } from '../../../utils/instruction-nesting';
-import { discardStagedMedia, duplicateInstructionMedia, MediaServiceError, rewriteDuplicatedMedia } from '../../../utils/media-service';
+import { discardStagedMedia, duplicateInstructionMedia, MediaServiceError } from '../../../utils/media-service';
 import { getMediaStorage } from '../../../utils/media-storage';
 import { getBaseRepository, getMediaAssetRepository, getRepository, requireInstructionOwner } from '../../../utils/repository';
 
@@ -26,15 +25,7 @@ export default defineEventHandler(async (event) => {
   }
   const ownerId = await requireInstructionOwner(event);
 
-  const parsed = parseInstruction(source.yaml);
-  if (!parsed.ok) {
-    throw createError({
-      statusCode: 400,
-      statusMessage: 'Instruction YAML is not valid',
-    });
-  }
-
-  const nestedInstructionIds = await collectNestedInstructionIds(parsed.data, baseRepository);
+  const nestedInstructionIds = await collectNestedInstructionIds(source.instruction, baseRepository);
   const inaccessibleNestedInstructions = await Promise.all(nestedInstructionIds.map(async nestedId =>
     await repository.getById(nestedId) === null,
   ));
@@ -43,7 +34,7 @@ export default defineEventHandler(async (event) => {
   const targetId = uuidv7();
   const draftId = uuidv7();
   const sourceAssetIds = [
-    ...new Set(parsed.data.steps.flatMap(step => [step.image, step.video].filter((assetId): assetId is string => Boolean(assetId)))),
+    ...new Set(source.instruction.steps.flatMap(step => [step.image, step.video].filter((assetId): assetId is string => Boolean(assetId)))),
   ];
   let copiedAssetIds: string[] = [];
 
@@ -52,8 +43,12 @@ export default defineEventHandler(async (event) => {
       ? await duplicateInstructionMedia(id, targetId, draftId, sourceAssetIds, mediaRepository, getMediaStorage(event))
       : {};
     copiedAssetIds = Object.values(idMapping);
-    const yaml = rewriteDuplicatedMedia(source.yaml, `Copy of ${parsed.data.name}`, idMapping);
-    const result = await createInstruction(repository, { yaml, id: targetId, draftId, ownerId });
+    const result = await duplicateInstruction(repository, id, {
+      id: targetId,
+      ownerId,
+      draftId,
+      mediaIdMapping: idMapping,
+    });
 
     if (!result.ok) {
       throw createError({

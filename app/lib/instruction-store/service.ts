@@ -19,6 +19,14 @@ export interface UpdateInstructionInput {
   allowReference?: boolean;
 }
 
+export interface DuplicateInstructionOptions {
+  id?: string;
+  ownerId?: string | null;
+  draftId?: string;
+  mediaIdMapping?: Record<string, string>;
+  now?: Date;
+}
+
 export type StoreErrorCode
   = | 'missing_yaml'
     | 'invalid_yaml'
@@ -214,7 +222,7 @@ export async function createInstruction(
 export async function duplicateInstruction(
   repository: InstructionRepository,
   id: string,
-  now: Date = new Date(),
+  options: DuplicateInstructionOptions = {},
 ): Promise<StoreResult<InstructionRecord>> {
   const source = await repository.getById(id);
 
@@ -228,10 +236,21 @@ export async function duplicateInstruction(
   const duplicated: Instruction = {
     ...source.instruction,
     name: `Copy of ${source.instruction.name}`,
+    steps: source.instruction.steps.map(step => ({
+      ...step,
+      ...(step.image
+        ? { image: options.mediaIdMapping?.[step.image] ?? step.image }
+        : {}),
+      ...(step.video
+        ? { video: options.mediaIdMapping?.[step.video] ?? step.video }
+        : {}),
+    })),
   };
 
+  const now = options.now ?? new Date();
   const record: InstructionRecord = {
-    id: uuidv7(),
+    id: options.id ?? uuidv7(),
+    ownerId: options.ownerId ?? null,
     instruction: duplicated,
     yaml: serializeInstruction(duplicated),
     ...extractInstructionMetadata(duplicated),
@@ -240,7 +259,7 @@ export async function duplicateInstruction(
   };
 
   const duplicatedAssetIds = getAssetIds(duplicated);
-  const saved = await saveInstructionRecord(repository, record, 'create', duplicated, duplicatedAssetIds);
+  const saved = await saveInstructionRecord(repository, record, 'create', duplicated, duplicatedAssetIds, options.draftId);
   if (!saved.ok) {
     return {
       ok: false,

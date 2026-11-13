@@ -2,7 +2,6 @@ import type { InstructionDatabase } from '../db/client';
 import type { AudienceGrantPatch } from './instruction-sharing';
 import type { InstructionRepository } from '~/lib/instruction-store/repository';
 import type { Instruction } from '~/lib/instruction/schema';
-import { parseInstruction } from '~/lib/instruction/yaml';
 import { audienceHasViewGrant, emptyInstructionAudienceGrants, loadInstructionAudienceGrants } from './instruction-sharing';
 
 export async function collectNestedInstructionIds(
@@ -24,12 +23,9 @@ export async function collectNestedInstructionIds(
     if (!nested)
       continue;
 
-    const parsed = parseInstruction(nested.yaml);
-    if (parsed.ok) {
-      pendingIds.push(...parsed.data.steps
-        .map(step => step.instruction)
-        .filter((nestedId): nestedId is string => Boolean(nestedId)));
-    }
+    pendingIds.push(...nested.instruction.steps
+      .map(step => step.instruction)
+      .filter((nestedId): nestedId is string => Boolean(nestedId)));
   }
 
   return [...instructionIds];

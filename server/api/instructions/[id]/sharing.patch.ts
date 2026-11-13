@@ -1,5 +1,4 @@
 import { inArray } from 'drizzle-orm';
-import { parseInstruction } from '~/lib/instruction/yaml';
 import { sharingGroupsTable } from '../../../db/schema';
 import { planNestedInstructionAccess } from '../../../utils/instruction-nesting';
 import { parseAudienceGrantPatch, patchInstructionAudienceGrantsForInstructions } from '../../../utils/instruction-sharing';
@@ -49,12 +48,8 @@ export default defineEventHandler(async (event) => {
     { instructionId: id, patch },
   ];
   if (includeNestedInstructions) {
-    const parsed = parseInstruction(instruction.yaml);
-    if (!parsed.ok)
-      throw createError({ statusCode: 409, statusMessage: 'Instruction YAML is invalid' });
-
     const nestedAccessPlan = await planNestedInstructionAccess(
-      parsed.data,
+      instruction.instruction,
       ownerId,
       patch,
       await getBaseRepository(event),
