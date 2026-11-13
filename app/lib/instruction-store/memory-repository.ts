@@ -114,10 +114,10 @@ export class MemoryInstructionRepository implements InstructionRepository {
           continue;
         }
 
-        const cascadingUpdatedAt = new Date(Math.max(
-          timestampMilliseconds,
-          toMilliseconds(parent.cascadingUpdatedAt) + 1,
-        ));
+        const cascadingUpdatedAt = nextCascadingTimestamp(
+          parent.cascadingUpdatedAt,
+          new Date(timestampMilliseconds),
+        );
         this.records.set(parentId, { ...parent, cascadingUpdatedAt });
         visited.add(parentId);
         pending.push(parentId);

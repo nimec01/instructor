@@ -135,6 +135,41 @@ steps:
     }
   });
 
+  it('advances cascading timestamps for concurrent updates', async () => {
+    const { repository } = await createStore();
+    const created = await createInstruction(repository, {
+      yaml: 'name: Concurrent recipe\nsteps:\n  - id: prepare\n    text: Prepare\n',
+    });
+    expect(created.ok).toBe(true);
+    if (!created.ok)
+      return;
+
+    const createdTimestamp = created.data.cascadingUpdatedAt;
+    const requestedAt = new Date((typeof createdTimestamp === 'string'
+      ? Date.parse(createdTimestamp)
+      : createdTimestamp.getTime()) + 1000);
+    const updates = await Promise.all([
+      updateInstruction(repository, created.data.id, {
+        yaml: 'name: Concurrent recipe\nsteps:\n  - id: prepare\n    text: Prepare first update\n',
+      }, requestedAt),
+      updateInstruction(repository, created.data.id, {
+        yaml: 'name: Concurrent recipe\nsteps:\n  - id: prepare\n    text: Prepare second update\n',
+      }, requestedAt),
+    ]);
+
+    expect(updates.every(update => update.ok)).toBe(true);
+
+    const reloaded = await getInstruction(repository, created.data.id);
+    expect(reloaded.ok).toBe(true);
+    if (reloaded.ok) {
+      const savedTimestamp = reloaded.data.cascadingUpdatedAt;
+      const savedMilliseconds = typeof savedTimestamp === 'string'
+        ? Date.parse(savedTimestamp)
+        : savedTimestamp.getTime();
+      expect(savedMilliseconds).toBeGreaterThan(requestedAt.getTime());
+    }
+  });
+
   it('stores reference permissions and ordered nested instruction keys', async () => {
     const { database, repository } = await createStore();
     const child = await createInstruction(repository, {

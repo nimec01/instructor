@@ -34,7 +34,7 @@ export const instructionsTable = sqliteTable('instructions', {
   deletedAt: integer('deleted_at', { mode: 'timestamp' }),
   createdAt: integer('created_at', { mode: 'timestamp' }).notNull(),
   updatedAt: integer('updated_at', { mode: 'timestamp' }).notNull(),
-  cascadingUpdatedAt: integer('cascading_updated_at', { mode: 'timestamp' }).notNull().default(sql`0`),
+  cascadingUpdatedAt: integer('cascading_updated_at', { mode: 'timestamp_ms' }).notNull().default(sql`0`),
   ownerId: text('owner_id').references(() => authUserTable.id, { onDelete: 'cascade' }),
 }, table => [
   index('instructions_owner_id_idx').on(table.ownerId),

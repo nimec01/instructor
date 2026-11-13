@@ -87,10 +87,10 @@ export function createDrizzleRepository(database: InstructionDatabase): Instruct
         const referenceTimestamp = timestampByParentId.get(parent.id);
         if (referenceTimestamp === undefined)
           continue;
-        const cascadingUpdatedAt = new Date(Math.max(
-          referenceTimestamp,
-          parent.cascadingUpdatedAt.getTime() + 1,
-        ));
+        const cascadingUpdatedAt = nextCascadingTimestamp(
+          parent.cascadingUpdatedAt,
+          new Date(referenceTimestamp),
+        );
         await tx
           .update(instructionsTable)
           .set({ cascadingUpdatedAt })
@@ -99,6 +99,43 @@ export function createDrizzleRepository(database: InstructionDatabase): Instruct
         pending.push({ id: parent.id, timestamp: cascadingUpdatedAt });
       }
     }
+  }
+
+  async function updateInstructionRecord(
+    tx: InstructionTransaction,
+    record: InstructionRecord,
+  ): Promise<InstructionRecord | null> {
+    const currentRows = await tx
+      .select({ cascadingUpdatedAt: instructionsTable.cascadingUpdatedAt })
+      .from(instructionsTable)
+      .where(and(
+        eq(instructionsTable.id, record.id),
+        isNull(instructionsTable.deletedAt),
+      ))
+      .limit(1);
+    const current = currentRows[0];
+    if (!current)
+      return null;
+
+    const updatedRecord = {
+      ...record,
+      cascadingUpdatedAt: nextCascadingTimestamp(current.cascadingUpdatedAt, record.cascadingUpdatedAt),
+    };
+    const result = await tx
+      .update(instructionsTable)
+      .set(recordToUpdate(updatedRecord))
+      .where(and(
+        eq(instructionsTable.id, record.id),
+        isNull(instructionsTable.deletedAt),
+      ));
+
+    if (result.rowsAffected === 0)
+      return null;
+
+    await tx.delete(instructionStepsTable).where(eq(instructionStepsTable.instructionId, record.id));
+    await tx.insert(instructionStepsTable).values(instructionStepsToRows(record.id, record.instruction.steps));
+    await updateCascadingAncestors(tx, record.id, updatedRecord.cascadingUpdatedAt);
+    return updatedRecord;
   }
 
   async function getActiveRecord(id: string): Promise<InstructionRecord | null> {
@@ -251,25 +288,7 @@ export function createDrizzleRepository(database: InstructionDatabase): Instruct
     },
 
     async update(record: InstructionRecord): Promise<InstructionRecord | null> {
-      const updated = await database.transaction(async (tx) => {
-        const result = await tx
-          .update(instructionsTable)
-          .set(recordToUpdate(record))
-          .where(and(
-            eq(instructionsTable.id, record.id),
-            isNull(instructionsTable.deletedAt),
-          ));
-
-        if (result.rowsAffected === 0)
-          return false;
-
-        await tx.delete(instructionStepsTable).where(eq(instructionStepsTable.instructionId, record.id));
-        await tx.insert(instructionStepsTable).values(instructionStepsToRows(record.id, record.instruction.steps));
-        await updateCascadingAncestors(tx, record.id, toDate(record.cascadingUpdatedAt));
-        return true;
-      });
-
-      return updated ? record : null;
+      return serializeInstructionWrite(() => database.transaction(tx => updateInstructionRecord(tx, record)));
     },
 
     async saveWithMedia(record: InstructionRecord, options: {
@@ -322,30 +341,20 @@ export function createDrizzleRepository(database: InstructionDatabase): Instruct
             .filter((id): id is string => Boolean(id)));
         }
 
+        let savedRecord = record;
         if (options.mode === 'create') {
           await tx.insert(instructionsTable).values(recordToRow(record));
+          await tx.insert(instructionStepsTable).values(instructionStepsToRows(record.id, record.instruction.steps));
         } else {
-          const result = await tx
-            .update(instructionsTable)
-            .set(recordToUpdate(record))
-            .where(and(
-              eq(instructionsTable.id, record.id),
-              isNull(instructionsTable.deletedAt),
-            ));
-
-          if (result.rowsAffected === 0) {
+          const updatedRecord = await updateInstructionRecord(tx, record);
+          if (!updatedRecord) {
             return {
               ok: false as const,
               code: 'not_found' as const,
             };
           }
+          savedRecord = updatedRecord;
         }
-
-        if (options.mode === 'update')
-          await tx.delete(instructionStepsTable).where(eq(instructionStepsTable.instructionId, record.id));
-        await tx.insert(instructionStepsTable).values(instructionStepsToRows(record.id, record.instruction.steps));
-        if (options.mode === 'update')
-          await updateCascadingAncestors(tx, record.id, toDate(record.cascadingUpdatedAt));
 
         const stagedIds = assets
           .filter(asset => asset.instructionId === null)
@@ -384,7 +393,7 @@ export function createDrizzleRepository(database: InstructionDatabase): Instruct
 
         return {
           ok: true as const,
-          record,
+          record: savedRecord,
           cleanupObjectKeys,
         };
       }));
