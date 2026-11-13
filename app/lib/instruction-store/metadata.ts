@@ -1,9 +1,6 @@
-import type { Instruction } from '~/lib/instruction/schema';
+import type { Instruction } from '../instruction/schema';
 
-// The subset of an instruction that is mirrored into the `instructions`
-// table so lists and lookups do not have to parse the stored YAML. The YAML
-// document remains the source of truth; these columns are derived from it on
-// every write and never edited independently.
+// The searchable metadata stored alongside the structured instruction.
 export interface InstructionMetadata {
   name: string;
   type: string | null;

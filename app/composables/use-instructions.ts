@@ -19,8 +19,8 @@ export interface SummaryFilters {
   durationRange?: DurationRange;
 }
 
-// Summaries map directly from the mirrored columns; the stored YAML is not
-// parsed here because the database mirrors the derived metadata on every write.
+// Summaries map directly from the indexed metadata fields; the structured
+// instruction is not parsed here because those fields are updated on every write.
 export function buildSummaries(records: InstructionRecord[]): InstructionSummary[] {
   return records.map(record => buildSummary(record));
 }

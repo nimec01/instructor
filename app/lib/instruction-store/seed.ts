@@ -3,7 +3,7 @@ import type { InstructionRecord } from './types';
 import { v7 as uuidv7 } from 'uuid';
 // Relative imports keep this module runnable under `tsx` from the seed CLI,
 // which does not apply the `~/` alias.
-import { parseInstruction } from '../../lib/instruction/yaml';
+import { parseInstruction, serializeInstruction } from '../../lib/instruction/yaml';
 import { extractInstructionMetadata } from './metadata';
 import { seedSources } from './seed-data';
 
@@ -37,7 +37,8 @@ export async function seedInstructions(
 
     const record: InstructionRecord = {
       id: uuidv7(),
-      yaml: source.yaml,
+      instruction: result.data,
+      yaml: serializeInstruction(result.data),
       ...metadata,
       createdAt: now,
       updatedAt: now,

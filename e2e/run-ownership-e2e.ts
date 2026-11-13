@@ -2,6 +2,7 @@ import { spawn } from 'node:child_process';
 import { mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { createInstruction } from '../app/lib/instruction-store/service';
 import { createReadyDatabase } from '../server/db/client';
 import { createDrizzleRepository } from '../server/db/drizzle-repository';
 
@@ -12,15 +13,13 @@ async function runOwnershipE2e() {
   try {
     const ready = await createReadyDatabase({ dsn: databasePath });
     try {
-      await createDrizzleRepository(ready.database).create({
+      const result = await createInstruction(createDrizzleRepository(ready.database), {
         id: 'legacy-instruction',
         ownerId: null,
-        yaml: 'name: Legacy Instruction\nsteps:\n',
-        name: 'Legacy Instruction',
-        stepCount: 0,
-        createdAt: new Date(),
-        updatedAt: new Date(),
+        yaml: 'name: Legacy Instruction\nsteps:\n  - text: Legacy step\n',
       });
+      if (!result.ok)
+        throw new Error(`Could not seed ownership test instruction: ${result.error.code}`);
     } finally {
       ready.close();
     }

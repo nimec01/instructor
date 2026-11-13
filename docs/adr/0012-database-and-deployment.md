@@ -14,10 +14,11 @@ application.
 ## Decision
 
 Instruction documents and instruction-scoped media metadata are stored in the
-database and accessed through **Drizzle ORM**. The instruction YAML remains the
-source of truth for authored content; media objects themselves live in private
-S3-compatible storage, while the `media_assets` table tracks their UUIDs,
-ownership, verification state, and opaque object keys.
+database and accessed through **Drizzle ORM**. Structured instruction fields
+are the source of truth; validated YAML is an import format and generated
+export. Media objects themselves live in private S3-compatible storage, while
+the `media_assets` table tracks their UUIDs, ownership, verification state,
+and opaque object keys.
 
 For now the database driver is **libSQL (SQLite variant) via Drizzle**. The
 same database also stores Better Auth users, accounts, sessions, verification
@@ -39,7 +40,7 @@ export. Playback state, per ADR-0006, remains in browser `localStorage`.
   S3-compatible service such as S3ninja.
 - Server routes are required for upload verification, ownership checks, signed
   reads, save transactions, and cleanup.
-- Instruction YAML remains human-readable and stores stable media IDs, never
-  temporary storage URLs or object keys.
+- Generated instruction YAML remains human-readable and includes stable media
+  IDs, never temporary storage URLs or object keys.
 - Existing data URLs and media paths require re-upload before the new schema is
   used for editing or playback.

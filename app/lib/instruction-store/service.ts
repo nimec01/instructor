@@ -1,8 +1,8 @@
+import type { Instruction } from '../instruction/schema';
 import type { InstructionRepository } from './repository';
 import type { InstructionRecord } from './types';
-import type { Instruction } from '~/lib/instruction/schema';
 import { v7 as uuidv7 } from 'uuid';
-import { parseInstruction, serializeInstruction } from '~/lib/instruction/yaml';
+import { parseInstruction, serializeInstruction } from '../instruction/yaml';
 import { extractInstructionMetadata } from './metadata';
 
 export interface CreateInstructionInput {
@@ -32,8 +32,6 @@ export type StoreResult<T>
 type ParsedYaml = { ok: true; instruction: Instruction } | { ok: false; code: StoreErrorCode };
 type NestedInstructionError = Extract<StoreErrorCode, 'unresolved_reference' | 'invalid_nested_instruction'>;
 
-// The YAML document is the single source of truth: writes only accept YAML,
-// parse and validate it, and derive the mirrored metadata columns from it.
 function parseYamlForWrite(yaml: string): ParsedYaml {
   if (yaml.length === 0) {
     return { ok: false, code: 'missing_yaml' };
@@ -74,12 +72,7 @@ async function validateNestedInstructions(
       return 'unresolved_reference';
     }
 
-    const parsed = parseInstruction(record.yaml);
-    if (!parsed.ok) {
-      return 'invalid_nested_instruction';
-    }
-
-    for (const step of parsed.data.steps) {
+    for (const step of record.instruction.steps) {
       if (step.instruction) {
         pendingIds.push(step.instruction);
       }
@@ -159,7 +152,8 @@ export async function createInstruction(
   const record: InstructionRecord = {
     id: input.id ?? uuidv7(),
     ownerId: input.ownerId ?? null,
-    yaml: input.yaml,
+    instruction: parsed.instruction,
+    yaml: serializeInstruction(parsed.instruction),
     ...extractInstructionMetadata(parsed.instruction),
     createdAt: now,
     updatedAt: now,
@@ -203,22 +197,14 @@ export async function duplicateInstruction(
     };
   }
 
-  const parsed = parseYamlForWrite(source.yaml);
-
-  if (!parsed.ok) {
-    return {
-      ok: false,
-      error: { code: parsed.code },
-    };
-  }
-
   const duplicated: Instruction = {
-    ...parsed.instruction,
-    name: `Copy of ${parsed.instruction.name}`,
+    ...source.instruction,
+    name: `Copy of ${source.instruction.name}`,
   };
 
   const record: InstructionRecord = {
     id: uuidv7(),
+    instruction: duplicated,
     yaml: serializeInstruction(duplicated),
     ...extractInstructionMetadata(duplicated),
     createdAt: now,
@@ -269,7 +255,8 @@ export async function updateInstruction(
 
   const updatedRecord: InstructionRecord = {
     ...existing,
-    yaml: input.yaml,
+    instruction: parsed.instruction,
+    yaml: serializeInstruction(parsed.instruction),
     ...extractInstructionMetadata(parsed.instruction),
     updatedAt: now,
   };

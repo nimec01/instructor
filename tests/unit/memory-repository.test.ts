@@ -1,13 +1,22 @@
 import type { InstructionRecord } from '~/lib/instruction-store/types';
 import { describe, expect, it } from 'vitest';
 import { MemoryInstructionRepository } from '~/lib/instruction-store/memory-repository';
+import { serializeInstruction } from '~/lib/instruction/yaml';
 
-function makeRecord(id: string, yaml = `name: ${id}\nsteps:\n`): InstructionRecord {
+function makeRecord(id: string, text = id): InstructionRecord {
+  const instruction = {
+    name: id,
+    steps: [
+      { text },
+    ],
+  };
+
   return {
     id,
-    yaml,
+    instruction,
+    yaml: serializeInstruction(instruction),
     name: id,
-    stepCount: 0,
+    stepCount: instruction.steps.length,
     createdAt: new Date('2026-01-01T00:00:00.000Z'),
     updatedAt: new Date('2026-01-01T00:00:00.000Z'),
   };
@@ -31,11 +40,11 @@ describe('memoryInstructionRepository', () => {
 
   it('gets a record by id', async () => {
     const repo = new MemoryInstructionRepository();
-    await repo.create(makeRecord('a', 'yaml-a'));
+    await repo.create(makeRecord('a'));
 
     const record = await repo.getById('a');
 
-    expect(record?.yaml).toBe('yaml-a');
+    expect(record?.instruction.name).toBe('a');
   });
 
   it('returns null when getting a missing record', async () => {
@@ -58,7 +67,7 @@ describe('memoryInstructionRepository', () => {
     await repo.create(makeRecord('dup', 'first'));
     await repo.create(makeRecord('dup', 'second'));
 
-    expect((await repo.getById('dup'))?.yaml).toBe('second');
+    expect((await repo.getById('dup'))?.instruction.steps[0]?.text).toBe('second');
   });
 
   it('updates an existing record and returns it', async () => {
@@ -71,7 +80,7 @@ describe('memoryInstructionRepository', () => {
       updatedAt,
     });
 
-    expect(updated?.yaml).toBe('new');
+    expect(updated?.instruction.steps[0]?.text).toBe('new');
     expect(updated?.updatedAt).toBe(updatedAt);
   });
 

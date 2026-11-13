@@ -1,17 +1,25 @@
 import type { InstructionRecord } from '~/lib/instruction-store/types';
 import { describe, expect, it } from 'vitest';
 import { buildSummaries } from '~/composables/use-instructions';
+import { serializeInstruction } from '~/lib/instruction/yaml';
 
 function record(
   id: string,
-  yaml: string,
   metadata: Partial<Pick<InstructionRecord, 'name' | 'type' | 'tags' | 'stepCount' | 'estimatedDuration'>> = {},
 ): InstructionRecord {
+  const instruction = {
+    name: id,
+    steps: [
+      { text: id },
+    ],
+  };
+
   return {
     id,
-    yaml,
+    instruction,
+    yaml: serializeInstruction(instruction),
     name: id,
-    stepCount: 0,
+    stepCount: metadata.stepCount ?? 0,
     createdAt: new Date('2026-01-01T00:00:00.000Z'),
     updatedAt: new Date('2026-01-01T00:00:00.000Z'),
     ...metadata,
@@ -21,8 +29,8 @@ function record(
 describe('buildSummaries', () => {
   it('builds summaries from mirrored record metadata', () => {
     const records = [
-      record('a', 'yaml-a', { name: 'Alpha', stepCount: 1 }),
-      record('b', 'yaml-b', {
+      record('a', { name: 'Alpha', stepCount: 1 }),
+      record('b', {
         name: 'Beta',
         type: 'recipe',
         tags: ['cooking'],
@@ -58,7 +66,7 @@ describe('buildSummaries', () => {
 
   it('omits empty optional metadata from the summary', () => {
     const records = [
-      record('a', 'yaml-a'),
+      record('a'),
     ];
 
     const summaries = buildSummaries(records);
@@ -70,7 +78,7 @@ describe('buildSummaries', () => {
 
   it('preserves the original record id', () => {
     const records = [
-      record('my-id', 'yaml-my-id'),
+      record('my-id'),
     ];
 
     const summaries = buildSummaries(records);

@@ -1,3 +1,4 @@
+import type { InstructionItem } from '../../app/lib/instruction/schema';
 import { index, integer, sqliteTable, text, uniqueIndex } from 'drizzle-orm/sqlite-core';
 
 export const authUserTable = sqliteTable('user', {
@@ -21,10 +22,13 @@ export const authUserTable = sqliteTable('user', {
 
 export const instructionsTable = sqliteTable('instructions', {
   id: text('id').primaryKey(),
-  yaml: text('yaml').notNull(),
+  // Kept only to migrate existing rows; new writes leave it empty.
+  legacyYaml: text('yaml').notNull(),
   name: text('name').notNull(),
   type: text('type'),
   tags: text('tags', { mode: 'json' }).$type<string[] | null>(),
+  tools: text('tools', { mode: 'json' }).$type<InstructionItem[] | null>(),
+  ingredients: text('ingredients', { mode: 'json' }).$type<InstructionItem[] | null>(),
   stepCount: integer('step_count').notNull(),
   estimatedDuration: text('estimated_duration'),
   createdAt: integer('created_at', { mode: 'timestamp' }).notNull(),
@@ -32,6 +36,22 @@ export const instructionsTable = sqliteTable('instructions', {
   ownerId: text('owner_id').references(() => authUserTable.id, { onDelete: 'cascade' }),
 }, table => [
   index('instructions_owner_id_idx').on(table.ownerId),
+]);
+
+export const instructionStepsTable = sqliteTable('instruction_steps', {
+  instructionId: text('instruction_id').notNull().references(() => instructionsTable.id, { onDelete: 'cascade' }),
+  position: integer('position').notNull(),
+  stepId: text('step_id'),
+  text: text('text').notNull(),
+  duration: text('duration'),
+  image: text('image'),
+  video: text('video'),
+  instruction: text('instruction'),
+  syncEnd: integer('sync_end', { mode: 'boolean' }).notNull().default(false),
+  group: text('group'),
+  optional: integer('optional', { mode: 'boolean' }).notNull().default(false),
+}, table => [
+  uniqueIndex('instruction_steps_position_unique').on(table.instructionId, table.position),
 ]);
 
 export const instructionAudienceGrantsTable = sqliteTable('instruction_audience_grants', {
@@ -177,6 +197,7 @@ export const sharingGroupJoinRequestsTable = sqliteTable('sharing_group_join_req
 
 export const databaseSchema = {
   instructions: instructionsTable,
+  instructionSteps: instructionStepsTable,
   instructionAudienceGrants: instructionAudienceGrantsTable,
   instructionGroupGrants: instructionGroupGrantsTable,
   mediaAssets: mediaAssetsTable,
@@ -192,4 +213,5 @@ export const databaseSchema = {
 };
 
 export type InstructionRow = typeof instructionsTable.$inferSelect;
+export type InstructionStepRow = typeof instructionStepsTable.$inferSelect;
 export type MediaAssetRow = typeof mediaAssetsTable.$inferSelect;

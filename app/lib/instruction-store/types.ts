@@ -1,7 +1,11 @@
+import type { Instruction } from '../instruction/schema';
+
 export interface InstructionRecord {
   id: string;
   ownerId?: string | null;
   permissions?: InstructionPermissions;
+  instruction: Instruction;
+  // Generated from structured data for API export; never persisted as authored source.
   yaml: string;
   name: string;
   type?: string | null;

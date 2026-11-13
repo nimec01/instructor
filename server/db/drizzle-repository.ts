@@ -1,53 +1,70 @@
 import type { InstructionRepository } from '../../app/lib/instruction-store/repository';
 import type { InstructionRecord } from '../../app/lib/instruction-store/types';
+import type { Instruction, Step } from '../../app/lib/instruction/schema';
 import type { InstructionDatabase } from './client';
-import type { InstructionRow, MediaAssetRow } from './schema';
+import type { InstructionRow, InstructionStepRow, MediaAssetRow } from './schema';
 import { asc, eq, inArray } from 'drizzle-orm';
-import { instructionsTable, mediaAssetsTable } from './schema';
+import { DurationString, InstructionYamlSchema, MediaAssetIdSchema } from '../../app/lib/instruction/schema';
+import { serializeInstruction } from '../../app/lib/instruction/yaml';
+import { instructionsTable, instructionStepsTable, mediaAssetsTable } from './schema';
 
 export function createDrizzleRepository(database: InstructionDatabase): InstructionRepository {
   return {
     async list(): Promise<InstructionRecord[]> {
       const rows = await database.select().from(instructionsTable).orderBy(asc(instructionsTable.name));
+      const stepRows = rows.length > 0
+        ? await database
+            .select()
+            .from(instructionStepsTable)
+            .where(inArray(instructionStepsTable.instructionId, rows.map(row => row.id)))
+            .orderBy(asc(instructionStepsTable.position))
+        : [];
+      const stepsByInstruction = groupSteps(stepRows);
 
-      return rows.map(rowToRecord);
+      return rows.map(row => rowToRecord(row, stepsByInstruction.get(row.id) ?? []));
     },
 
     async getById(id: string): Promise<InstructionRecord | null> {
       const rows = await database.select().from(instructionsTable).where(eq(instructionsTable.id, id)).limit(1);
-
       const row = rows[0];
 
-      return row
-        ? rowToRecord(row)
-        : null;
+      if (!row)
+        return null;
+
+      const stepRows = await database
+        .select()
+        .from(instructionStepsTable)
+        .where(eq(instructionStepsTable.instructionId, id))
+        .orderBy(asc(instructionStepsTable.position));
+
+      return rowToRecord(row, stepRows);
     },
 
     async create(record: InstructionRecord): Promise<InstructionRecord> {
-      await database.insert(instructionsTable).values(recordToRow(record));
+      await database.transaction(async (tx) => {
+        await tx.insert(instructionsTable).values(recordToRow(record));
+        await tx.insert(instructionStepsTable).values(stepRowsFor(record));
+      });
 
       return record;
     },
 
     async update(record: InstructionRecord): Promise<InstructionRecord | null> {
-      const result = await database
-        .update(instructionsTable)
-        .set({
-          yaml: record.yaml,
-          name: record.name,
-          type: record.type ?? null,
-          tags: record.tags ?? null,
-          stepCount: record.stepCount,
-          estimatedDuration: record.estimatedDuration ?? null,
-          updatedAt: toDate(record.updatedAt),
-        })
-        .where(eq(instructionsTable.id, record.id));
+      const updated = await database.transaction(async (tx) => {
+        const result = await tx
+          .update(instructionsTable)
+          .set(recordToUpdate(record))
+          .where(eq(instructionsTable.id, record.id));
 
-      if (result.rowsAffected === 0) {
-        return null;
-      }
+        if (result.rowsAffected === 0)
+          return false;
 
-      return record;
+        await tx.delete(instructionStepsTable).where(eq(instructionStepsTable.instructionId, record.id));
+        await tx.insert(instructionStepsTable).values(stepRowsFor(record));
+        return true;
+      });
+
+      return updated ? record : null;
     },
 
     async saveWithMedia(record: InstructionRecord, options: {
@@ -76,15 +93,7 @@ export function createDrizzleRepository(database: InstructionDatabase): Instruct
         } else {
           const result = await tx
             .update(instructionsTable)
-            .set({
-              yaml: record.yaml,
-              name: record.name,
-              type: record.type ?? null,
-              tags: record.tags ?? null,
-              stepCount: record.stepCount,
-              estimatedDuration: record.estimatedDuration ?? null,
-              updatedAt: toDate(record.updatedAt),
-            })
+            .set(recordToUpdate(record))
             .where(eq(instructionsTable.id, record.id));
 
           if (result.rowsAffected === 0) {
@@ -94,6 +103,10 @@ export function createDrizzleRepository(database: InstructionDatabase): Instruct
             };
           }
         }
+
+        if (options.mode === 'update')
+          await tx.delete(instructionStepsTable).where(eq(instructionStepsTable.instructionId, record.id));
+        await tx.insert(instructionStepsTable).values(stepRowsFor(record));
 
         const stagedIds = assets
           .filter(asset => asset.instructionId === null)
@@ -187,11 +200,14 @@ function isUsableForInstruction(asset: MediaAssetRow, instructionId: string, dra
     && (asset.targetInstructionId === null || asset.targetInstructionId === instructionId);
 }
 
-function rowToRecord(row: InstructionRow): InstructionRecord {
+function rowToRecord(row: InstructionRow, stepRows: InstructionStepRow[]): InstructionRecord {
+  const instruction = instructionFromRows(row, stepRows);
+
   return {
     id: row.id,
     ownerId: row.ownerId,
-    yaml: row.yaml,
+    instruction,
+    yaml: serializeInstruction(instruction),
     name: row.name,
     type: row.type,
     tags: row.tags,
@@ -206,14 +222,120 @@ function recordToRow(record: InstructionRecord): InstructionRow {
   return {
     id: record.id,
     ownerId: record.ownerId ?? null,
-    yaml: record.yaml,
+    legacyYaml: '',
     name: record.name,
     type: record.type ?? null,
     tags: record.tags ?? null,
+    tools: record.instruction.tools ?? null,
+    ingredients: 'ingredients' in record.instruction
+      ? record.instruction.ingredients
+      : null,
     stepCount: record.stepCount,
     estimatedDuration: record.estimatedDuration ?? null,
     createdAt: toDate(record.createdAt),
     updatedAt: toDate(record.updatedAt),
+  };
+}
+
+function recordToUpdate(record: InstructionRecord) {
+  return {
+    legacyYaml: '',
+    name: record.name,
+    type: record.type ?? null,
+    tags: record.tags ?? null,
+    tools: record.instruction.tools ?? null,
+    ingredients: 'ingredients' in record.instruction
+      ? record.instruction.ingredients
+      : null,
+    stepCount: record.stepCount,
+    estimatedDuration: record.estimatedDuration ?? null,
+    updatedAt: toDate(record.updatedAt),
+  };
+}
+
+function stepRowsFor(record: InstructionRecord) {
+  return record.instruction.steps.map((step, position) => ({
+    instructionId: record.id,
+    position,
+    stepId: step.id ?? null,
+    text: step.text,
+    duration: step.duration ?? null,
+    image: step.image ?? null,
+    video: step.video ?? null,
+    instruction: step.instruction ?? null,
+    syncEnd: step.sync_end ?? false,
+    group: step.group ?? null,
+    optional: step.optional ?? false,
+  }));
+}
+
+function groupSteps(rows: InstructionStepRow[]): Map<string, InstructionStepRow[]> {
+  const grouped = new Map<string, InstructionStepRow[]>();
+  for (const row of rows) {
+    const steps = grouped.get(row.instructionId) ?? [];
+    steps.push(row);
+    grouped.set(row.instructionId, steps);
+  }
+  return grouped;
+}
+
+function instructionFromRows(row: InstructionRow, stepRows: InstructionStepRow[]): Instruction {
+  const rawInstruction = {
+    name: row.name,
+    ...(row.type
+      ? { type: row.type }
+      : {}),
+    ...(row.tags
+      ? { tags: row.tags }
+      : {}),
+    ...(row.tools
+      ? { tools: row.tools }
+      : {}),
+    ...(row.estimatedDuration
+      ? { estimated_duration: row.estimatedDuration }
+      : {}),
+    steps: stepRows.map(step => stepFromRow(step)),
+    ...(row.type === 'recipe' && row.ingredients
+      ? { ingredients: row.ingredients }
+      : {}),
+  };
+
+  return InstructionYamlSchema.parse(rawInstruction);
+}
+
+function stepFromRow(row: InstructionStepRow): Step {
+  return {
+    ...(row.stepId !== null
+      ? { id: row.stepId }
+      : {}),
+    text: row.text,
+    ...(row.duration !== null
+      ? {
+          duration: DurationString.parse(row.duration),
+        }
+      : {}),
+    ...(row.image !== null
+      ? {
+          image: MediaAssetIdSchema.parse(row.image),
+        }
+      : {}),
+    ...(row.video !== null
+      ? {
+          video: MediaAssetIdSchema.parse(row.video),
+        }
+      : {}),
+    ...(row.instruction !== null
+      ? { instruction: row.instruction }
+      : {}),
+    ...(row.syncEnd
+      ? { sync_end: true }
+      : {}),
+    ...(row.group !== null
+      ? { group: row.group }
+      : {}),
+    ...(row.optional
+      ? { optional: true }
+      : {}),
   };
 }
 

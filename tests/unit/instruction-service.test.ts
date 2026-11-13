@@ -8,15 +8,21 @@ import {
   listInstructions,
   updateInstruction,
 } from '~/lib/instruction-store/service';
+import { parseInstruction, serializeInstruction } from '~/lib/instruction/yaml';
 
 const NOW = new Date('2026-03-01T00:00:00.000Z');
 
-function makeRecord(id: string, yaml = `name: ${id}\nsteps:\n`): InstructionRecord {
+function makeRecord(id: string, yaml = `name: ${id}\nsteps:\n  - text: Step\n`): InstructionRecord {
+  const parsed = parseInstruction(yaml);
+  if (!parsed.ok)
+    throw new Error(`Invalid test instruction: ${yaml}`);
+
   return {
     id,
-    yaml,
-    name: id,
-    stepCount: 0,
+    instruction: parsed.data,
+    yaml: serializeInstruction(parsed.data),
+    name: parsed.data.name,
+    stepCount: parsed.data.steps.length,
     createdAt: NOW,
     updatedAt: NOW,
   };
@@ -120,27 +126,6 @@ steps:
       });
     });
 
-    it('rejects a nested instruction with invalid YAML', async () => {
-      await repo.create(makeRecord('broken-child', 'name: [invalid'));
-
-      const result = await createInstruction(
-        repo,
-        {
-          yaml: `name: Parent
-steps:
-  - text: Start child
-    instruction: broken-child
-`,
-        },
-        NOW,
-      );
-
-      expect(result).toEqual({
-        ok: false,
-        error: { code: 'invalid_nested_instruction' },
-      });
-    });
-
     it('rejects unresolved references inside a nested instruction', async () => {
       await repo.create(makeRecord('child', `name: Child
 steps:
@@ -231,7 +216,7 @@ steps:
         ok: false,
         error: { code: 'unresolved_reference' },
       });
-      expect((await repo.getById('a'))?.yaml).toBe('name: a\nsteps:\n');
+      expect((await repo.getById('a'))?.yaml).toBe('name: a\nsteps:\n  - text: Step\n');
     });
 
     it('reports not_found when the id does not exist', async () => {

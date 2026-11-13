@@ -7,6 +7,7 @@ import { dirname, resolve } from 'node:path';
 import { createClient } from '@libsql/client';
 import { drizzle } from 'drizzle-orm/libsql';
 import { migrate } from 'drizzle-orm/libsql/migrator';
+import { migrateLegacyInstructions } from './migrate-legacy-instructions';
 import { databaseSchema } from './schema';
 
 // The working directory is the project root in development and `/app` in the
@@ -49,6 +50,7 @@ function buildDatabase(client: Client): InstructionDatabase {
  */
 export async function applyMigrations(database: InstructionDatabase): Promise<void> {
   await migrate(database, { migrationsFolder });
+  await migrateLegacyInstructions(database);
 }
 
 export function createDatabase(options: DatabaseOptions = {}): ReadyDatabase {
