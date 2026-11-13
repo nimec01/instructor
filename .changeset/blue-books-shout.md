@@ -2,4 +2,4 @@
 "instructor": minor
 ---
 
-Show the estimated remaining time in the playback tab title.
+Show the current step timer in the playback tab title.
