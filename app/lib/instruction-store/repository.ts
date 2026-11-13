@@ -8,6 +8,15 @@ import type { InstructionRecord } from './types';
 export interface InstructionRepository {
   list: () => Promise<InstructionRecord[]>;
   getById: (id: string) => Promise<InstructionRecord | null>;
+  getByIdForReference?: (id: string) => Promise<{
+    status: 'allowed';
+    record: InstructionRecord;
+  } | {
+    status: 'forbidden';
+  } | {
+    status: 'not_found';
+  }>;
+  hasReferences?: (id: string) => Promise<boolean>;
   create: (record: InstructionRecord) => Promise<InstructionRecord>;
   update: (record: InstructionRecord) => Promise<InstructionRecord | null>;
   delete: (id: string) => Promise<boolean>;
@@ -29,5 +38,6 @@ export interface InstructionRepository {
   deleteWithMedia?: (id: string) => Promise<{
     deleted: boolean;
     objectKeys: string[];
+    inUse?: boolean;
   }>;
 }

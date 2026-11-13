@@ -3,6 +3,7 @@ import type { Instruction } from '../instruction/schema';
 export interface InstructionRecord {
   id: string;
   ownerId?: string | null;
+  allowReference?: boolean;
   permissions?: InstructionPermissions;
   instruction: Instruction;
   // Generated from structured data for API export; never persisted as authored source.
@@ -24,4 +25,6 @@ export interface InstructionPermissions {
   duplicate: boolean;
   delete: boolean;
   manageSharing: boolean;
+  canReference?: boolean;
+  inUse?: boolean;
 }

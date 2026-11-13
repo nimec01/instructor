@@ -45,7 +45,12 @@ describe('loadPlaybackData', () => {
       child: { instruction: CHILD_INSTRUCTION },
     };
 
-    const result = await loadPlaybackData('root', records.root!, async id => records[id]);
+    const result = await loadPlaybackData('root', records.root!, async (id) => {
+      const record = records[id];
+      return record
+        ? { status: 'allowed', record }
+        : { status: 'not_found' };
+    });
 
     expect(result.ok).toBe(true);
     if (!result.ok)
@@ -88,7 +93,7 @@ describe('loadPlaybackData', () => {
     const result = await loadPlaybackData(
       'root',
       { instruction: ROOT_INSTRUCTION },
-      async () => undefined,
+      async () => ({ status: 'not_found' }),
     );
 
     expect(result).toEqual({
@@ -97,6 +102,23 @@ describe('loadPlaybackData', () => {
         type: 'unresolved_reference',
         instructionId: 'child',
         message: 'Unresolved reference: instruction "child" could not be found.',
+      },
+    });
+  });
+
+  it('reports revoked nested reference permission separately', async () => {
+    const result = await loadPlaybackData(
+      'root',
+      { instruction: ROOT_INSTRUCTION },
+      async () => ({ status: 'forbidden' }),
+    );
+
+    expect(result).toEqual({
+      ok: false,
+      error: {
+        type: 'reference_permission_denied',
+        instructionId: 'child',
+        message: 'A nested instruction is no longer available for reference.',
       },
     });
   });

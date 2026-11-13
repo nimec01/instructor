@@ -114,7 +114,8 @@
     "noInstructionsTitle": "No instructions yet",
     "noInstructionsDescription": "Create your first instruction to get started.",
     "stepCount": "{count} step | {count} steps",
-    "durationSeparator": "\u00b7 {duration}"
+    "durationSeparator": "\u00b7 {duration}",
+    "inUse": "In use"
   },
   "sharingGroups": {
     "title": "Sharing Groups",
@@ -168,6 +169,8 @@
     "sharingTitle": "Sharing",
     "sharingOptions": "Sharing options",
     "sharingDescription": "Choose the actions available to each audience. Editing and duplication require view access.",
+    "allowReference": "Allow others to reference this instruction",
+    "allowReferenceDescription": "Other users must also have view access. Your own instructions can always reference this one.",
     "nestedSharingWarning": "Some nested instructions will not be accessible to these audiences ({count}).",
     "nestedSharingOwnerRequired": "Their owners must grant access to {count} of these nested instructions.",
     "applySharingOnly": "Apply sharing only",
@@ -183,6 +186,8 @@
     "sharingSaveError": "Could not save sharing changes. Please try again.",
     "saveErrorInvalidYaml": "Instruction YAML is not valid.",
     "saveErrorUnresolvedReference": "A nested instruction reference does not match a saved instruction. Select an existing instruction and try again.",
+    "saveErrorReferencePermissionDenied": "You need view access and the owner's permission to reference every nested instruction.",
+    "saveErrorCyclicReference": "Nested instruction references cannot form a cycle.",
     "saveErrorInvalidNestedInstruction": "A referenced instruction has invalid YAML and cannot be used. Fix that instruction and try again.",
     "saveErrorUnexpected": "Failed to save instruction. Please try again.",
     "loadErrorUnexpected": "Failed to load instruction.",
@@ -238,6 +243,7 @@
     "groupPlaceholder": "Group name",
     "groupLabel": "Group",
     "nestedInstructionNone": "None",
+    "nestedInstructionUnavailable": "Unavailable nested instruction",
     "nestedInstructionLabel": "Nested instruction",
     "optionalLabel": "Optional",
     "syncEndLabel": "Sync end",
@@ -250,6 +256,7 @@
     "pageTitle": "Playback",
     "invalidInstruction": "Invalid instruction: {errors}",
     "instructionNotFound": "Instruction not found.",
+    "referencePermissionDenied": "A nested instruction is no longer available for reference.",
     "resumeMessage": "You have an interrupted session. Resume where you left off or restart.",
     "resumeSession": "Resume",
     "resumeTimer": "Continue",

@@ -53,7 +53,7 @@ export default defineEventHandler(async (event) => {
       : {};
     copiedAssetIds = Object.values(idMapping);
     const yaml = rewriteDuplicatedMedia(source.yaml, `Copy of ${parsed.data.name}`, idMapping);
-    const result = await createInstruction(baseRepository, { yaml, id: targetId, draftId, ownerId });
+    const result = await createInstruction(repository, { yaml, id: targetId, draftId, ownerId });
 
     if (!result.ok) {
       throw createError({

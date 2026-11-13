@@ -361,6 +361,10 @@ function canDuplicate(summary: InstructionSummary): boolean {
               </template>
             </p>
 
+            <span v-if="summary.permissions?.inUse" class="badge badge-soft badge-info">
+              {{ t('home.inUse') }}
+            </span>
+
             <div class="card-actions justify-end mt-2">
               <NuxtLink
                 :to="localePath(`/instruction/${summary.id}`)"

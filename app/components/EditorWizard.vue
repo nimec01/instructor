@@ -40,9 +40,9 @@ const referencedAssetIds = computed(() => [
 
 const instructionOptions = computed(() => {
   const options = availableInstructions.value ?? [];
-  return props.excludeId
-    ? options.filter(instruction => instruction.id !== props.excludeId)
-    : options;
+  return options.filter(instruction =>
+    instruction.id !== props.excludeId && instruction.permissions?.canReference !== false,
+  );
 });
 
 function updateField<K extends keyof WizardState>(field: K, value: WizardState[K]) {
@@ -570,6 +570,12 @@ watch(referencedAssetIds, async (assetIds) => {
             @change="updateStep(index, 'instruction', ($event.target as HTMLSelectElement).value)"
           >
             <option value="">{{ t('editor.nestedInstructionNone') }}</option>
+            <option
+              v-if="step.instruction && !instructionOptions.some(instruction => instruction.id === step.instruction)"
+              :value="step.instruction"
+            >
+              {{ t('editor.nestedInstructionUnavailable') }}
+            </option>
             <option
               v-for="instruction in instructionOptions"
               :key="instruction.id"

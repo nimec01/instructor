@@ -5,17 +5,20 @@ import { emptyInstructionAudienceGrants } from './instruction-sharing';
 
 type LoadInstructionGrants = (instructionIds: string[]) => Promise<Map<string, InstructionAudienceGrants>>;
 type LoadUserSharingGroupIds = () => Promise<Set<string>>;
+type LoadReferencedInstructionIds = (instructionIds: string[]) => Promise<Set<string>>;
 
 export function createInstructionAccessRepository(
   repository: InstructionRepository,
   userId: string | null,
   loadGrants: LoadInstructionGrants,
   loadGroupIds: LoadUserSharingGroupIds,
+  loadReferencedInstructionIds: LoadReferencedInstructionIds = async () => new Set(),
 ): InstructionRepository {
   const permissionsFor = (
     record: InstructionRecord,
     grants: InstructionAudienceGrants,
     groupIds: Set<string>,
+    isReferenced: boolean,
   ): InstructionPermissions => {
     if (userId && record.ownerId === userId) {
       return {
@@ -24,6 +27,8 @@ export function createInstructionAccessRepository(
         duplicate: true,
         delete: true,
         manageSharing: true,
+        canReference: true,
+        inUse: isReferenced,
       };
     }
 
@@ -49,18 +54,21 @@ export function createInstructionAccessRepository(
       duplicate,
       delete: false,
       manageSharing: false,
+      canReference: Boolean(view && record.allowReference),
     };
   };
 
   const loadPermissions = async (record: InstructionRecord) => {
-    const [grants, groupIds] = await Promise.all([
+    const [grants, groupIds, referencedIds] = await Promise.all([
       loadGrants([record.id]),
       loadGroupIds(),
+      loadReferencedInstructionIds([record.id]),
     ]);
     return permissionsFor(
       record,
       grants.get(record.id) ?? emptyInstructionAudienceGrants(),
       groupIds,
+      referencedIds.has(record.id),
     );
   };
 
@@ -77,15 +85,17 @@ export function createInstructionAccessRepository(
   const scoped: InstructionRepository = {
     async list() {
       const records = await repository.list();
-      const [grantsById, groupIds] = await Promise.all([
+      const [grantsById, groupIds, referencedIds] = await Promise.all([
         loadGrants(records.map(record => record.id)),
         loadGroupIds(),
+        loadReferencedInstructionIds(records.map(record => record.id)),
       ]);
       return records.flatMap((record) => {
         const permissions = permissionsFor(
           record,
           grantsById.get(record.id) ?? emptyInstructionAudienceGrants(),
           groupIds,
+          referencedIds.has(record.id),
         );
         return permissions.view
           ? [
@@ -104,6 +114,21 @@ export function createInstructionAccessRepository(
       return permissions.view
         ? { ...record, permissions }
         : null;
+    },
+
+    async getByIdForReference(id) {
+      const record = await repository.getById(id);
+      if (!record)
+        return { status: 'not_found' };
+
+      const permissions = await loadPermissions(record);
+      if (!permissions.view || !permissions.canReference)
+        return { status: 'forbidden' };
+
+      return {
+        status: 'allowed',
+        record: { ...record, permissions },
+      };
     },
 
     async create(record) {
@@ -164,9 +189,14 @@ export function createInstructionAccessRepository(
       if (!await getOwnedRecord(id))
         return { deleted: false, objectKeys: [] };
 
+      if (await loadReferencedInstructionIds([id]).then(ids => ids.has(id)))
+        return { deleted: false, objectKeys: [], inUse: true };
+
       return deleteWithMedia(id);
     };
   }
+
+  scoped.hasReferences = async id => (await loadReferencedInstructionIds([id])).has(id);
 
   return scoped;
 }

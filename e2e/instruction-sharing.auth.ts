@@ -226,7 +226,7 @@ test('registered-User grants combine independently and revocation removes only t
   }
 });
 
-test('duplicates a shared parent with its private nested reference intact', async ({ browser }) => {
+test('duplicates a shared parent with its authorized nested reference intact', async ({ browser }) => {
   const suffix = Date.now();
   const owner = await browser.newContext();
   const reader = await browser.newContext();
@@ -239,10 +239,20 @@ test('duplicates a shared parent with its private nested reference intact', asyn
     const readerId = await registerUser(reader, 'nested_reader', 'Nested Reader', suffix);
 
     const child = await owner.request.post('/api/instructions', {
-      data: { yaml: `name: Private Child ${suffix}\nsteps:\n  - text: Child secret ${suffix}\n` },
+      data: {
+        yaml: `name: Nested Child ${suffix}\nsteps:\n  - text: Child content ${suffix}\n`,
+        allowReference: true,
+      },
     });
     expect(child.status(), await child.text()).toBe(201);
     childId = (await child.json() as { id: string }).id;
+
+    const childGrant = await owner.request.patch(`/api/instructions/${childId}/sharing`, {
+      data: {
+        registeredUsers: { view: true, edit: false, duplicate: false },
+      },
+    });
+    expect(childGrant.status(), await childGrant.text()).toBe(200);
 
     const parent = await owner.request.post('/api/instructions', {
       data: {
@@ -258,14 +268,14 @@ test('duplicates a shared parent with its private nested reference intact', asyn
       },
     });
     expect(grant.status(), await grant.text()).toBe(200);
-    expect((await reader.request.get(`/api/instructions/${childId}`)).status()).toBe(404);
+    expect((await reader.request.get(`/api/instructions/${childId}`)).status()).toBe(200);
     const sharedParent = await reader.request.get(`/api/instructions/${parentId}`);
     expect(sharedParent.status()).toBe(200);
     expect(await sharedParent.text()).not.toContain(`Private Child ${suffix}`);
     const readerPage = await reader.newPage();
     await readerPage.goto(`/instruction/${parentId}`, { waitUntil: 'networkidle' });
-    await expect(readerPage.locator('body')).not.toContainText(`Private Child ${suffix}`);
-    await expect(readerPage.locator('body')).not.toContainText(`Child secret ${suffix}`);
+    await readerPage.getByRole('button', { name: 'Start' }).click();
+    await expect(readerPage.locator('body')).toContainText(`Child content ${suffix}`);
 
     await readerPage.goto('/', { waitUntil: 'networkidle' });
     const parentCard = readerPage.locator('.card').filter({
@@ -282,8 +292,7 @@ test('duplicates a shared parent with its private nested reference intact', asyn
     duplicateId = duplicated.id;
     expect(duplicated.ownerId).toBe(readerId);
     expect(duplicated.yaml).toContain(`instruction: ${childId}`);
-    await expect(readerPage.getByRole('status').filter({ hasText: 'This copy still references' }))
-      .toContainText('nested instructions you cannot access');
+    await expect(readerPage.getByRole('status').filter({ hasText: 'This copy still references' })).toHaveCount(0);
     expect((await reader.request.get(`/api/instructions/${duplicateId}`)).status()).toBe(200);
     expect((await owner.request.get(`/api/instructions/${duplicateId}`)).status()).toBe(404);
   } finally {
@@ -291,6 +300,144 @@ test('duplicates a shared parent with its private nested reference intact', asyn
       await reader.request.delete(`/api/instructions/${duplicateId}`);
     if (parentId)
       await owner.request.delete(`/api/instructions/${parentId}`);
+    if (childId)
+      await owner.request.delete(`/api/instructions/${childId}`);
+    await owner.close();
+    await reader.close();
+  }
+});
+
+test('nested instruction references require view and owner permission', async ({ browser }) => {
+  const suffix = Date.now();
+  const owner = await browser.newContext();
+  const reader = await browser.newContext();
+  let childId: string | undefined;
+  let parentId: string | undefined;
+  let ownerParentId: string | undefined;
+  let cycleId: string | undefined;
+
+  try {
+    await registerUser(owner, 'reference_owner', 'Reference Owner', suffix);
+    await registerUser(reader, 'reference_reader', 'Reference Reader', suffix);
+
+    const child = await owner.request.post('/api/instructions', {
+      data: {
+        yaml: `name: Reference Target ${suffix}\nsteps:\n  - text: Target content ${suffix}\n`,
+      },
+    });
+    expect(child.status(), await child.text()).toBe(201);
+    childId = (await child.json() as { id: string }).id;
+
+    const ownerPage = await owner.newPage();
+    await ownerPage.goto(`/instruction/${childId}/edit`, { waitUntil: 'networkidle' });
+    const referencePermission = ownerPage.getByRole('checkbox', {
+      name: 'Allow others to reference this instruction',
+    });
+    await expect(referencePermission).not.toBeChecked();
+    await referencePermission.check();
+    const enablePermission = ownerPage.waitForResponse(response =>
+      response.request().method() === 'PUT'
+      && new URL(response.url()).pathname === `/api/instructions/${childId}`,
+    );
+    await ownerPage.getByRole('button', { name: 'Save' }).click();
+    expect((await enablePermission).status()).toBe(200);
+
+    const childGrant = await owner.request.patch(`/api/instructions/${childId}/sharing`, {
+      data: {
+        registeredUsers: { view: true, edit: false, duplicate: false },
+      },
+    });
+    expect(childGrant.status(), await childGrant.text()).toBe(200);
+
+    const parent = await reader.request.post('/api/instructions', {
+      data: {
+        yaml: `name: Referencing Parent ${suffix}\nsteps:\n  - text: Start target\n    instruction: ${childId}\n`,
+      },
+    });
+    expect(parent.status(), await parent.text()).toBe(201);
+    parentId = (await parent.json() as { id: string }).id;
+    expect((await owner.request.get(`/api/instructions/${parentId}`)).status()).toBe(404);
+
+    const ownerList = await owner.request.get('/api/instructions');
+    const childSummary = (await ownerList.json() as Array<{
+      id: string;
+      permissions: { inUse?: boolean };
+    }>).find(record => record.id === childId);
+    expect(childSummary?.permissions.inUse).toBe(true);
+
+    const readerList = await reader.request.get('/api/instructions');
+    const readerChild = (await readerList.json() as Array<{
+      id: string;
+      permissions: Record<string, unknown>;
+    }>).find(record => record.id === childId);
+    expect(readerChild?.permissions).not.toHaveProperty('inUse');
+
+    const readerPage = await reader.newPage();
+    await readerPage.goto(`/instruction/${parentId}`, { waitUntil: 'networkidle' });
+    await readerPage.getByRole('button', { name: 'Start' }).click();
+    await expect(readerPage.locator('body')).toContainText(`Target content ${suffix}`);
+
+    await ownerPage.goto(`/instruction/${childId}/edit`, { waitUntil: 'networkidle' });
+    const revokePermission = ownerPage.getByRole('checkbox', {
+      name: 'Allow others to reference this instruction',
+    });
+    await expect(revokePermission).toBeChecked();
+    await revokePermission.uncheck();
+    const revokeResponse = ownerPage.waitForResponse(response =>
+      response.request().method() === 'PUT'
+      && new URL(response.url()).pathname === `/api/instructions/${childId}`,
+    );
+    await ownerPage.getByRole('button', { name: 'Save' }).click();
+    expect((await revokeResponse).status()).toBe(200);
+
+    const unchangedParent = await reader.request.get(`/api/instructions/${parentId}`);
+    expect(unchangedParent.status()).toBe(200);
+    const unchangedParentRecord = await unchangedParent.json() as {
+      instruction: { steps: Array<{ instruction?: string }> };
+    };
+    expect(unchangedParentRecord.instruction.steps[0]?.instruction).toBe(childId);
+    await readerPage.goto(`/instruction/${parentId}`, { waitUntil: 'networkidle' });
+    await expect(readerPage.locator('body')).toContainText('A nested instruction is no longer available for reference.');
+
+    const deniedReference = await reader.request.post('/api/instructions', {
+      data: {
+        yaml: `name: Denied Parent ${suffix}\nsteps:\n  - text: Start target\n    instruction: ${childId}\n`,
+      },
+    });
+    expect(deniedReference.status()).toBe(403);
+    expect(await deniedReference.json()).toMatchObject({
+      data: { code: 'reference_permission_denied' },
+    });
+
+    const ownerParent = await owner.request.post('/api/instructions', {
+      data: {
+        yaml: `name: Owner Parent ${suffix}\nsteps:\n  - text: Start own target\n    instruction: ${childId}\n`,
+      },
+    });
+    expect(ownerParent.status(), await ownerParent.text()).toBe(201);
+    ownerParentId = (await ownerParent.json() as { id: string }).id;
+
+    const cycle = await owner.request.post('/api/instructions', {
+      data: { yaml: `name: Cycle ${suffix}\nsteps:\n  - text: Step\n` },
+    });
+    expect(cycle.status(), await cycle.text()).toBe(201);
+    cycleId = (await cycle.json() as { id: string }).id;
+    const cycleUpdate = await owner.request.put(`/api/instructions/${cycleId}`, {
+      data: {
+        yaml: `name: Cycle ${suffix}\nsteps:\n  - text: Loop\n    instruction: ${cycleId}\n`,
+      },
+    });
+    expect(cycleUpdate.status()).toBe(400);
+    expect(await cycleUpdate.json()).toMatchObject({
+      data: { code: 'cyclic_reference' },
+    });
+  } finally {
+    if (parentId)
+      await reader.request.delete(`/api/instructions/${parentId}`);
+    if (ownerParentId)
+      await owner.request.delete(`/api/instructions/${ownerParentId}`);
+    if (cycleId)
+      await owner.request.delete(`/api/instructions/${cycleId}`);
     if (childId)
       await owner.request.delete(`/api/instructions/${childId}`);
     await owner.close();
@@ -459,7 +606,10 @@ test('nested sharing cannot grant access to another Owner\'s Instruction', async
     await registerUser(reader, 'outsider', 'Nested External Reader', suffix);
 
     const child = await childOwner.request.post('/api/instructions', {
-      data: { yaml: `name: Separately Owned Child ${suffix}\nsteps:\n  - text: Child private detail\n` },
+      data: {
+        yaml: `name: Separately Owned Child ${suffix}\nsteps:\n  - text: Child private detail\n`,
+        allowReference: true,
+      },
     });
     expect(child.status(), await child.text()).toBe(201);
     childId = (await child.json() as { id: string }).id;

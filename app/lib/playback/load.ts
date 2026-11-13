@@ -4,7 +4,10 @@ import type { Instruction, InstructionBase } from '~/lib/instruction/schema';
 import { buildPlaybackPlan } from './plan';
 
 type InstructionRecordData = Pick<InstructionRecord, 'instruction'>;
-type FetchInstruction = (id: string) => Promise<InstructionRecordData | undefined>;
+type FetchInstructionResult
+  = | { status: 'allowed'; record: InstructionRecordData }
+    | { status: 'forbidden' | 'not_found' };
+type FetchInstruction = (id: string, referencedById: string) => Promise<FetchInstructionResult>;
 
 export type PlaybackLoadResult
   = | { ok: true; data: { instruction: Instruction; plan: PlaybackPlan } }
@@ -16,23 +19,44 @@ export async function loadPlaybackData(
   fetchInstruction: FetchInstruction,
 ): Promise<PlaybackLoadResult> {
   const nestedInstructions = new Map<string, InstructionBase>();
-  const queuedIds = new Set<string>();
-  const queue: InstructionBase[] = [rootRecord.instruction];
+  const resolvedEdges = new Set<string>();
+  const queuedIds = new Set<string>([rootId]);
+  const queue: Array<{ id: string; instruction: InstructionBase }> = [
+    { id: rootId, instruction: rootRecord.instruction },
+  ];
 
   while (queue.length > 0) {
     const current = queue.shift()!;
 
-    for (const step of current.steps) {
+    for (const step of current.instruction.steps) {
       const nestedId = step.instruction;
-      if (!nestedId || nestedInstructions.has(nestedId) || queuedIds.has(nestedId)) {
+      if (!nestedId) {
         continue;
       }
 
-      queuedIds.add(nestedId);
-      const record = await fetchInstruction(nestedId);
-      if (record) {
-        nestedInstructions.set(nestedId, record.instruction);
-        queue.push(record.instruction);
+      const edgeKey = `${current.id}:${nestedId}`;
+      if (resolvedEdges.has(edgeKey))
+        continue;
+      resolvedEdges.add(edgeKey);
+
+      const result = await fetchInstruction(nestedId, current.id);
+      if (result.status === 'forbidden') {
+        return {
+          ok: false,
+          error: {
+            type: 'reference_permission_denied',
+            instructionId: nestedId,
+            message: 'A nested instruction is no longer available for reference.',
+          },
+        };
+      }
+
+      if (result.status === 'allowed') {
+        nestedInstructions.set(nestedId, result.record.instruction);
+        if (!queuedIds.has(nestedId)) {
+          queuedIds.add(nestedId);
+          queue.push({ id: nestedId, instruction: result.record.instruction });
+        }
       }
     }
   }

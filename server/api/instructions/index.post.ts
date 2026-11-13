@@ -6,7 +6,7 @@ import { getMediaAssetRepository, getRepository, requireInstructionOwner } from 
 
 export default defineEventHandler(async (event) => {
   const ownerId = await requireInstructionOwner(event);
-  const body = await readBody<{ yaml?: unknown; draftId?: unknown }>(event);
+  const body = await readBody<{ yaml?: unknown; draftId?: unknown; allowReference?: unknown }>(event);
 
   const repository = await getRepository(event);
 
@@ -18,11 +18,14 @@ export default defineEventHandler(async (event) => {
     draftId: typeof body.draftId === 'string'
       ? body.draftId
       : undefined,
+    allowReference: body.allowReference === true,
   });
 
   if (!result.ok) {
     throw createError({
-      statusCode: 400,
+      statusCode: result.error.code === 'reference_permission_denied'
+        ? 403
+        : 400,
       statusMessage: instructionErrorMessage(result.error.code),
       data: { code: result.error.code },
     });

@@ -2,6 +2,16 @@ import { describe, expect, it } from 'vitest';
 import { useEditor } from '~/composables/use-editor';
 
 describe('useEditor', () => {
+  it('marks reference permission changes as unsaved', () => {
+    const editor = useEditor();
+
+    expect(editor.allowReference.value).toBe(false);
+    editor.updateAllowReference(true);
+
+    expect(editor.allowReference.value).toBe(true);
+    expect(editor.hasUnsavedChanges.value).toBe(true);
+  });
+
   it('switches a recipe template to YAML without an ingredients validation error', () => {
     const editor = useEditor();
     editor.applyWizardTemplate('recipe');

@@ -10,11 +10,13 @@ export interface CreateInstructionInput {
   draftId?: string;
   id?: string;
   ownerId?: string | null;
+  allowReference?: boolean;
 }
 
 export interface UpdateInstructionInput {
   yaml: string;
   draftId?: string;
+  allowReference?: boolean;
 }
 
 export type StoreErrorCode
@@ -23,7 +25,10 @@ export type StoreErrorCode
     | 'not_found'
     | 'media_invalid'
     | 'unresolved_reference'
-    | 'invalid_nested_instruction';
+    | 'invalid_nested_instruction'
+    | 'reference_permission_denied'
+    | 'cyclic_reference'
+    | 'in_use';
 
 export type StoreResult<T>
   = | { ok: true; data: T; cleanupObjectKeys?: string[] }
@@ -54,29 +59,51 @@ function getAssetIds(instruction: Instruction): string[] {
 async function validateNestedInstructions(
   repository: InstructionRepository,
   instruction: Instruction,
-): Promise<NestedInstructionError | null> {
-  const pendingIds = instruction.steps
+  rootId: string,
+): Promise<NestedInstructionError | 'reference_permission_denied' | 'cyclic_reference' | null> {
+  const pending = instruction.steps
     .map(step => step.instruction)
-    .filter((id): id is string => Boolean(id));
+    .filter((id): id is string => Boolean(id))
+    .reverse()
+    .map(id => ({ id, exiting: false }));
+  const visitingIds = new Set([rootId]);
   const resolvedIds = new Set<string>();
 
-  while (pendingIds.length > 0) {
-    const id = pendingIds.shift()!;
-    if (resolvedIds.has(id)) {
+  while (pending.length > 0) {
+    const current = pending.pop()!;
+    if (current.exiting) {
+      visitingIds.delete(current.id);
+      resolvedIds.add(current.id);
       continue;
     }
-    resolvedIds.add(id);
 
-    const record = await repository.getById(id);
-    if (!record) {
+    if (visitingIds.has(current.id))
+      return 'cyclic_reference';
+    if (resolvedIds.has(current.id))
+      continue;
+
+    const access = repository.getByIdForReference
+      ? await repository.getByIdForReference(current.id)
+      : await repository.getById(current.id).then((record) => {
+          if (!record)
+            return { status: 'not_found' as const };
+          if (record.permissions?.canReference === false)
+            return { status: 'forbidden' as const };
+          return { status: 'allowed' as const, record };
+        });
+    if (access.status === 'not_found') {
       return 'unresolved_reference';
     }
+    if (access.status === 'forbidden')
+      return 'reference_permission_denied';
 
-    for (const step of record.instruction.steps) {
-      if (step.instruction) {
-        pendingIds.push(step.instruction);
-      }
-    }
+    visitingIds.add(current.id);
+    pending.push({ id: current.id, exiting: true });
+    const children = access.record.instruction.steps
+      .map(step => step.instruction)
+      .filter((id): id is string => Boolean(id))
+      .reverse();
+    pending.push(...children.map(id => ({ id, exiting: false })));
   }
 
   return null;
@@ -90,7 +117,7 @@ async function saveInstructionRecord(
   assetIds: string[],
   draftId?: string,
 ): Promise<{ ok: true; record: InstructionRecord; cleanupObjectKeys: string[] } | { ok: false; code: StoreErrorCode }> {
-  const nestedError = await validateNestedInstructions(repository, instruction);
+  const nestedError = await validateNestedInstructions(repository, instruction, record.id);
   if (nestedError) {
     return { ok: false, code: nestedError };
   }
@@ -152,6 +179,7 @@ export async function createInstruction(
   const record: InstructionRecord = {
     id: input.id ?? uuidv7(),
     ownerId: input.ownerId ?? null,
+    allowReference: input.allowReference ?? false,
     instruction: parsed.instruction,
     yaml: serializeInstruction(parsed.instruction),
     ...extractInstructionMetadata(parsed.instruction),
@@ -252,9 +280,18 @@ export async function updateInstruction(
       error: { code: 'not_found' },
     };
   }
+  if (input.allowReference !== undefined
+    && existing.permissions
+    && !existing.permissions.manageSharing) {
+    return {
+      ok: false,
+      error: { code: 'reference_permission_denied' },
+    };
+  }
 
   const updatedRecord: InstructionRecord = {
     ...existing,
+    allowReference: input.allowReference ?? existing.allowReference ?? false,
     instruction: parsed.instruction,
     yaml: serializeInstruction(parsed.instruction),
     ...extractInstructionMetadata(parsed.instruction),
@@ -289,9 +326,23 @@ export async function deleteInstruction(
   repository: InstructionRepository,
   id: string,
 ): Promise<StoreResult<undefined>> {
+  if (repository.hasReferences && await repository.hasReferences(id)) {
+    return {
+      ok: false,
+      error: { code: 'in_use' },
+    };
+  }
+
   const removed = repository.deleteWithMedia
     ? await repository.deleteWithMedia(id)
     : { deleted: await repository.delete(id), objectKeys: [] };
+
+  if (removed.inUse) {
+    return {
+      ok: false,
+      error: { code: 'in_use' },
+    };
+  }
 
   if (!removed.deleted) {
     return {

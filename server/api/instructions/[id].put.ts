@@ -12,7 +12,7 @@ export default defineEventHandler(async (event) => {
     throw createError({ statusCode: 404, statusMessage: 'Instruction not found' });
   }
 
-  const body = await readBody<{ yaml?: unknown; draftId?: unknown }>(event);
+  const body = await readBody<{ yaml?: unknown; draftId?: unknown; allowReference?: unknown }>(event);
 
   const result = await updateInstruction(repository, id, {
     yaml: typeof body.yaml === 'string'
@@ -21,13 +21,18 @@ export default defineEventHandler(async (event) => {
     draftId: typeof body.draftId === 'string'
       ? body.draftId
       : undefined,
+    allowReference: typeof body.allowReference === 'boolean'
+      ? body.allowReference
+      : undefined,
   });
 
   if (!result.ok) {
     throw createError({
       statusCode: result.error.code === 'not_found'
         ? 404
-        : 400,
+        : result.error.code === 'reference_permission_denied'
+          ? 403
+          : 400,
       statusMessage: instructionErrorMessage(result.error.code),
       data: { code: result.error.code },
     });

@@ -85,6 +85,13 @@
       "when": 1794596723404,
       "tag": "0011_remove-legacy-yaml",
       "breakpoints": true
+    },
+    {
+      "idx": 12,
+      "version": "6",
+      "when": 1794603979076,
+      "tag": "0012_solid_timeslip",
+      "breakpoints": true
     }
   ]
 }

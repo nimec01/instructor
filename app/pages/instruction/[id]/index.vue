@@ -23,17 +23,29 @@ async function fetchInstruction() {
 
   try {
     const record = await $fetch<Pick<InstructionRecord, 'id' | 'instruction'>>(`/api/instructions/${id.value}`);
-    const result = await loadPlaybackData(record.id, record, async (nestedId) => {
+    const result = await loadPlaybackData(record.id, record, async (nestedId, referencedById) => {
       try {
-        return await $fetch<Pick<InstructionRecord, 'instruction'>>(`/api/instructions/${nestedId}`);
-      } catch {
-        // Missing nested instructions are reported by the plan builder.
-        return undefined;
+        const nestedRecord = await $fetch<Pick<InstructionRecord, 'instruction'>>(`/api/instructions/${nestedId}/reference`, {
+          query: { from: referencedById },
+        });
+        return { status: 'allowed', record: nestedRecord };
+      } catch (e) {
+        const status = typeof e === 'object' && e !== null
+          ? (e as { status?: number; statusCode?: number }).status
+          ?? (e as { statusCode?: number }).statusCode
+          : undefined;
+        if (status === 403)
+          return { status: 'forbidden' };
+        if (status === 404)
+          return { status: 'not_found' };
+        throw e;
       }
     });
 
     if (!result.ok) {
-      error.value = result.error.message;
+      error.value = result.error.type === 'reference_permission_denied'
+        ? t('playback.referencePermissionDenied')
+        : result.error.message;
       return;
     }
 

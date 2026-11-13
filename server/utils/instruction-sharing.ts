@@ -3,6 +3,7 @@ import { and, eq, inArray } from 'drizzle-orm';
 import {
   instructionAudienceGrantsTable,
   instructionGroupGrantsTable,
+  instructionStepsTable,
   sharingGroupMembersTable,
 } from '../db/schema';
 
@@ -121,6 +122,26 @@ export async function loadUserSharingGroupIds(
     .where(eq(sharingGroupMembersTable.userId, userId));
 
   return new Set(memberships.map(membership => membership.groupId));
+}
+
+export async function loadReferencedInstructionIds(
+  database: InstructionDatabase,
+  instructionIds: string[],
+): Promise<Set<string>> {
+  const referencedIds = new Set<string>();
+  for (let offset = 0; offset < instructionIds.length; offset += 500) {
+    const rows = await database
+      .select({ instructionId: instructionStepsTable.instruction })
+      .from(instructionStepsTable)
+      .where(inArray(instructionStepsTable.instruction, instructionIds.slice(offset, offset + 500)));
+
+    for (const row of rows) {
+      if (row.instructionId)
+        referencedIds.add(row.instructionId);
+    }
+  }
+
+  return referencedIds;
 }
 
 export async function patchInstructionAudienceGrants(

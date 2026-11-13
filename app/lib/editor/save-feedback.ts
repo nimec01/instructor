@@ -1,6 +1,8 @@
 export type SaveErrorMessageKey
   = | 'editor.saveErrorInvalidYaml'
     | 'editor.saveErrorUnresolvedReference'
+    | 'editor.saveErrorReferencePermissionDenied'
+    | 'editor.saveErrorCyclicReference'
     | 'editor.saveErrorInvalidNestedInstruction'
     | 'editor.saveErrorUnexpected';
 
@@ -12,6 +14,10 @@ export function saveErrorMessageKey(errorCode: string): SaveErrorMessageKey | nu
       return 'editor.saveErrorInvalidYaml';
     case 'unresolved_reference':
       return 'editor.saveErrorUnresolvedReference';
+    case 'reference_permission_denied':
+      return 'editor.saveErrorReferencePermissionDenied';
+    case 'cyclic_reference':
+      return 'editor.saveErrorCyclicReference';
     case 'invalid_nested_instruction':
       return 'editor.saveErrorInvalidNestedInstruction';
     default:

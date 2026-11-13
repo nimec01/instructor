@@ -13,6 +13,7 @@ export function useEditor(existingYaml?: string) {
   const saving = ref(false);
   const saved = ref(false);
   const hasUnsavedChanges = ref(false);
+  const allowReference = ref(false);
   const draftId = ref(uuidv7());
   const mediaPreviewUrls = ref<Record<string, string>>({});
 
@@ -97,6 +98,11 @@ export function useEditor(existingYaml?: string) {
     hasUnsavedChanges.value = true;
   }
 
+  function updateAllowReference(allowed: boolean) {
+    allowReference.value = allowed;
+    hasUnsavedChanges.value = true;
+  }
+
   function markClean() {
     hasUnsavedChanges.value = false;
   }
@@ -123,7 +129,7 @@ export function useEditor(existingYaml?: string) {
     return wizardToYaml(wizardState.value);
   }
 
-  async function save(instructionId: string | null): Promise<EditorSaveResult> {
+  async function save(instructionId: string | null, canBeReferenced?: boolean): Promise<EditorSaveResult> {
     const yaml = getCurrentYaml();
     const parsed = parseInstruction(yaml);
 
@@ -142,9 +148,9 @@ export function useEditor(existingYaml?: string) {
       let result: EditorSaveResult;
 
       if (instructionId) {
-        result = await updateInstructionApi(instructionId, yaml, draftId.value);
+        result = await updateInstructionApi(instructionId, yaml, draftId.value, canBeReferenced);
       } else {
-        result = await createInstructionApi(yaml, draftId.value);
+        result = await createInstructionApi(yaml, draftId.value, canBeReferenced ?? false);
       }
 
       if (result.ok) {
@@ -166,6 +172,7 @@ export function useEditor(existingYaml?: string) {
     saving,
     saved,
     hasUnsavedChanges,
+    allowReference,
     draftId,
     mediaPreviewUrls,
     hasErrors,
@@ -176,6 +183,7 @@ export function useEditor(existingYaml?: string) {
     addWizardStep,
     removeWizardStep,
     updateYamlText,
+    updateAllowReference,
     validateYaml,
     clearErrors,
     markClean,
@@ -214,11 +222,11 @@ function errorCodeFromError(error: unknown): string {
     : 'unknown';
 }
 
-async function createInstructionApi(yaml: string, draftId: string): Promise<EditorSaveResult> {
+async function createInstructionApi(yaml: string, draftId: string, allowReference: boolean): Promise<EditorSaveResult> {
   try {
     const record = await $fetch<{ id: string }>('/api/instructions', {
       method: 'POST',
-      body: { yaml, draftId },
+      body: { yaml, draftId, allowReference },
     });
     return {
       ok: true,
@@ -234,11 +242,22 @@ async function createInstructionApi(yaml: string, draftId: string): Promise<Edit
   }
 }
 
-async function updateInstructionApi(id: string, yaml: string, draftId: string): Promise<EditorSaveResult> {
+async function updateInstructionApi(
+  id: string,
+  yaml: string,
+  draftId: string,
+  allowReference?: boolean,
+): Promise<EditorSaveResult> {
   try {
     await $fetch(`/api/instructions/${id}`, {
       method: 'PUT',
-      body: { yaml, draftId },
+      body: {
+        yaml,
+        draftId,
+        ...(allowReference !== undefined
+          ? { allowReference }
+          : {}),
+      },
     });
     return {
       ok: true,

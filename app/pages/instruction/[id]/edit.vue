@@ -33,6 +33,7 @@ const canEdit = ref(true);
 const canDuplicate = ref(true);
 const canDelete = ref(true);
 const canManageSharing = ref(false);
+const canManageReferencePermission = ref(true);
 const sharingVisible = ref(false);
 
 interface AudienceActions {
@@ -81,13 +82,20 @@ function handleBack() {
 
 onMounted(async () => {
   try {
-    const record = await $fetch<{ id: string; yaml: string; permissions?: InstructionPermissions }>(`/api/instructions/${id.value}`);
+    const record = await $fetch<{
+      id: string;
+      yaml: string;
+      allowReference?: boolean;
+      permissions?: InstructionPermissions;
+    }>(`/api/instructions/${id.value}`);
     if (record.permissions) {
       canEdit.value = record.permissions.edit;
       canDuplicate.value = record.permissions.duplicate;
       canDelete.value = record.permissions.delete;
       canManageSharing.value = record.permissions.manageSharing;
+      canManageReferencePermission.value = record.permissions.manageSharing;
     }
+    editor.allowReference.value = record.allowReference ?? false;
     if (!canEdit.value) {
       fetchError.value = t('editor.noEditPermission');
       return;
@@ -232,7 +240,12 @@ async function saveSharing() {
 
 async function handleSave() {
   saveError.value = null;
-  const result = await editor.save(id.value);
+  const result = await editor.save(
+    id.value,
+    canManageReferencePermission.value
+      ? editor.allowReference.value
+      : undefined,
+  );
   if (result.ok) {
     router.push(localePath(`/instruction/${id.value}`));
     return;
@@ -493,6 +506,9 @@ useHead({
           :editor="editor"
           :is-new="false"
           :exclude-id="id"
+          :allow-reference="editor.allowReference.value"
+          :can-manage-reference-permission="canManageReferencePermission"
+          @update:allow-reference="editor.updateAllowReference($event)"
           @update:preview-urls="editor.mediaPreviewUrls.value = $event"
         />
       </div>

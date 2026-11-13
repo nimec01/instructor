@@ -11,7 +11,15 @@ export default defineEventHandler(async (event) => {
   const result = await deleteInstruction(repository, id);
 
   if (!result.ok) {
-    throw createError({ statusCode: 404, statusMessage: 'Instruction not found' });
+    throw createError({
+      statusCode: result.error.code === 'in_use'
+        ? 409
+        : 404,
+      statusMessage: result.error.code === 'in_use'
+        ? 'This instruction is in use'
+        : 'Instruction not found',
+      data: { code: result.error.code },
+    });
   }
 
   if (result.cleanupObjectKeys?.length) {

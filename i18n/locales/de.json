@@ -114,7 +114,8 @@
     "noInstructionsTitle": "Noch keine Anleitungen",
     "noInstructionsDescription": "Erstellen Sie Ihre erste Anleitung, um zu beginnen.",
     "stepCount": "{count} Schritt | {count} Schritte",
-    "durationSeparator": "\u00b7 {duration}"
+    "durationSeparator": "\u00b7 {duration}",
+    "inUse": "In Verwendung"
   },
   "sharingGroups": {
     "title": "Freigabegruppen",
@@ -168,6 +169,8 @@
     "sharingTitle": "Freigabe",
     "sharingOptions": "Freigabeoptionen",
     "sharingDescription": "Wählen Sie die Aktionen für jede Zielgruppe. Bearbeiten und Duplizieren erfordern Leseberechtigung.",
+    "allowReference": "Anderen erlauben, auf diese Anleitung zu verweisen",
+    "allowReferenceDescription": "Andere benötigen außerdem Lesezugriff. Eigene Anleitungen dürfen immer auf diese Anleitung verweisen.",
     "nestedSharingWarning": "Einige verschachtelte Anleitungen sind für diese Zielgruppen nicht zugänglich ({count}).",
     "nestedSharingOwnerRequired": "Ihre Eigentümer müssen den Zugriff auf {count} dieser verschachtelten Anleitungen gewähren.",
     "applySharingOnly": "Nur Freigabe übernehmen",
@@ -183,6 +186,8 @@
     "sharingSaveError": "Freigabeänderungen konnten nicht gespeichert werden. Bitte versuchen Sie es erneut.",
     "saveErrorInvalidYaml": "Anleitungs-YAML ist ung\\u00fcltig.",
     "saveErrorUnresolvedReference": "Ein verschachtelter Verweis passt zu keiner gespeicherten Anleitung. W\\u00e4hlen Sie eine vorhandene Anleitung aus und versuchen Sie es erneut.",
+    "saveErrorReferencePermissionDenied": "Sie benötigen Lesezugriff und die Erlaubnis des Eigentümers für alle verschachtelten Anleitungen.",
+    "saveErrorCyclicReference": "Verschachtelte Anleitungsverweise dürfen keinen Zyklus bilden.",
     "saveErrorInvalidNestedInstruction": "Eine referenzierte Anleitung enth\\u00e4lt ung\\u00fcltiges YAML und kann nicht verwendet werden. Korrigieren Sie diese Anleitung und versuchen Sie es erneut.",
     "saveErrorUnexpected": "Anleitung konnte nicht gespeichert werden. Bitte versuchen Sie es erneut.",
     "loadErrorUnexpected": "Anleitung konnte nicht geladen werden.",
@@ -238,6 +243,7 @@
     "groupPlaceholder": "Gruppenname",
     "groupLabel": "Gruppe",
     "nestedInstructionNone": "Keine",
+    "nestedInstructionUnavailable": "Verschachtelte Anleitung nicht verfügbar",
     "nestedInstructionLabel": "Verschachtelte Anleitung",
     "optionalLabel": "Optional",
     "syncEndLabel": "Ende synchronisieren",
@@ -250,6 +256,7 @@
     "pageTitle": "Wiedergabe",
     "invalidInstruction": "Ung\u00fcltige Anleitung: {errors}",
     "instructionNotFound": "Anleitung nicht gefunden.",
+    "referencePermissionDenied": "Eine verschachtelte Anleitung ist nicht mehr zur Verwendung freigegeben.",
     "resumeMessage": "Sie haben eine unterbrochene Sitzung. Setzen Sie fort, wo Sie aufgeh\u00f6rt haben, oder starten Sie neu.",
     "resumeSession": "Fortsetzen",
     "resumeTimer": "Fortsetzen",

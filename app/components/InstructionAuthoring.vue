@@ -8,10 +8,13 @@ const props = defineProps<{
   editor: ReturnType<typeof useEditor>;
   isNew: boolean;
   excludeId?: string;
+  allowReference: boolean;
+  canManageReferencePermission: boolean;
 }>();
 
 const emit = defineEmits<{
   'update:previewUrls': [urls: Record<string, string>];
+  'update:allowReference': [allowed: boolean];
 }>();
 
 const { t } = useI18n();
@@ -55,6 +58,21 @@ function handleTabKeydown(event: KeyboardEvent, currentMode: 'wizard' | 'yaml') 
 
 <template>
   <div class="w-full max-w-2xl space-y-4">
+    <fieldset v-if="props.canManageReferencePermission" class="fieldset rounded-box border border-base-300 p-4">
+      <label class="label cursor-pointer justify-start gap-3">
+        <input
+          type="checkbox"
+          class="checkbox"
+          :checked="props.allowReference"
+          @change="emit('update:allowReference', ($event.target as HTMLInputElement).checked)"
+        >
+        <span>{{ t('editor.allowReference') }}</span>
+      </label>
+      <p class="text-sm text-base-content/70">
+        {{ t('editor.allowReferenceDescription') }}
+      </p>
+    </fieldset>
+
     <div role="tablist" class="tabs tabs-box" :aria-label="t('editor.editorModeLabel')">
       <button
         :id="wizardTabId"

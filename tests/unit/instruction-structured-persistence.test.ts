@@ -5,11 +5,11 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { eq, sql } from 'drizzle-orm';
 import { afterEach, describe, expect, it } from 'vitest';
-import { createInstruction, getInstruction, updateInstruction } from '~/lib/instruction-store/service';
+import { createInstruction, deleteInstruction, getInstruction, updateInstruction } from '~/lib/instruction-store/service';
 import { parseInstruction } from '~/lib/instruction/yaml';
 import { applyMigrations, createReadyDatabase } from '../../server/db/client';
 import { createDrizzleRepository } from '../../server/db/drizzle-repository';
-import { instructionsTable } from '../../server/db/schema';
+import { instructionsTable, instructionStepsTable } from '../../server/db/schema';
 
 const databases: Array<{
   close: () => void;
@@ -133,6 +133,61 @@ steps:
       expect(reloaded.data.yaml).toContain('Serve dinner');
       expect(reloaded.data.yaml).not.toContain('Private author note');
     }
+  });
+
+  it('stores reference permissions and ordered nested instruction keys', async () => {
+    const { database, repository } = await createStore();
+    const child = await createInstruction(repository, {
+      yaml: 'name: Nested\nsteps:\n  - text: Child step\n',
+    });
+    expect(child.ok).toBe(true);
+    if (!child.ok)
+      return;
+
+    const parent = await createInstruction(repository, {
+      yaml: `name: Parent
+steps:
+  - text: Before
+  - text: Start nested
+    instruction: ${child.data.id}
+  - text: After
+`,
+      allowReference: true,
+    });
+
+    expect(parent.ok).toBe(true);
+    if (!parent.ok)
+      return;
+
+    const reloaded = await getInstruction(repository, parent.data.id);
+    expect(reloaded.ok).toBe(true);
+    if (reloaded.ok) {
+      expect(reloaded.data.allowReference).toBe(true);
+      expect(reloaded.data.instruction.steps.map(step => step.instruction ?? null)).toEqual([
+        null,
+        child.data.id,
+        null,
+      ]);
+    }
+
+    const rows = await database
+      .select()
+      .from(instructionStepsTable)
+      .where(eq(instructionStepsTable.instructionId, parent.data.id));
+    expect(rows.map(row => [row.position, row.instruction])).toEqual([
+      [0, null],
+      [1, child.data.id],
+      [2, null],
+    ]);
+
+    const defaultPermission = await getInstruction(repository, child.data.id);
+    expect(defaultPermission.ok && defaultPermission.data.allowReference).toBe(false);
+
+    expect(await deleteInstruction(repository, child.data.id)).toEqual({
+      ok: false,
+      error: { code: 'in_use' },
+    });
+    expect((await getInstruction(repository, child.data.id)).ok).toBe(true);
   });
 
   it('can reapply schema migrations without error', async () => {

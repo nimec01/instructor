@@ -126,6 +126,69 @@ steps:
       });
     });
 
+    it('rejects a nested instruction whose owner has not allowed references', async () => {
+      await repo.create({
+        ...makeRecord('private-child'),
+        permissions: {
+          view: true,
+          edit: false,
+          duplicate: false,
+          delete: false,
+          manageSharing: false,
+          canReference: false,
+        },
+      });
+
+      const result = await createInstruction(repo, {
+        yaml: `name: Parent
+steps:
+  - text: Start child
+    instruction: private-child
+`,
+      }, NOW);
+
+      expect(result).toEqual({
+        ok: false,
+        error: { code: 'reference_permission_denied' },
+      });
+    });
+
+    it('keeps existing references when permission is revoked', async () => {
+      await repo.create(makeRecord('child'));
+      const parent = await createInstruction(repo, {
+        yaml: `name: Parent
+steps:
+  - text: Start child
+    instruction: child
+`,
+      }, NOW);
+      expect(parent.ok).toBe(true);
+      if (!parent.ok)
+        return;
+
+      await repo.update({
+        ...makeRecord('child'),
+        permissions: {
+          view: true,
+          edit: false,
+          duplicate: false,
+          delete: false,
+          manageSharing: false,
+          canReference: false,
+        },
+      });
+
+      const result = await updateInstruction(repo, parent.data.id, {
+        yaml: parent.data.yaml,
+      }, NOW);
+
+      expect(result).toEqual({
+        ok: false,
+        error: { code: 'reference_permission_denied' },
+      });
+      expect((await repo.getById(parent.data.id))?.instruction.steps[0]?.instruction).toBe('child');
+    });
+
     it('rejects unresolved references inside a nested instruction', async () => {
       await repo.create(makeRecord('child', `name: Child
 steps:
@@ -217,6 +280,32 @@ steps:
         error: { code: 'unresolved_reference' },
       });
       expect((await repo.getById('a'))?.yaml).toBe('name: a\nsteps:\n  - text: Step\n');
+    });
+
+    it('rejects a cycle introduced through an update', async () => {
+      await repo.create(makeRecord('child'));
+      const parent = await createInstruction(repo, {
+        yaml: `name: Parent
+steps:
+  - text: Start child
+    instruction: child
+`,
+      }, NOW);
+      expect(parent.ok).toBe(true);
+
+      const result = await updateInstruction(repo, 'child', {
+        yaml: `name: Child
+steps:
+  - text: Start parent
+    instruction: ${parent.ok ? parent.data.id : 'missing'}
+`,
+      }, NOW);
+
+      expect(result).toEqual({
+        ok: false,
+        error: { code: 'cyclic_reference' },
+      });
+      expect((await repo.getById('child'))?.instruction.steps[0]?.instruction).toBeUndefined();
     });
 
     it('reports not_found when the id does not exist', async () => {

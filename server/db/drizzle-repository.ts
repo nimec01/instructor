@@ -164,6 +164,14 @@ export function createDrizzleRepository(database: InstructionDatabase): Instruct
           .select()
           .from(mediaAssetsTable)
           .where(eq(mediaAssetsTable.instructionId, id));
+        const references = await tx
+          .select({ instructionId: instructionStepsTable.instructionId })
+          .from(instructionStepsTable)
+          .where(eq(instructionStepsTable.instruction, id))
+          .limit(1);
+        if (references.length > 0)
+          return { deleted: false, objectKeys: [], inUse: true };
+
         const result = await tx.delete(instructionsTable).where(eq(instructionsTable.id, id));
 
         if (result.rowsAffected === 0) {
@@ -214,6 +222,7 @@ function rowToRecord(row: InstructionRow, stepRows: InstructionStepRow[]): Instr
     tags: row.tags,
     stepCount: row.stepCount,
     estimatedDuration: row.estimatedDuration,
+    allowReference: row.allowReference,
     createdAt: row.createdAt,
     updatedAt: row.updatedAt,
   };
@@ -232,6 +241,7 @@ function recordToRow(record: InstructionRecord): InstructionRow {
       : null,
     stepCount: record.stepCount,
     estimatedDuration: record.estimatedDuration ?? null,
+    allowReference: record.allowReference ?? false,
     createdAt: toDate(record.createdAt),
     updatedAt: toDate(record.updatedAt),
   };
@@ -248,6 +258,7 @@ function recordToUpdate(record: InstructionRecord) {
       : null,
     stepCount: record.stepCount,
     estimatedDuration: record.estimatedDuration ?? null,
+    allowReference: record.allowReference ?? false,
     updatedAt: toDate(record.updatedAt),
   };
 }
