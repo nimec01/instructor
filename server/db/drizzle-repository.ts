@@ -9,6 +9,17 @@ import { serializeInstruction } from '../../app/lib/instruction/yaml';
 import { instructionStepsToRows } from './instruction-step-rows';
 import { instructionsTable, instructionStepsTable, mediaAssetsTable } from './schema';
 
+let instructionWriteQueue: Promise<void> = Promise.resolve();
+
+function serializeInstructionWrite<T>(operation: () => Promise<T>): Promise<T> {
+  const result = instructionWriteQueue.then(operation);
+  instructionWriteQueue = result.then(
+    () => undefined,
+    () => undefined,
+  );
+  return result;
+}
+
 export function createDrizzleRepository(database: InstructionDatabase): InstructionRepository {
   return {
     async list(): Promise<InstructionRecord[]> {
@@ -77,7 +88,7 @@ export function createDrizzleRepository(database: InstructionDatabase): Instruct
         ...new Set(options.assetIds),
       ];
 
-      return database.transaction(async (tx) => {
+      return serializeInstructionWrite(() => database.transaction(async (tx) => {
         const assets = assetIds.length > 0
           ? await tx.select().from(mediaAssetsTable).where(inArray(mediaAssetsTable.id, assetIds))
           : [];
@@ -87,6 +98,35 @@ export function createDrizzleRepository(database: InstructionDatabase): Instruct
             ok: false as const,
             code: 'media_invalid' as const,
           };
+        }
+
+        const pendingReferences = record.instruction.steps
+          .map(step => step.instruction)
+          .filter((id): id is string => Boolean(id));
+        const visitedReferences = new Set([record.id]);
+        while (pendingReferences.length > 0) {
+          if (pendingReferences.includes(record.id)) {
+            return {
+              ok: false as const,
+              code: 'cyclic_reference' as const,
+            };
+          }
+
+          const batch = [
+            ...new Set(pendingReferences.splice(0, 500)),
+          ]
+            .filter(id => !visitedReferences.has(id));
+          if (batch.length === 0)
+            continue;
+          batch.forEach(id => visitedReferences.add(id));
+
+          const nestedRows = await tx
+            .select({ instruction: instructionStepsTable.instruction })
+            .from(instructionStepsTable)
+            .where(inArray(instructionStepsTable.instructionId, batch));
+          pendingReferences.push(...nestedRows
+            .map(row => row.instruction)
+            .filter((id): id is string => Boolean(id)));
         }
 
         if (options.mode === 'create') {
@@ -149,7 +189,7 @@ export function createDrizzleRepository(database: InstructionDatabase): Instruct
           record,
           cleanupObjectKeys,
         };
-      });
+      }));
     },
 
     async delete(id: string): Promise<boolean> {

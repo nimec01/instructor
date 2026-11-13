@@ -190,6 +190,41 @@ steps:
     expect((await getInstruction(repository, child.data.id)).ok).toBe(true);
   });
 
+  it('prevents concurrent saves from creating a reference cycle', async () => {
+    const { repository } = await createStore();
+    const first = await createInstruction(repository, {
+      yaml: 'name: First\nsteps:\n  - text: First step\n',
+    });
+    const second = await createInstruction(repository, {
+      yaml: 'name: Second\nsteps:\n  - text: Second step\n',
+    });
+    expect(first.ok && second.ok).toBe(true);
+    if (!first.ok || !second.ok)
+      return;
+
+    const updates = await Promise.all([
+      updateInstruction(repository, first.data.id, {
+        yaml: `name: First\nsteps:\n  - text: Start second\n    instruction: ${second.data.id}\n`,
+      }),
+      updateInstruction(repository, second.data.id, {
+        yaml: `name: Second\nsteps:\n  - text: Start first\n    instruction: ${first.data.id}\n`,
+      }),
+    ]);
+    expect(updates.filter(result => !result.ok).map(result => result.error.code)).toEqual([
+      'cyclic_reference',
+    ]);
+
+    const firstReloaded = await getInstruction(repository, first.data.id);
+    const secondReloaded = await getInstruction(repository, second.data.id);
+    expect(firstReloaded.ok && secondReloaded.ok).toBe(true);
+    if (firstReloaded.ok && secondReloaded.ok) {
+      expect(
+        firstReloaded.data.instruction.steps[0]?.instruction === second.data.id
+        && secondReloaded.data.instruction.steps[0]?.instruction === first.data.id,
+      ).toBe(false);
+    }
+  });
+
   it('can reapply schema migrations without error', async () => {
     const { database } = await createStore();
 

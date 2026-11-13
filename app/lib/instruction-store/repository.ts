@@ -33,7 +33,7 @@ export interface InstructionRepository {
     cleanupObjectKeys: string[];
   } | {
     ok: false;
-    code: 'not_found' | 'media_invalid';
+    code: 'not_found' | 'media_invalid' | 'cyclic_reference';
   }>;
   deleteWithMedia?: (id: string) => Promise<{
     deleted: boolean;
