@@ -90,6 +90,28 @@ describe('instruction service', () => {
       }
     });
 
+    it('includes referenced instruction timestamps when creating', async () => {
+      const childTimestamp = new Date(NOW.getTime() + 100);
+      const child = await createInstruction(repo, {
+        id: 'child',
+        allowReference: true,
+        yaml: 'name: Child\nsteps:\n  - text: Child step',
+      }, childTimestamp);
+      expect(child.ok).toBe(true);
+      if (!child.ok)
+        return;
+
+      const parent = await createInstruction(repo, {
+        id: 'parent',
+        yaml: 'name: Parent\nsteps:\n  - text: Start child\n    instruction: child',
+      }, NOW);
+
+      expect(parent.ok).toBe(true);
+      if (parent.ok) {
+        expect(parent.data.cascadingUpdatedAt).toEqual(childTimestamp);
+      }
+    });
+
     it('reports missing_yaml when the yaml is absent', async () => {
       const result = await createInstruction(repo, { yaml: '' }, NOW);
 

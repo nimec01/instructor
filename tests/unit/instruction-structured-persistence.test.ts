@@ -306,6 +306,32 @@ steps:
     expect(retainedParent.ok && retainedParent.data.instruction.steps[1]?.instruction).toBe(child.data.id);
   });
 
+  it('initializes a new instruction from newer referenced timestamps', async () => {
+    const { repository } = await createStore();
+    const now = new Date('2026-03-01T00:00:00.000Z');
+    const childTimestamp = new Date(now.getTime() + 100);
+    const child = await createInstruction(repository, {
+      yaml: 'name: Child\nsteps:\n  - text: Child step\n',
+      allowReference: true,
+    }, childTimestamp);
+    expect(child.ok).toBe(true);
+    if (!child.ok)
+      return;
+
+    const parent = await createInstruction(repository, {
+      yaml: `name: Parent
+steps:
+  - text: Start child
+    instruction: ${child.data.id}
+`,
+    }, now);
+
+    expect(parent.ok).toBe(true);
+    if (parent.ok) {
+      expect(parent.data.cascadingUpdatedAt).toEqual(childTimestamp);
+    }
+  });
+
   it('prevents concurrent saves from creating a reference cycle', async () => {
     const { repository } = await createStore();
     const first = await createInstruction(repository, {

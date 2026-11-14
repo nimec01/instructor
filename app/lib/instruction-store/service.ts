@@ -3,7 +3,7 @@ import type { InstructionRepository } from './repository';
 import type { InstructionRecord } from './types';
 import { v7 as uuidv7 } from 'uuid';
 import { parseInstruction, serializeInstruction } from '../instruction/yaml';
-import { nextCascadingTimestamp } from './cascading-timestamp';
+import { latestCascadingTimestamp, nextCascadingTimestamp } from './cascading-timestamp';
 import { extractInstructionMetadata } from './metadata';
 
 export interface CreateInstructionInput {
@@ -44,6 +44,10 @@ export type StoreResult<T>
 
 type ParsedYaml = { ok: true; instruction: Instruction } | { ok: false; code: StoreErrorCode };
 type NestedInstructionError = Extract<StoreErrorCode, 'unresolved_reference' | 'invalid_nested_instruction'>;
+type NestedInstructionValidationError = NestedInstructionError | 'reference_permission_denied' | 'cyclic_reference';
+type NestedInstructionValidationResult
+  = { ok: true; referencedTimestamps: Array<Date | string> }
+    | { ok: false; code: NestedInstructionValidationError };
 
 function parseYamlForWrite(yaml: string): ParsedYaml {
   if (yaml.length === 0) {
@@ -68,7 +72,7 @@ async function validateNestedInstructions(
   repository: InstructionRepository,
   instruction: Instruction,
   rootId: string,
-): Promise<NestedInstructionError | 'reference_permission_denied' | 'cyclic_reference' | null> {
+): Promise<NestedInstructionValidationResult> {
   const pending = instruction.steps
     .map(step => step.instruction)
     .filter((id): id is string => Boolean(id))
@@ -76,6 +80,7 @@ async function validateNestedInstructions(
     .map(id => ({ id, exiting: false }));
   const visitingIds = new Set([rootId]);
   const resolvedIds = new Set<string>();
+  const referencedTimestamps = new Map<string, Date | string>();
 
   while (pending.length > 0) {
     const current = pending.pop()!;
@@ -86,7 +91,7 @@ async function validateNestedInstructions(
     }
 
     if (visitingIds.has(current.id))
-      return 'cyclic_reference';
+      return { ok: false, code: 'cyclic_reference' };
     if (resolvedIds.has(current.id))
       continue;
 
@@ -100,11 +105,12 @@ async function validateNestedInstructions(
           return { status: 'allowed' as const, record };
         });
     if (access.status === 'not_found' || access.status === 'deleted') {
-      return 'unresolved_reference';
+      return { ok: false, code: 'unresolved_reference' };
     }
     if (access.status === 'forbidden')
-      return 'reference_permission_denied';
+      return { ok: false, code: 'reference_permission_denied' };
 
+    referencedTimestamps.set(current.id, access.record.cascadingUpdatedAt);
     visitingIds.add(current.id);
     pending.push({ id: current.id, exiting: true });
     const children = access.record.instruction.steps
@@ -114,7 +120,12 @@ async function validateNestedInstructions(
     pending.push(...children.map(id => ({ id, exiting: false })));
   }
 
-  return null;
+  return {
+    ok: true,
+    referencedTimestamps: [
+      ...referencedTimestamps.values(),
+    ],
+  };
 }
 
 async function saveInstructionRecord(
@@ -125,13 +136,17 @@ async function saveInstructionRecord(
   assetIds: string[],
   draftId?: string,
 ): Promise<{ ok: true; record: InstructionRecord; cleanupObjectKeys: string[] } | { ok: false; code: StoreErrorCode }> {
-  const nestedError = await validateNestedInstructions(repository, instruction, record.id);
-  if (nestedError) {
-    return { ok: false, code: nestedError };
+  const validation = await validateNestedInstructions(repository, instruction, record.id);
+  if (!validation.ok) {
+    return { ok: false, code: validation.code };
   }
+  const recordToSave = {
+    ...record,
+    cascadingUpdatedAt: latestCascadingTimestamp(record.cascadingUpdatedAt, validation.referencedTimestamps),
+  };
 
   if (repository.saveWithMedia) {
-    return repository.saveWithMedia(record, { mode, assetIds, draftId });
+    return repository.saveWithMedia(recordToSave, { mode, assetIds, draftId });
   }
 
   if (assetIds.length > 0) {
@@ -139,8 +154,8 @@ async function saveInstructionRecord(
   }
 
   const saved = mode === 'create'
-    ? await repository.create(record)
-    : await repository.update(record);
+    ? await repository.create(recordToSave)
+    : await repository.update(recordToSave);
 
   if (!saved)
     return { ok: false, code: 'not_found' };

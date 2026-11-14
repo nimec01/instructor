@@ -5,7 +5,7 @@ import type { InstructionDatabase } from './client';
 import type { InstructionRow, InstructionStepRow, MediaAssetRow } from './schema';
 import { and, asc, eq, inArray, isNull } from 'drizzle-orm';
 import { createCascadingTimestampPropagationPlan } from '../../app/lib/instruction-store/ancestor-propagation';
-import { nextCascadingTimestamp, nextCascadingTimestampAfterReferences } from '../../app/lib/instruction-store/cascading-timestamp';
+import { latestCascadingTimestamp, nextCascadingTimestamp, nextCascadingTimestampAfterReferences } from '../../app/lib/instruction-store/cascading-timestamp';
 import { DurationString, InstructionYamlSchema, MediaAssetIdSchema } from '../../app/lib/instruction/schema';
 import { serializeInstruction } from '../../app/lib/instruction/yaml';
 import { instructionStepsToRows } from './instruction-step-rows';
@@ -111,9 +111,13 @@ export function createDrizzleRepository(database: InstructionDatabase): Instruct
     if (!current)
       return null;
 
+    const recordWithReferenceTimestamps = await includeReferenceTimestamps(tx, record);
     const updatedRecord = {
-      ...record,
-      cascadingUpdatedAt: nextCascadingTimestamp(current.cascadingUpdatedAt, record.cascadingUpdatedAt),
+      ...recordWithReferenceTimestamps,
+      cascadingUpdatedAt: nextCascadingTimestamp(
+        current.cascadingUpdatedAt,
+        recordWithReferenceTimestamps.cascadingUpdatedAt,
+      ),
     };
     const result = await tx
       .update(instructionsTable)
@@ -130,6 +134,31 @@ export function createDrizzleRepository(database: InstructionDatabase): Instruct
     await tx.insert(instructionStepsTable).values(instructionStepsToRows(record.id, record.instruction.steps));
     await updateCascadingAncestors(tx, record.id, updatedRecord.cascadingUpdatedAt);
     return updatedRecord;
+  }
+
+  async function includeReferenceTimestamps(
+    tx: InstructionTransaction,
+    record: InstructionRecord,
+  ): Promise<InstructionRecord> {
+    const referencedIds = [
+      ...new Set(record.instruction.steps
+        .map(step => step.instruction)
+        .filter((id): id is string => Boolean(id))),
+    ];
+    if (referencedIds.length === 0)
+      return record;
+
+    const referencedRows = await tx
+      .select({ cascadingUpdatedAt: instructionsTable.cascadingUpdatedAt })
+      .from(instructionsTable)
+      .where(inArray(instructionsTable.id, referencedIds));
+    return {
+      ...record,
+      cascadingUpdatedAt: latestCascadingTimestamp(
+        record.cascadingUpdatedAt,
+        referencedRows.map(row => row.cascadingUpdatedAt),
+      ),
+    };
   }
 
   async function getActiveRecord(id: string): Promise<InstructionRecord | null> {
@@ -337,7 +366,8 @@ export function createDrizzleRepository(database: InstructionDatabase): Instruct
 
         let savedRecord = record;
         if (options.mode === 'create') {
-          await tx.insert(instructionsTable).values(recordToRow(record));
+          savedRecord = await includeReferenceTimestamps(tx, record);
+          await tx.insert(instructionsTable).values(recordToRow(savedRecord));
           await tx.insert(instructionStepsTable).values(instructionStepsToRows(record.id, record.instruction.steps));
         } else {
           const updatedRecord = await updateInstructionRecord(tx, record);

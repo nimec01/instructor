@@ -18,6 +18,17 @@ export function nextCascadingTimestampAfterReferences(
   return nextCascadingTimestamp(current, new Date(latestReferenceTimestamp));
 }
 
+export function latestCascadingTimestamp(
+  current: Date | string,
+  referenceTimestamps: readonly (Date | string)[],
+): Date {
+  const latestTimestamp = referenceTimestamps.reduce(
+    (latest, timestamp) => Math.max(latest, toMilliseconds(timestamp)),
+    toMilliseconds(current),
+  );
+  return new Date(latestTimestamp);
+}
+
 function toMilliseconds(value: Date | string): number {
   return value instanceof Date
     ? value.getTime()

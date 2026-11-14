@@ -1,7 +1,7 @@
 import type { InstructionRepository } from './repository';
 import type { InstructionRecord } from './types';
 import { createCascadingTimestampPropagationPlan } from './ancestor-propagation';
-import { nextCascadingTimestamp, nextCascadingTimestampAfterReferences } from './cascading-timestamp';
+import { latestCascadingTimestamp, nextCascadingTimestamp, nextCascadingTimestampAfterReferences } from './cascading-timestamp';
 
 /**
  * In-memory implementation used as the default driver in unit tests and as a
@@ -48,8 +48,9 @@ export class MemoryInstructionRepository implements InstructionRepository {
   }
 
   async create(record: InstructionRecord): Promise<InstructionRecord> {
-    this.records.set(record.id, record);
-    return record;
+    const saved = this.includeReferenceTimestamps(record);
+    this.records.set(saved.id, saved);
+    return saved;
   }
 
   async update(record: InstructionRecord): Promise<InstructionRecord | null> {
@@ -58,16 +59,28 @@ export class MemoryInstructionRepository implements InstructionRepository {
       return null;
     }
 
-    const updated = {
+    const updated = this.includeReferenceTimestamps({
       ...record,
       cascadingUpdatedAt: nextCascadingTimestamp(
         existing.cascadingUpdatedAt,
         record.cascadingUpdatedAt,
       ),
-    };
+    });
     this.records.set(record.id, updated);
     await this.updateReferringAncestors(record.id, updated.cascadingUpdatedAt);
     return updated;
+  }
+
+  private includeReferenceTimestamps(record: InstructionRecord): InstructionRecord {
+    const referencedTimestamps = record.instruction.steps
+      .map(step => step.instruction)
+      .filter((id): id is string => Boolean(id))
+      .map(id => this.records.get(id)?.cascadingUpdatedAt)
+      .filter((timestamp): timestamp is Date | string => timestamp !== undefined);
+    return {
+      ...record,
+      cascadingUpdatedAt: latestCascadingTimestamp(record.cascadingUpdatedAt, referencedTimestamps),
+    };
   }
 
   async delete(id: string): Promise<boolean> {
