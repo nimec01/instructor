@@ -48,10 +48,13 @@ test('a signed-in non-admin sees account controls instead of the sign-in link', 
     expect(signInResponse.status(), await signInResponse.text()).toBe(200);
     const page = await userContext.newPage();
 
-    await page.goto('/', { waitUntil: 'domcontentloaded' });
-    await expect(page.getByText('account_user', { exact: true })).toBeVisible();
-    await expect(page.getByRole('button', { name: 'Sign out' })).toBeVisible();
-    await expect(page.getByRole('link', { name: 'Sign in' })).toHaveCount(0);
+    await page.goto('/', { waitUntil: 'networkidle' });
+    await expect(page.getByRole('button', { name: 'Account menu' })).toContainText(username.slice(0, 2).toUpperCase());
+    await page.getByRole('button', { name: 'Account menu' }).click();
+    const accountMenu = page.getByRole('navigation', { name: 'Account menu' });
+    await expect(accountMenu.getByRole('link', { name: 'Account settings' })).toBeVisible();
+    await expect(accountMenu.getByRole('button', { name: 'Sign out' })).toBeVisible();
+    await expect(accountMenu.getByRole('link', { name: 'Sign in' })).toHaveCount(0);
   } finally {
     await adminContext.close();
     await userContext.close();

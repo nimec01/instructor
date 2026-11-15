@@ -28,7 +28,8 @@
     "collapseSidebar": "Seitenleiste einklappen",
     "expandSidebar": "Seitenleiste ausklappen",
     "openNavigationMenu": "Navigationsmenü öffnen",
-    "closeNavigationMenu": "Navigationsmenü schließen"
+    "closeNavigationMenu": "Navigationsmenü schließen",
+    "accountMenu": "Kontomenü"
   },
   "auth": {
     "signIn": "Anmelden",

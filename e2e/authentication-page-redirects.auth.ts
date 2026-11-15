@@ -79,7 +79,10 @@ test('redirects signed-in users from authentication pages', async ({ browser }) 
     }
     expect(hydrationWarnings).toEqual([]);
 
-    await page.getByRole('button', { name: /Sign out|Abmelden/ }).click();
+    await page.getByRole('button', { name: /Account menu|Kontomenü/ }).click();
+    await page.getByRole('navigation', { name: /Account menu|Kontomenü/ })
+      .getByRole('button', { name: /Sign out|Abmelden/ })
+      .click();
     await expect(page).toHaveURL(/\/(?:de\/)?login$/);
     await page.locator('input[name="username"]').fill('redirect_admin');
     await page.locator('input[name="password"]').fill('a-safe-e2e-password');

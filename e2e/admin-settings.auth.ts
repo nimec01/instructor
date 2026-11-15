@@ -30,9 +30,15 @@ test('provides an administrator settings hub and redirects non-administrators', 
 
     const adminPage = await adminContext.newPage();
     await adminPage.goto('/instructions', { waitUntil: 'networkidle' });
-    await expect(adminPage.getByRole('link', { name: 'Administrator settings' })).toHaveAttribute('href', '/admin');
+    await adminPage.getByRole('button', { name: 'Account menu' }).click();
+    await expect(
+      adminPage.getByRole('navigation', { name: 'Account menu' }).getByRole('link', { name: 'Administrator settings' }),
+    ).toHaveAttribute('href', '/admin');
     await adminPage.goto('/de/instructions', { waitUntil: 'networkidle' });
-    await expect(adminPage.getByRole('link', { name: 'Administrator-Einstellungen' })).toHaveAttribute('href', '/de/admin');
+    await adminPage.getByRole('button', { name: 'Kontomenü' }).click();
+    await expect(
+      adminPage.getByRole('navigation', { name: 'Kontomenü' }).getByRole('link', { name: 'Administrator-Einstellungen' }),
+    ).toHaveAttribute('href', '/de/admin');
 
     await adminPage.goto('/admin', { waitUntil: 'networkidle' });
     await expect(adminPage.getByRole('heading', { name: 'Administrator settings' })).toBeVisible();

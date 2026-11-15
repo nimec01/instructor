@@ -29,7 +29,8 @@ test('hydrates the landing page consistently for a signed-in user', async ({ pag
   await page.getByLabel('Benutzername').fill(username);
   await page.getByLabel('Passwort').fill(password);
   await page.getByRole('button', { name: 'Anmelden' }).click();
-  await expect(page.getByRole('button', { name: 'Abmelden' })).toBeVisible();
+  await page.getByRole('button', { name: 'Kontomenü' }).click();
+  await expect(page.getByRole('navigation', { name: 'Kontomenü' }).getByRole('button', { name: 'Abmelden' })).toBeVisible();
 
   const accountsResponse = await page.request.get('/api/auth/list-accounts');
   const linkedAccounts = await accountsResponse.json() as Array<{ providerId: string }>;
@@ -43,7 +44,8 @@ test('hydrates the landing page consistently for a signed-in user', async ({ pag
   for (const path of ['/', '/de/']) {
     hydrationWarnings.length = 0;
     await page.goto(path, { waitUntil: 'networkidle' });
-    await expect(page.getByRole('button', { name: 'Abmelden' })).toBeVisible();
+    await page.getByRole('button', { name: 'Kontomenü' }).click();
+    await expect(page.getByRole('navigation', { name: 'Kontomenü' }).getByRole('button', { name: 'Abmelden' })).toBeVisible();
     await expect(page.getByRole('button').filter({ hasText: unlinkedProvider.name })).toBeVisible();
     expect(hydrationWarnings).toEqual([]);
   }

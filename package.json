@@ -30,7 +30,7 @@
     "test:unit": "vitest run --passWithNoTests --silent=passed-only",
     "test:unit:watch": "vitest",
     "test:e2e": "tsx e2e/run-e2e.ts",
-    "test:auth-e2e": "tsx e2e/run-auth-e2e.ts && tsx e2e/run-oidc-account-controls-e2e.ts && tsx e2e/run-account-settings-e2e.ts && tsx e2e/run-ownership-e2e.ts && tsx e2e/run-auth-gate-e2e.ts && tsx e2e/run-auth-page-redirects-e2e.ts && tsx e2e/run-sharing-groups-e2e.ts && tsx e2e/run-instruction-sharing-e2e.ts && tsx e2e/run-instruction-group-sharing-e2e.ts && tsx e2e/run-instruction-sharing-gate-e2e.ts && tsx e2e/run-admin-settings-e2e.ts && tsx e2e/run-user-lifecycle-e2e.ts",
+    "test:auth-e2e": "tsx e2e/run-auth-e2e.ts && tsx e2e/run-oidc-account-controls-e2e.ts && tsx e2e/run-account-settings-e2e.ts && tsx e2e/run-ownership-e2e.ts && tsx e2e/run-auth-gate-e2e.ts && tsx e2e/run-auth-page-redirects-e2e.ts && tsx e2e/run-account-menu-e2e.ts && tsx e2e/run-sharing-groups-e2e.ts && tsx e2e/run-instruction-sharing-e2e.ts && tsx e2e/run-instruction-group-sharing-e2e.ts && tsx e2e/run-instruction-sharing-gate-e2e.ts && tsx e2e/run-admin-settings-e2e.ts && tsx e2e/run-user-lifecycle-e2e.ts",
     "test:instruction-group-sharing-e2e": "tsx e2e/run-instruction-group-sharing-e2e.ts",
     "test:admin-settings-e2e": "tsx e2e/run-admin-settings-e2e.ts",
     "test:sharing-groups-e2e": "tsx e2e/run-sharing-groups-e2e.ts",

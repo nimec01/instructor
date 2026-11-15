@@ -28,7 +28,8 @@
     "collapseSidebar": "Collapse sidebar",
     "expandSidebar": "Expand sidebar",
     "openNavigationMenu": "Open navigation menu",
-    "closeNavigationMenu": "Close navigation menu"
+    "closeNavigationMenu": "Close navigation menu",
+    "accountMenu": "Account menu"
   },
   "auth": {
     "signIn": "Sign in",

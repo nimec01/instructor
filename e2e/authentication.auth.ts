@@ -33,12 +33,15 @@ test('bootstraps the first administrator and supports username sign-in and sign-
   });
   expect(registrationResponse.status()).toBe(403);
 
-  await page.getByRole('button', { name: 'Sign out' }).click();
+  await page.getByRole('button', { name: 'Account menu' }).click();
+  await page.getByRole('navigation', { name: 'Account menu' })
+    .getByRole('button', { name: 'Sign out' })
+    .click();
   await expect(page).toHaveURL(/\/login$/);
 
   await page.getByLabel('Username').fill(username);
   await page.getByLabel('Password', { exact: true }).fill(password);
   await page.getByRole('button', { name: 'Sign in' }).click();
   await expect(page).toHaveURL('/instructions');
-  await expect(page.getByText('E2E Administrator')).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Account menu' })).toContainText(username.slice(0, 2).toUpperCase());
 });
