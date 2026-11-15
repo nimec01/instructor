@@ -8,7 +8,7 @@ import { loadPlaybackData } from '~/lib/playback/load';
 import { createLocalStorage } from '~/lib/playback/local-storage';
 import { loadPlaybackSession } from '~/lib/playback/session-validation';
 
-definePageMeta({ layout: 'app-shell', navigationSection: 'instructions' });
+definePageMeta({ layout: false, navigationSection: 'instructions' });
 
 const route = useRoute();
 const { t } = useI18n();
