@@ -18,6 +18,15 @@ test('shows link failure guidance for a marked provider-link callback', async ({
 
 test('does not offer to link the OIDC provider used to sign in', async ({ page }) => {
   await page.goto('/login', { waitUntil: 'networkidle' });
+  await page.getByRole('button', { name: 'Account menu' }).click();
+  const accountMenu = page.getByRole('navigation', { name: 'Account menu' });
+  await expect(accountMenu.getByRole('link', { name: 'Create account' })).toHaveAttribute(
+    'href',
+    '/login?createAccount=1',
+  );
+  await page.goto('/login?createAccount=1', { waitUntil: 'networkidle' });
+  await expect(page).toHaveURL('/login?createAccount=1');
+
   await page.getByLabel('Display name').fill('OIDC User');
   await page.getByLabel('Username').fill('oidc_user');
   await page.getByLabel('First-account setup token').fill('e2e-bootstrap-token');

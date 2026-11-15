@@ -122,8 +122,13 @@ async function signOut() {
             {{ t('auth.signIn') }}
           </NuxtLink>
         </li>
-        <li v-if="!session?.user && authConfig.registrationAvailable && authConfig.usernamePasswordEnabled">
-          <NuxtLink :to="localePath('/register')" @click="closeMenu">
+        <li v-if="!session?.user && authConfig.registrationAvailable">
+          <NuxtLink
+            :to="localePath(authConfig.usernamePasswordEnabled
+              ? '/register'
+              : { path: '/login', query: { createAccount: '1' } })"
+            @click="closeMenu"
+          >
             {{ t('auth.createAccount') }}
           </NuxtLink>
         </li>

@@ -22,10 +22,17 @@ const submitting = ref(false);
 const oidcErrorMessage = ref('');
 const oidcSubmittingProvider = ref('');
 const selectedProviderId = ref(authConfig.value?.oidcProviders?.[0]?.providerId ?? '');
-const oidcRegistrationMode = ref(authConfig.value?.bootstrapRequired ?? false);
+const oidcRegistrationMode = ref(Boolean(
+  authConfig.value?.bootstrapRequired
+  || (route.query.createAccount === '1' && authConfig.value?.registrationAvailable),
+));
 const oidcUsername = ref('');
 const oidcDisplayName = ref('');
 const bootstrapToken = ref('');
+watch(() => route.query.createAccount, (createAccount) => {
+  if (createAccount === '1' && authConfig.value?.registrationAvailable)
+    oidcRegistrationMode.value = true;
+});
 const oidcVerificationMessage = computed(() => getOidcVerificationMessage(
   route.query.verification,
   key => t(key),
