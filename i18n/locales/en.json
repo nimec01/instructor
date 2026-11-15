@@ -22,7 +22,13 @@
     "duplicate": "Duplicate",
     "skipToContent": "Skip to content",
     "sharingGroups": "Sharing Groups",
-    "groupSettings": "Group settings"
+    "groupSettings": "Group settings",
+    "instructionOverview": "Instruction overview",
+    "primaryNavigation": "Primary navigation",
+    "collapseSidebar": "Collapse sidebar",
+    "expandSidebar": "Expand sidebar",
+    "openNavigationMenu": "Open navigation menu",
+    "closeNavigationMenu": "Close navigation menu"
   },
   "auth": {
     "signIn": "Sign in",

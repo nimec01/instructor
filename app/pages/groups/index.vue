@@ -1,6 +1,10 @@
 <script setup lang="ts">
 import type { SharingGroupSummary } from '~/lib/sharing-groups';
 
+definePageMeta({
+  layout: 'app-shell',
+});
+
 const { t } = useI18n();
 const localePath = useLocalePath();
 

@@ -2,6 +2,10 @@
 import type { SharingGroupDetails, SharingGroupMember, SharingGroupRole } from '~/lib/sharing-groups';
 import { getSharingGroupErrorMessage } from '~/lib/sharing-groups';
 
+definePageMeta({
+  layout: 'app-shell',
+});
+
 interface GroupDeletionImpact {
   group: { id: string; name: string };
   members: Array<{ username: string; name: string }>;

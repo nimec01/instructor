@@ -22,7 +22,13 @@
     "duplicate": "Duplizieren",
     "skipToContent": "Zum Inhalt springen",
     "sharingGroups": "Freigabegruppen",
-    "groupSettings": "Gruppeneinstellungen"
+    "groupSettings": "Gruppeneinstellungen",
+    "instructionOverview": "Anleitungsübersicht",
+    "primaryNavigation": "Hauptnavigation",
+    "collapseSidebar": "Seitenleiste einklappen",
+    "expandSidebar": "Seitenleiste ausklappen",
+    "openNavigationMenu": "Navigationsmenü öffnen",
+    "closeNavigationMenu": "Navigationsmenü schließen"
   },
   "auth": {
     "signIn": "Anmelden",

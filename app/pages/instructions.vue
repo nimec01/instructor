@@ -4,11 +4,11 @@ import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue';
 import IconCopy from '~icons/tabler/copy';
 import IconPencil from '~icons/tabler/pencil';
 import IconPlayerPlay from '~icons/tabler/player-play';
-import IconPlus from '~icons/tabler/plus';
 import IconSearch from '~icons/tabler/search';
 import { buildSummaries, DURATION_RANGES, filterSummaries } from '~/composables/use-instructions';
 
 definePageMeta({
+  layout: 'app-shell',
   key: route => route.path,
 });
 
@@ -209,24 +209,6 @@ function canDuplicate(summary: InstructionSummary): boolean {
 
 <template>
   <div class="min-h-screen bg-base-100">
-    <div class="navbar bg-base-200 px-6!">
-      <div class="navbar-start">
-        <h1 class="text-xl font-bold">
-          {{ t('app.instructions') }}
-        </h1>
-      </div>
-      <div class="navbar-end gap-2">
-        <LocaleSwitcher />
-        <NuxtLink v-if="session?.user" :to="localePath('/groups')" class="btn btn-ghost btn-sm">
-          {{ t('app.sharingGroups') }}
-        </NuxtLink>
-        <NuxtLink v-if="canCreateInstruction" :to="localePath('/instruction/new')" class="btn btn-primary btn-sm">
-          <IconPlus class="h-4 w-4" />
-          {{ t('app.newInstruction') }}
-        </NuxtLink>
-      </div>
-    </div>
-
     <main id="main-content" class="p-6">
       <!-- Filter bar -->
       <div v-if="records && records.length > 0" class="mb-4 flex flex-col gap-2 sm:flex-row">
