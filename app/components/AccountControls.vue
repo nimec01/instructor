@@ -160,7 +160,7 @@ async function linkProvider(providerId: string) {
       >
         {{ t('adminUsers.title') }}
       </NuxtLink>
-      <NuxtLink v-else :to="localePath('/login')" class="btn btn-ghost btn-sm">
+      <NuxtLink v-if="!session?.user" :to="localePath('/login')" class="btn btn-ghost btn-sm">
         {{ t('auth.signIn') }}
       </NuxtLink>
       <NuxtLink

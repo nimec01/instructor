@@ -33,6 +33,31 @@ async function signInAsAdmin(context: import('@playwright/test').BrowserContext)
   expect(response.status(), await response.text()).toBe(200);
 }
 
+test('a signed-in non-admin sees account controls instead of the sign-in link', async ({ browser }) => {
+  const suffix = Date.now();
+  const adminContext = await browser.newContext();
+  const userContext = await browser.newContext();
+
+  try {
+    await registerUser(adminContext, 'account_admin', suffix, true);
+    const username = await registerUser(userContext, 'account_user', suffix);
+    const signInResponse = await userContext.request.post('/api/auth/sign-in/username', {
+      headers: { Origin: 'http://localhost:3000' },
+      data: { username, password: 'a-safe-e2e-password' },
+    });
+    expect(signInResponse.status(), await signInResponse.text()).toBe(200);
+    const page = await userContext.newPage();
+
+    await page.goto('/', { waitUntil: 'domcontentloaded' });
+    await expect(page.getByText('account_user', { exact: true })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Sign out' })).toBeVisible();
+    await expect(page.getByRole('link', { name: 'Sign in' })).toHaveCount(0);
+  } finally {
+    await adminContext.close();
+    await userContext.close();
+  }
+});
+
 test('instance administrators can suspend and reactivate a User', async ({ browser }) => {
   const suffix = Date.now();
   const adminContext = await browser.newContext();
