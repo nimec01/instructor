@@ -85,7 +85,7 @@ test('confirms before discarding unsaved changes in the new editor', async ({ pa
   await page.getByRole('button', { name: 'Back' }).click();
   const acceptConfirmation = await acceptDialog;
   expect(acceptConfirmation.type).toBe('confirm');
-  await expect(page).toHaveURL('/');
+  await expect(page).toHaveURL('/instructions');
 });
 
 test('confirms before reloading the new editor with unsaved changes', async ({ page }) => {

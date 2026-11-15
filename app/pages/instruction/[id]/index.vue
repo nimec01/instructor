@@ -110,7 +110,7 @@ useHead({
         <div class="alert alert-error max-w-md">
           <span>{{ error }}</span>
         </div>
-        <NuxtLink :to="localePath('/')" class="btn btn-ghost self-start">
+        <NuxtLink :to="localePath('/instructions')" class="btn btn-ghost self-start">
           {{ t('app.backToInstructions') }}
         </NuxtLink>
       </div>
@@ -131,7 +131,7 @@ useHead({
       :instruction-id="id"
       :instruction-cascading-updated-at="instructionCascadingUpdatedAt"
       :resume-invalidation-reason="resumeInvalidationReason"
-      @exit="$router.push(localePath('/'))"
+      @exit="$router.push(localePath('/instructions'))"
     />
   </main>
 </template>

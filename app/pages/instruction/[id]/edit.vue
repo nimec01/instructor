@@ -297,7 +297,7 @@ async function handleDelete() {
     await $fetch(`/api/instructions/${id.value}`, { method: 'DELETE' });
     deleteModal.value?.close();
     editor.markClean();
-    router.push(localePath('/'));
+    router.push(localePath('/instructions'));
   } catch (e) {
     deleteError.value = e instanceof Error
       ? e.message

@@ -59,16 +59,16 @@ test('redirects signed-in users from authentication pages', async ({ browser }) 
     await page.getByLabel('Password', { exact: true }).fill('a-safe-e2e-password');
     await page.getByLabel('Repeat password').fill('a-safe-e2e-password');
     await page.getByRole('button', { name: 'Create account' }).click();
-    await expect(page).toHaveURL('/');
+    await expect(page).toHaveURL('/instructions');
 
     await page.goBack();
-    await expect(page).toHaveURL('/');
+    await expect(page).toHaveURL('/instructions');
 
     for (const [path, landingPath] of [
-      ['/login', '/'],
-      ['/register', '/'],
-      ['/de/login', '/de/'],
-      ['/de/register', '/de/'],
+      ['/login', '/instructions'],
+      ['/register', '/instructions'],
+      ['/de/login', '/de/instructions'],
+      ['/de/register', '/de/instructions'],
     ] as const) {
       const response = await context.request.get(path, { maxRedirects: 0 });
       expect(response.status(), path).toBe(302);
@@ -84,10 +84,10 @@ test('redirects signed-in users from authentication pages', async ({ browser }) 
     await page.locator('input[name="username"]').fill('redirect_admin');
     await page.locator('input[name="password"]').fill('a-safe-e2e-password');
     await page.locator('form button[type="submit"]').click();
-    await expect(page).toHaveURL(/\/(?:de\/?)?$/);
+    await expect(page).toHaveURL(/\/(?:de\/)?instructions$/);
 
     await page.goBack();
-    await expect(page).toHaveURL(/\/(?:de\/?)?$/);
+    await expect(page).toHaveURL(/\/(?:de\/)?instructions$/);
     expect(hydrationWarnings).toEqual([]);
   } finally {
     await context.close();

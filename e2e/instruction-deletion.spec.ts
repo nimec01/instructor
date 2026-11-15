@@ -46,7 +46,7 @@ test('removes an instruction from the overview after deletion is confirmed', asy
     await expect(dialog).toBeVisible();
     await dialog.getByRole('button', { name: 'Delete' }).click();
 
-    await expect(page).toHaveURL('/');
+    await expect(page).toHaveURL('/instructions');
     await expect(page.getByRole('heading', { name, exact: true })).toHaveCount(0);
   } finally {
     await page.request.delete(`/api/instructions/${instruction.id}`);
@@ -82,7 +82,7 @@ steps:
     await expect(dialog.getByText('Other instructions reference this instruction. They will remain, but the nested instruction will no longer be available.')).toBeVisible();
     await dialog.getByRole('button', { name: 'Delete' }).click();
 
-    await expect(page).toHaveURL('/');
+    await expect(page).toHaveURL('/instructions');
     await page.goto(`/instruction/${parent.id}`);
     await expect(page.getByText('A nested instruction has been deleted.')).toBeVisible();
   } finally {

@@ -89,7 +89,7 @@ async function deleteUser() {
 
 <template>
   <main id="main-content" class="mx-auto max-w-5xl space-y-6 p-6">
-    <NuxtLink :to="localePath('/')" class="btn btn-ghost btn-sm">
+    <NuxtLink :to="localePath('/instructions')" class="btn btn-ghost btn-sm">
       {{ t('app.backToInstructions') }}
     </NuxtLink>
     <h1 class="text-2xl font-bold">

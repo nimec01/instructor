@@ -13,7 +13,7 @@ test('bootstraps the first administrator and supports username sign-in and sign-
   await page.getByLabel('Password', { exact: true }).fill(password);
   await page.getByLabel('Repeat password').fill(password);
   await page.getByRole('button', { name: 'Create account' }).click();
-  await expect(page).toHaveURL('/');
+  await expect(page).toHaveURL('/instructions');
 
   const firstSessionResponse = await page.request.get('/api/auth/get-session');
   await expect(firstSessionResponse).toBeOK();
@@ -39,6 +39,6 @@ test('bootstraps the first administrator and supports username sign-in and sign-
   await page.getByLabel('Username').fill(username);
   await page.getByLabel('Password', { exact: true }).fill(password);
   await page.getByRole('button', { name: 'Sign in' }).click();
-  await expect(page).toHaveURL('/');
+  await expect(page).toHaveURL('/instructions');
   await expect(page.getByText('E2E Administrator')).toBeVisible();
 });

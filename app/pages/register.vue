@@ -53,7 +53,7 @@ async function register() {
       successMessage.value = t('auth.verificationSent');
     } else {
       await refreshNuxtData('auth-session');
-      await navigateTo(localePath('/'));
+      await navigateTo(localePath('/instructions'));
     }
   } catch (error) {
     errorMessage.value = getAuthErrorMessage(error, t('auth.unexpectedError'));
@@ -184,7 +184,7 @@ async function register() {
             {{ t('auth.signIn') }}
           </NuxtLink>
         </p>
-        <NuxtLink :to="localePath('/')" class="link">
+        <NuxtLink :to="localePath('/instructions')" class="link">
           {{ t('app.back') }}
         </NuxtLink>
       </div>

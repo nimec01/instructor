@@ -17,7 +17,7 @@ export default defineNuxtRouteMiddleware(async (to) => {
   const localePath = useLocalePath();
   if (!authConfig.value.enabled) {
     if (authenticationPage)
-      return navigateTo(localePath('/'));
+      return navigateTo(localePath('/instructions'));
     return;
   }
 
@@ -31,7 +31,7 @@ export default defineNuxtRouteMiddleware(async (to) => {
     if (sessionError.value)
       throw sessionError.value;
     if (session.value?.user)
-      return navigateTo(localePath('/'));
+      return navigateTo(localePath('/instructions'));
     return;
   }
 

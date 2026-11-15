@@ -73,7 +73,9 @@ test('requires authentication for application requests while preserving login an
     expect(await (await context.request.get('/api/auth/get-session')).json()).toMatchObject({
       user: { username: 'gate_admin' },
     });
-    expect((await context.request.get('/', { maxRedirects: 0 })).status()).toBe(200);
+    const overviewResponse = await context.request.get('/', { maxRedirects: 0 });
+    expect(overviewResponse.status()).toBe(302);
+    expect(overviewResponse.headers().location).toBe('/instructions');
     expect((await context.request.get('/api/instructions')).status()).toBe(200);
   } finally {
     await context.close();

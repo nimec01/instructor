@@ -9,7 +9,8 @@ test('allows anonymous Instruction access when the application-wide gate is disa
   });
 
   const pageResponse = await request.get('/', { maxRedirects: 0 });
-  expect(pageResponse.status()).toBe(200);
+  expect(pageResponse.status()).toBe(302);
+  expect(pageResponse.headers().location).toBe('/instructions');
 
   const createResponse = await request.post('/api/instructions', {
     data: { yaml: 'name: Anonymous Instruction\nsteps:\n  - text: Public step\n' },
@@ -27,12 +28,12 @@ test('allows anonymous Instruction access when the application-wide gate is disa
 
 test('redirects authentication pages to the localized landing page when authentication is disabled', async ({ request }) => {
   for (const [path, landingPath] of [
-    ['/login', '/'],
-    ['/register', '/'],
-    ['/verify-email', '/'],
-    ['/de/login', '/de/'],
-    ['/de/register', '/de/'],
-    ['/de/verify-email', '/de/'],
+    ['/login', '/instructions'],
+    ['/register', '/instructions'],
+    ['/verify-email', '/instructions'],
+    ['/de/login', '/de/instructions'],
+    ['/de/register', '/de/instructions'],
+    ['/de/verify-email', '/de/instructions'],
   ] as const) {
     const response = await request.get(path, { maxRedirects: 0 });
     expect(response.status(), path).toBe(302);

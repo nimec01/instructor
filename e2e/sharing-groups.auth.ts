@@ -207,7 +207,7 @@ test('creates and administers Sharing Groups with separate membership and Instru
 
 test('provides return navigation from Sharing Group pages', async ({ page }) => {
   await page.goto('/groups');
-  await expect(page.getByRole('link', { name: 'Back to Instructions' })).toHaveAttribute('href', '/');
+  await expect(page.getByRole('link', { name: 'Back to Instructions' })).toHaveAttribute('href', '/instructions');
 
   await page.goto('/groups/new');
   await expect(page.getByRole('link', { name: 'Back to Sharing Groups' })).toHaveAttribute('href', '/groups');
@@ -216,5 +216,5 @@ test('provides return navigation from Sharing Group pages', async ({ page }) => 
   await expect(page.getByRole('link', { name: 'Back to Sharing Groups' })).toHaveAttribute('href', '/groups');
 
   await page.goto('/admin/sharing-groups');
-  await expect(page.getByRole('link', { name: 'Back to Instructions' })).toHaveAttribute('href', '/');
+  await expect(page.getByRole('link', { name: 'Back to Instructions' })).toHaveAttribute('href', '/instructions');
 });

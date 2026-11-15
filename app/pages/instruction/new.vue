@@ -30,7 +30,7 @@ useUnsavedChangesGuard(editor.hasUnsavedChanges, t('app.unsavedChangesWarning'))
 const saveError = ref<string | null>(null);
 
 function handleBack() {
-  router.push(localePath('/'));
+  router.push(localePath('/instructions'));
 }
 
 async function handleSave() {

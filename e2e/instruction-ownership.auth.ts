@@ -45,7 +45,7 @@ test('only an instruction owner can list, read, edit, or delete a private instru
     await page.getByLabel('Password', { exact: true }).fill(password);
     await page.getByLabel('Repeat password').fill(password);
     await page.getByRole('button', { name: 'Create account' }).click();
-    await expect(page).toHaveURL('/');
+    await expect(page).toHaveURL('/instructions');
 
     const otherSignup = await otherUserContext.request.post('/api/auth/sign-up/email', {
       data: {
@@ -114,7 +114,7 @@ test('only an instruction owner can list, read, edit, or delete a private instru
     await page.getByRole('button', { name: 'Delete' }).click();
     const deleteDialog = page.getByRole('dialog');
     await deleteDialog.getByRole('button', { name: 'Delete' }).click();
-    await expect(page).toHaveURL('/');
+    await expect(page).toHaveURL('/instructions');
 
     expect((await page.request.get(`/api/instructions/${instructionId}`)).status()).toBe(404);
   } finally {

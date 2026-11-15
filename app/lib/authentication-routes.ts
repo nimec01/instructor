@@ -18,6 +18,6 @@ export function getAuthenticationPage(pathname: string): AuthenticationPage | nu
 export function getAuthenticationLandingPath(pathname: string): string {
   const segments = pathname.split('/').filter(Boolean);
   return segments.length === 2
-    ? `/${segments[0]}/`
-    : '/';
+    ? `/${segments[0]}/instructions`
+    : '/instructions';
 }

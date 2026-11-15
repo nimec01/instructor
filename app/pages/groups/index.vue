@@ -17,7 +17,7 @@ const { data: groups, status, error } = await useFetch<SharingGroupSummary[]>('/
   <main id="main-content" class="mx-auto max-w-5xl space-y-6 p-6">
     <header class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
       <div class="flex flex-col gap-3 sm:flex-row sm:items-center">
-        <NuxtLink :to="localePath('/')" class="btn btn-ghost btn-sm">
+        <NuxtLink :to="localePath('/instructions')" class="btn btn-ghost btn-sm">
           {{ t('app.backToInstructions') }}
         </NuxtLink>
         <h1 class="text-2xl font-bold">

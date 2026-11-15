@@ -48,7 +48,7 @@ async function signIn() {
       },
     });
     await refreshNuxtData('auth-session');
-    await navigateTo(localePath('/'));
+    await navigateTo(localePath('/instructions'));
   } catch (error) {
     errorMessage.value = getSignInErrorMessage(error, key => t(key));
   } finally {
@@ -69,7 +69,7 @@ async function signInWithOidc() {
       method: 'POST',
       body: {
         provider: providerId,
-        callbackURL: `${window.location.origin}${localePath('/')}`,
+        callbackURL: `${window.location.origin}${localePath('/instructions')}`,
         errorCallbackURL: `${window.location.origin}${localePath('/login')}`,
         ...(oidcRegistrationMode.value && {
           requestSignUp: true,
@@ -243,7 +243,7 @@ async function signInWithOidc() {
             {{ t('auth.createAccount') }}
           </NuxtLink>
         </p>
-        <NuxtLink :to="localePath('/')" class="link">
+        <NuxtLink :to="localePath('/instructions')" class="link">
           {{ t('app.back') }}
         </NuxtLink>
       </div>
