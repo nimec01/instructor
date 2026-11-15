@@ -5,6 +5,11 @@ import { getAuthErrorMessage } from '~/lib/auth';
 const { t } = useI18n();
 const localePath = useLocalePath();
 const route = useRoute();
+const authenticationRedirect = computed(() => {
+  if (typeof route.query.redirectTo !== 'string')
+    return undefined;
+  return route.query.redirectTo;
+});
 
 const { data: authConfig } = await useFetch('/api/auth/config', {
   key: 'auth-config',
@@ -27,6 +32,24 @@ const menuOpen = ref(false);
 const signOutError = ref('');
 const linkCallbackError = ref('');
 const usernameInitials = computed(() => session.value?.user.username.slice(0, 2).toUpperCase() ?? '');
+const signInPath = computed(() => localePath({
+  path: '/login',
+  query: {
+    ...(authenticationRedirect.value && { redirectTo: authenticationRedirect.value }),
+  },
+}));
+const createAccountPath = computed(() => {
+  const path = authConfig.value?.usernamePasswordEnabled
+    ? '/register'
+    : '/login';
+  return localePath({
+    path,
+    query: {
+      ...(authenticationRedirect.value && { redirectTo: authenticationRedirect.value }),
+      ...(!authConfig.value?.usernamePasswordEnabled && { createAccount: '1' }),
+    },
+  });
+});
 
 if (route.path.split('/').filter(Boolean).at(-1) !== 'account'
   && typeof route.query.error === 'string'
@@ -118,17 +141,12 @@ async function signOut() {
           </NuxtLink>
         </li>
         <li v-if="!session?.user">
-          <NuxtLink :to="localePath('/login')" @click="closeMenu">
+          <NuxtLink :to="signInPath" @click="closeMenu">
             {{ t('auth.signIn') }}
           </NuxtLink>
         </li>
         <li v-if="!session?.user && authConfig.registrationAvailable">
-          <NuxtLink
-            :to="localePath(authConfig.usernamePasswordEnabled
-              ? '/register'
-              : { path: '/login', query: { createAccount: '1' } })"
-            @click="closeMenu"
-          >
+          <NuxtLink :to="createAccountPath" @click="closeMenu">
             {{ t('auth.createAccount') }}
           </NuxtLink>
         </li>

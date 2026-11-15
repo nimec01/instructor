@@ -53,6 +53,14 @@ test('shows account actions for signed-out, regular, and administrator visitors'
     const signInUrl = new URL(signedOutPage.url());
     expect(signInUrl.pathname).toBe('/de/login');
     expect(signInUrl.searchParams.get('redirectTo')).toBe('/de/account');
+    await signedOutPage.getByRole('button', { name: 'Kontomenü' }).click();
+    const redirectedAccountMenu = signedOutPage.getByRole('navigation', { name: 'Kontomenü' });
+    const signInHref = await redirectedAccountMenu.getByRole('link', { name: 'Anmelden' }).getAttribute('href');
+    expect(signInHref).not.toBeNull();
+    expect(new URL(signInHref ?? '', signedOutPage.url()).searchParams.get('redirectTo')).toBe('/de/account');
+    const registerHref = await redirectedAccountMenu.getByRole('link', { name: 'Konto erstellen' }).getAttribute('href');
+    expect(registerHref).not.toBeNull();
+    expect(new URL(registerHref ?? '', signedOutPage.url()).searchParams.get('redirectTo')).toBe('/de/account');
 
     await registerUser(adminContext, `menuadmin_${suffix}`, true);
     const adminPage = await adminContext.newPage();
