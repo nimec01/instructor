@@ -209,7 +209,7 @@ function canDuplicate(summary: InstructionSummary): boolean {
 </script>
 
 <template>
-  <div class="min-h-screen bg-base-100">
+  <div class="bg-base-100">
     <main id="main-content" class="p-6">
       <!-- Filter bar -->
       <div v-if="records && records.length > 0" class="mb-4 flex flex-col gap-2 sm:flex-row">
