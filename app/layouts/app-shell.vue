@@ -76,10 +76,9 @@ onUnmounted(() => {
   <div class="drawer min-h-screen bg-base-100 lg:drawer-open">
     <input id="app-shell-drawer" v-model="mobileDrawerOpen" type="checkbox" class="drawer-toggle">
     <div class="drawer-content flex min-h-screen min-w-0 flex-col lg:h-screen lg:min-h-0 lg:overflow-y-auto">
-      <header class="navbar sticky top-0 z-30 min-h-16 flex-wrap gap-y-2 border-b border-base-300 bg-base-100 px-4 sm:px-6">
+      <header class="navbar sticky top-0 z-30 min-h-16 flex-wrap gap-y-2 border-b border-base-300 bg-base-100 px-4 sm:px-2">
         <div class="navbar-start min-w-0 flex-1">
           <button
-            type="button"
             class="btn btn-ghost btn-square mr-2 hidden lg:inline-flex"
             :aria-label="sidebarCollapsed ? t('app.expandSidebar') : t('app.collapseSidebar')"
             :aria-expanded="!sidebarCollapsed"
@@ -99,7 +98,7 @@ onUnmounted(() => {
           >
             <IconMenu2 class="h-5 w-5" />
           </button>
-          <h1 class="truncate text-lg font-bold sm:text-xl">
+          <h1 class="truncate text-lg font-bold sm:text-xl pl-2">
             {{ pageTitle }}
           </h1>
         </div>
@@ -130,6 +129,12 @@ onUnmounted(() => {
         class="min-h-full border-r border-base-300 bg-base-200 lg:h-full"
         :class="sidebarCollapsed ? 'w-64 lg:w-16' : 'w-64 lg:w-64'"
       >
+        <div class="h-16 p-2">
+          <NuxtLink :to="localePath('/')" type="button" class="btn btn-ghost h-full w-full" :class="sidebarCollapsed ? 'px-0!' : ''">
+            <img src="/logo.png" class="aspect-square h-10">
+            <span class="text-2xl font-black" :class="sidebarCollapsed ? 'lg:hidden' : ''">Instructor</span>
+          </NuxtLink>
+        </div>
         <nav id="primary-navigation" :aria-label="t('app.primaryNavigation')">
           <ul class="menu w-full gap-1 px-2">
             <li>
@@ -139,7 +144,7 @@ onUnmounted(() => {
                 :aria-current="isInstructionsPage ? 'page' : undefined"
                 class="flex items-center gap-3"
                 :class="[
-                  { 'menu-active': isInstructionsPage, 'lg:justify-center': sidebarCollapsed },
+                  { 'menu-active bg-primary text-primary-content': isInstructionsPage, 'lg:justify-center': sidebarCollapsed },
                   sidebarCollapsed ? 'lg:tooltip lg:tooltip-right' : '',
                 ]"
                 :data-tip="t('app.instructionOverview')"
@@ -159,7 +164,7 @@ onUnmounted(() => {
                 :aria-current="isSharingGroupsPage ? 'page' : undefined"
                 class="flex items-center gap-3"
                 :class="[
-                  { 'menu-active': isSharingGroupsPage, 'lg:justify-center': sidebarCollapsed },
+                  { 'menu-active bg-primary text-primary-content': isSharingGroupsPage, 'lg:justify-center': sidebarCollapsed },
                   sidebarCollapsed ? 'lg:tooltip lg:tooltip-right' : '',
                 ]"
                 :data-tip="t('app.sharingGroups')"
