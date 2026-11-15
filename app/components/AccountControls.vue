@@ -31,7 +31,7 @@ const menuToggle = ref<HTMLButtonElement>();
 const menuOpen = ref(false);
 const signOutError = ref('');
 const linkCallbackError = ref('');
-const usernameInitials = computed(() => session.value?.user.username.slice(0, 2).toUpperCase() ?? '');
+const usernamePrefix = computed(() => session.value?.user.username.slice(0, 2).toUpperCase() ?? '');
 const signInPath = computed(() => localePath({
   path: '/login',
   query: {
@@ -117,7 +117,7 @@ async function signOut() {
     >
       <div v-if="session?.user" class="avatar avatar-placeholder">
         <div class="grid h-8 w-8 place-items-center rounded-full bg-neutral text-sm font-semibold text-neutral-content">
-          {{ usernameInitials }}
+          {{ usernamePrefix }}
         </div>
       </div>
       <IconUser v-else aria-hidden="true" class="h-5 w-5" />
