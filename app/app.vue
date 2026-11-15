@@ -1,9 +1,5 @@
 <script setup lang="ts">
-import { computed } from 'vue';
-
 const { t } = useI18n();
-const route = useRoute();
-const showGlobalAccountControls = computed(() => route.meta.layout !== 'app-shell');
 </script>
 
 <template>
@@ -15,7 +11,6 @@ const showGlobalAccountControls = computed(() => route.meta.layout !== 'app-shel
       {{ t('app.skipToContent') }}
     </a>
     <NuxtRouteAnnouncer />
-    <AccountControls v-if="showGlobalAccountControls" />
     <NuxtLayout>
       <NuxtPage />
     </NuxtLayout>
