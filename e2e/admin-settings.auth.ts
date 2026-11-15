@@ -41,8 +41,10 @@ test('provides an administrator settings hub and redirects non-administrators', 
 
     await adminPage.goto('/admin/users', { waitUntil: 'networkidle' });
     await expect(adminPage.getByRole('heading', { name: 'User management' })).toBeVisible();
+    await expect(adminPage.locator('#main-content').getByRole('link', { name: 'Administrator settings' })).toHaveAttribute('href', '/admin');
     await adminPage.goto('/admin/sharing-groups', { waitUntil: 'networkidle' });
     await expect(adminPage.getByRole('heading', { name: 'Who can create Sharing Groups' })).toBeVisible();
+    await expect(adminPage.locator('#main-content').getByRole('link', { name: 'Administrator settings' })).toHaveAttribute('href', '/admin');
 
     const userPage = await userContext.newPage();
     for (const [path, destination] of [
