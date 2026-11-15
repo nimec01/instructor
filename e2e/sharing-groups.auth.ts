@@ -216,5 +216,5 @@ test('provides return navigation from Sharing Group pages', async ({ page }) => 
   await expect(page.getByRole('link', { name: 'Back to Sharing Groups' })).toHaveAttribute('href', '/groups');
 
   await page.goto('/admin/sharing-groups');
-  await expect(page.getByRole('link', { name: 'Back to Instructions' })).toHaveAttribute('href', '/instructions');
+  await expect(page.locator('#main-content').getByRole('link', { name: 'Administrator settings' })).toHaveAttribute('href', '/admin');
 });

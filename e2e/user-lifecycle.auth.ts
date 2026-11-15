@@ -39,7 +39,7 @@ test('a signed-in non-admin sees account controls instead of the sign-in link', 
   const userContext = await browser.newContext();
 
   try {
-    await registerUser(adminContext, 'account_admin', suffix, true);
+    adminUsername = await registerUser(adminContext, 'account_admin', suffix, true);
     const username = await registerUser(userContext, 'account_user', suffix);
     const signInResponse = await userContext.request.post('/api/auth/sign-in/username', {
       headers: { Origin: 'http://localhost:3000' },
@@ -64,7 +64,10 @@ test('instance administrators can suspend and reactivate a User', async ({ brows
   const userContext = await browser.newContext();
 
   try {
-    adminUsername = await registerUser(adminContext, 'admin', suffix, true);
+    if (adminUsername)
+      await signInAsAdmin(adminContext);
+    else
+      adminUsername = await registerUser(adminContext, 'admin', suffix, true);
     const adminSession = await adminContext.request.get('/api/auth/get-session');
     const adminId = (await adminSession.json() as { user: { id: string } }).user.id;
     const selfSuspension = await adminContext.request.patch(`/api/admin/users/${adminId}`, {
@@ -326,7 +329,7 @@ test('Users can review, cancel, and confirm deletion of only their own account',
     });
 
     const page = await userContext.newPage();
-    await page.goto('/', { waitUntil: 'networkidle' });
+    await page.goto('/account', { waitUntil: 'networkidle' });
     await page.getByRole('button', { name: 'Erase my account' }).click();
 
     const warning = page.getByRole('alert').filter({ hasText: groupName });
