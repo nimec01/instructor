@@ -16,9 +16,15 @@ const isInstructionsSection = computed(() => route.meta.navigationSection === 'i
 const isSharingGroupsPage = computed(
   () => route.path === sharingGroupsPath.value || route.path.startsWith(`${sharingGroupsPath.value}/`),
 );
-const pageTitle = computed(() => isInstructionsSection.value
-  ? t('app.instructions')
-  : t('app.sharingGroups'));
+const pageTitle = computed(() => {
+  if (route.meta.shellTitle === 'newInstruction')
+    return t('app.newInstruction');
+  if (route.meta.shellTitle === 'editInstruction')
+    return t('app.editInstruction');
+  return isInstructionsSection.value
+    ? t('app.instructions')
+    : t('app.sharingGroups');
+});
 
 const { data: authConfig } = await useFetch('/api/auth/config', {
   key: 'auth-config',
