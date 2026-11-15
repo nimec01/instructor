@@ -77,6 +77,11 @@
     "allProvidersLinked": "Alle verfügbaren Anmeldeanbieter sind mit Ihrem Konto verknüpft.",
     "dangerZone": "Konto löschen"
   },
+  "adminSettings": {
+    "title": "Administrator-Einstellungen",
+    "usersDescription": "Benutzer, Zugriffsrechte und Konten der Instanz verwalten.",
+    "sharingGroupsDescription": "Festlegen, wer Freigabegruppen erstellen kann."
+  },
   "adminUsers": {
     "title": "Benutzerverwaltung",
     "user": "Benutzer",

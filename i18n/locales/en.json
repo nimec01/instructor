@@ -77,6 +77,11 @@
     "allProvidersLinked": "All available sign-in providers are linked to your account.",
     "dangerZone": "Delete account"
   },
+  "adminSettings": {
+    "title": "Administrator settings",
+    "usersDescription": "Manage instance users, access, and accounts.",
+    "sharingGroupsDescription": "Set who can create Sharing Groups."
+  },
   "adminUsers": {
     "title": "User management",
     "user": "User",

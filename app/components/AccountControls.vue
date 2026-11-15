@@ -54,17 +54,10 @@ async function signOut() {
       </span>
       <NuxtLink
         v-if="session?.user?.role === 'admin'"
-        :to="localePath('/admin/sharing-groups')"
+        :to="localePath('/admin')"
         class="btn btn-ghost btn-sm"
       >
-        {{ t('app.groupSettings') }}
-      </NuxtLink>
-      <NuxtLink
-        v-if="session?.user?.role === 'admin'"
-        :to="localePath('/admin/users')"
-        class="btn btn-ghost btn-sm"
-      >
-        {{ t('adminUsers.title') }}
+        {{ t('adminSettings.title') }}
       </NuxtLink>
       <NuxtLink v-if="session?.user" :to="localePath('/account')" class="btn btn-ghost btn-sm">
         {{ t('accountSettings.title') }}
