@@ -37,6 +37,17 @@ test('provides persistent desktop navigation with locale-aware active destinatio
   await expect(germanNavigation.getByRole('link', { name: 'Freigabegruppen' })).toHaveAttribute('aria-current', 'page');
 });
 
+test('highlights Instructions on localized create and edit routes', async ({ page }) => {
+  const instructionsLink = page
+    .getByRole('navigation', { name: 'Hauptnavigation' })
+    .getByRole('link', { name: 'Anleitungsübersicht' });
+
+  for (const path of ['/de/instruction/new', '/de/instruction/example/edit']) {
+    await page.goto(path, { waitUntil: 'networkidle' });
+    await expect(instructionsLink).toHaveAttribute('aria-current', 'page');
+  }
+});
+
 test('opens a narrow-screen navigation drawer and dismisses it on outside click, Escape, and navigation', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto('/instructions', { waitUntil: 'networkidle' });

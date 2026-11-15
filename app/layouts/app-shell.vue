@@ -12,10 +12,11 @@ const route = useRoute();
 const instructionsPath = computed(() => localePath('/instructions'));
 const sharingGroupsPath = computed(() => localePath('/groups'));
 const isInstructionsPage = computed(() => route.path === instructionsPath.value);
+const isInstructionsSection = computed(() => route.meta.navigationSection === 'instructions');
 const isSharingGroupsPage = computed(
   () => route.path === sharingGroupsPath.value || route.path.startsWith(`${sharingGroupsPath.value}/`),
 );
-const pageTitle = computed(() => isInstructionsPage.value
+const pageTitle = computed(() => isInstructionsSection.value
   ? t('app.instructions')
   : t('app.sharingGroups'));
 
@@ -141,10 +142,10 @@ onUnmounted(() => {
               <NuxtLink
                 :to="instructionsPath"
                 :aria-label="t('app.instructionOverview')"
-                :aria-current="isInstructionsPage ? 'page' : undefined"
+                :aria-current="isInstructionsSection ? 'page' : undefined"
                 class="flex items-center gap-3"
                 :class="[
-                  { 'menu-active bg-primary text-primary-content': isInstructionsPage, 'lg:justify-center': sidebarCollapsed },
+                  { 'menu-active bg-primary text-primary-content': isInstructionsSection, 'lg:justify-center': sidebarCollapsed },
                   sidebarCollapsed ? 'lg:tooltip lg:tooltip-right' : '',
                 ]"
                 :data-tip="t('app.instructionOverview')"

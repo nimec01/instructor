@@ -9,7 +9,7 @@ import IconTrash from '~icons/tabler/trash';
 import { useEditor } from '~/composables/use-editor';
 import { saveErrorMessageKey } from '~/lib/editor/save-feedback';
 
-definePageMeta({ layout: false });
+definePageMeta({ layout: 'app-shell', navigationSection: 'instructions' });
 
 const route = useRoute();
 const router = useRouter();
@@ -313,7 +313,7 @@ useHead({
 </script>
 
 <template>
-  <div class="min-h-screen bg-base-100">
+  <div>
     <div class="navbar grid grid-cols-[auto_minmax(0,1fr)] gap-x-2 gap-y-1 bg-base-200 px-3 py-2 md:flex md:px-4">
       <div class="navbar-start col-start-1 row-start-1 w-auto md:w-1/2">
         <button class="btn btn-ghost" @click="handleBack">
@@ -327,7 +327,6 @@ useHead({
         </h1>
       </div>
       <div class="navbar-end col-span-2 row-start-2 w-full justify-end gap-1 md:w-1/2 md:gap-2">
-        <LocaleSwitcher />
         <button
           v-if="canDuplicate"
           class="btn btn-ghost btn-sm"

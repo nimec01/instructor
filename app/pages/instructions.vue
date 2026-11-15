@@ -9,6 +9,7 @@ import { buildSummaries, DURATION_RANGES, filterSummaries } from '~/composables/
 
 definePageMeta({
   layout: 'app-shell',
+  navigationSection: 'instructions',
   key: route => route.path,
 });
 
