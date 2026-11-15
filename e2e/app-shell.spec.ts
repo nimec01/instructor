@@ -8,14 +8,16 @@ test('provides persistent desktop navigation with locale-aware active destinatio
   const groupsLink = navigation.getByRole('link', { name: 'Sharing Groups' });
 
   await expect(page.getByRole('banner').getByRole('heading', { name: 'Instructions' })).toBeVisible();
+  await expect(page.getByRole('banner').getByRole('button', { name: 'Collapse sidebar' })).toBeVisible();
+  await expect(page.locator('.drawer-side')).toHaveCSS('z-index', '40');
   await expect(instructionsLink).toHaveAttribute('aria-current', 'page');
   await expect(navigation.getByRole('link')).toHaveCount(2);
   await expect(page.getByRole('banner').getByRole('link', { name: 'New Instruction' })).toBeVisible();
 
-  await page.getByRole('button', { name: 'Collapse sidebar' }).click();
+  await page.getByRole('banner').getByRole('button', { name: 'Collapse sidebar' }).click();
   await expect(instructionsLink).toBeVisible();
   await expect(instructionsLink).toHaveAttribute('title', 'Instruction overview');
-  await expect(page.getByRole('button', { name: 'Expand sidebar' })).toBeVisible();
+  await expect(page.getByRole('banner').getByRole('button', { name: 'Expand sidebar' })).toBeVisible();
 
   await groupsLink.click();
   await expect(page).toHaveURL('/groups');
@@ -26,7 +28,7 @@ test('provides persistent desktop navigation with locale-aware active destinatio
   await page.goto('/groups/missing-group');
   await expect(groupsLink).toHaveAttribute('aria-current', 'page');
   await page.reload();
-  await expect(page.getByRole('button', { name: 'Expand sidebar' })).toBeVisible();
+  await expect(page.getByRole('banner').getByRole('button', { name: 'Expand sidebar' })).toBeVisible();
 
   await page.goto('/de/instructions');
   const germanNavigation = page.getByRole('navigation', { name: 'Hauptnavigation' });

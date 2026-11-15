@@ -80,6 +80,17 @@ onUnmounted(() => {
         <div class="navbar-start min-w-0 flex-1">
           <button
             type="button"
+            class="btn btn-ghost btn-square mr-2 hidden lg:inline-flex"
+            :aria-label="sidebarCollapsed ? t('app.expandSidebar') : t('app.collapseSidebar')"
+            :aria-expanded="!sidebarCollapsed"
+            :title="sidebarCollapsed ? t('app.expandSidebar') : t('app.collapseSidebar')"
+            @click="toggleSidebar"
+          >
+            <IconLayoutSidebarLeftExpand v-if="sidebarCollapsed" class="h-5 w-5" />
+            <IconLayoutSidebarLeftCollapse v-else class="h-5 w-5" />
+          </button>
+          <button
+            type="button"
             class="btn btn-ghost btn-square mr-2 lg:hidden"
             :aria-label="t('app.openNavigationMenu')"
             :aria-expanded="mobileDrawerOpen"
@@ -108,7 +119,7 @@ onUnmounted(() => {
       <slot />
     </div>
 
-    <div class="drawer-side lg:sticky lg:top-0 lg:h-screen lg:overflow-visible">
+    <div class="drawer-side z-40 lg:sticky lg:top-0 lg:h-screen lg:overflow-visible">
       <button
         type="button"
         class="drawer-overlay lg:hidden"
@@ -119,19 +130,6 @@ onUnmounted(() => {
         class="min-h-full border-r border-base-300 bg-base-200 lg:h-full"
         :class="sidebarCollapsed ? 'w-64 lg:w-16' : 'w-64 lg:w-64'"
       >
-        <div class="flex justify-end p-2">
-          <button
-            type="button"
-            class="btn btn-ghost btn-square hidden lg:inline-flex"
-            :aria-label="sidebarCollapsed ? t('app.expandSidebar') : t('app.collapseSidebar')"
-            :aria-expanded="!sidebarCollapsed"
-            :title="sidebarCollapsed ? t('app.expandSidebar') : t('app.collapseSidebar')"
-            @click="toggleSidebar"
-          >
-            <IconLayoutSidebarLeftExpand v-if="sidebarCollapsed" class="h-5 w-5" />
-            <IconLayoutSidebarLeftCollapse v-else class="h-5 w-5" />
-          </button>
-        </div>
         <nav id="primary-navigation" :aria-label="t('app.primaryNavigation')">
           <ul class="menu w-full gap-1 px-2">
             <li>
