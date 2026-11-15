@@ -21,3 +21,17 @@ export function getAuthenticationLandingPath(pathname: string): string {
     ? `/${segments[0]}/instructions`
     : '/instructions';
 }
+
+export function getSafeAuthenticationRedirectPath(value: unknown): string | null {
+  if (typeof value !== 'string' || !value.startsWith('/') || value.startsWith('//') || value.includes('\\'))
+    return null;
+
+  try {
+    const destination = new URL(value, 'https://instructor.invalid');
+    if (destination.origin !== 'https://instructor.invalid')
+      return null;
+    return `${destination.pathname}${destination.search}${destination.hash}`;
+  } catch {
+    return null;
+  }
+}

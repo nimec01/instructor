@@ -1,9 +1,11 @@
 <script setup lang="ts">
 import { getOidcVerificationMessage, getSignInErrorMessage } from '~/lib/auth';
+import { getSafeAuthenticationRedirectPath } from '~/lib/authentication-routes';
 
 const { t } = useI18n();
 const localePath = useLocalePath();
 const route = useRoute();
+const postSignInPath = computed(() => getSafeAuthenticationRedirectPath(route.query.redirectTo) ?? localePath('/instructions'));
 
 useHead({
   title: t('auth.signIn'),
@@ -48,7 +50,7 @@ async function signIn() {
       },
     });
     await refreshNuxtData('auth-session');
-    await navigateTo(localePath('/instructions'));
+    await navigateTo(postSignInPath.value);
   } catch (error) {
     errorMessage.value = getSignInErrorMessage(error, key => t(key));
   } finally {
@@ -69,7 +71,7 @@ async function signInWithOidc() {
       method: 'POST',
       body: {
         provider: providerId,
-        callbackURL: `${window.location.origin}${localePath('/instructions')}`,
+        callbackURL: `${window.location.origin}${postSignInPath.value}`,
         errorCallbackURL: `${window.location.origin}${localePath('/login')}`,
         ...(oidcRegistrationMode.value && {
           requestSignUp: true,

@@ -71,6 +71,12 @@
     "loadError": "Could not load the account deletion warning. Please try again.",
     "deleteError": "Could not delete your account. Please try again."
   },
+  "accountSettings": {
+    "title": "Account settings",
+    "linkedProviders": "Linked sign-in providers",
+    "allProvidersLinked": "All available sign-in providers are linked to your account.",
+    "dangerZone": "Delete account"
+  },
   "adminUsers": {
     "title": "User management",
     "user": "User",

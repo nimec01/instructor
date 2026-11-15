@@ -71,6 +71,12 @@
     "loadError": "Der Hinweis zum Löschen des Kontos konnte nicht geladen werden. Bitte versuchen Sie es erneut.",
     "deleteError": "Ihr Konto konnte nicht gelöscht werden. Bitte versuchen Sie es erneut."
   },
+  "accountSettings": {
+    "title": "Kontoeinstellungen",
+    "linkedProviders": "Verknüpfte Anmeldeanbieter",
+    "allProvidersLinked": "Alle verfügbaren Anmeldeanbieter sind mit Ihrem Konto verknüpft.",
+    "dangerZone": "Konto löschen"
+  },
   "adminUsers": {
     "title": "Benutzerverwaltung",
     "user": "Benutzer",
