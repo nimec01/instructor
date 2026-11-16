@@ -252,3 +252,45 @@ test('provides return navigation from Sharing Group pages', async ({ page }) => 
   await page.goto('/admin/sharing-groups');
   await expect(page.locator('#main-content').getByRole('link', { name: 'Administrator settings' })).toHaveAttribute('href', '/admin');
 });
+
+test('searches the Sharing Group directory by name and syncs the query to the URL', async ({ browser }) => {
+  const suffix = Date.now();
+  const context = await browser.newContext();
+
+  try {
+    const authConfigResponse = await context.request.get('/api/auth/config');
+    const authConfig = await authConfigResponse.json() as { bootstrapRequired: boolean };
+    await registerUser(context, 'overview_search', 'Overview Search', suffix, authConfig.bootstrapRequired);
+
+    const groupsResponse = await context.request.get('/api/groups');
+    expect(groupsResponse.status(), await groupsResponse.text()).toBe(200);
+    const groups = await groupsResponse.json() as Array<{ name: string; description: string }>;
+    expect(groups.length).toBeGreaterThan(0);
+    const group = groups[0]!;
+    const query = group.name.toUpperCase();
+
+    const page = await context.newPage();
+    await page.goto('/groups?tab=overview');
+    const search = page.getByRole('textbox', { name: 'Search by name…' });
+    await expect(search).toBeVisible();
+    await expect(page.getByRole('heading', { name: group.name, exact: true })).toBeVisible();
+
+    await search.fill(query);
+    await expect.poll(() => new URL(page.url()).searchParams.get('q')).toBe(query);
+    await expect(new URL(page.url()).searchParams.get('tab')).toBe('overview');
+    await expect(page.getByRole('heading', { name: group.name, exact: true })).toBeVisible();
+
+    await page.goto(`/groups?q=${encodeURIComponent(query)}`);
+    await expect(search).toHaveValue(query);
+    await expect(page.getByRole('heading', { name: group.name, exact: true })).toBeVisible();
+
+    await search.fill(`No matching group ${suffix}`);
+    await expect(page.getByRole('heading', { name: 'No matching Sharing Groups' })).toBeVisible();
+    await page.getByRole('button', { name: 'Clear search' }).click();
+    await expect(search).toHaveValue('');
+    await expect.poll(() => new URL(page.url()).searchParams.has('q')).toBe(false);
+    await expect(page.getByRole('heading', { name: group.name, exact: true })).toBeVisible();
+  } finally {
+    await context.close();
+  }
+});
