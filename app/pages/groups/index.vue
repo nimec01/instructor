@@ -3,6 +3,7 @@ import type { SharingGroupSummary } from '~/lib/sharing-groups';
 
 definePageMeta({
   layout: 'app-shell',
+  layoutProps: { title: 'sharingGroups.title' },
 });
 
 const { t } = useI18n();

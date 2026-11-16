@@ -10,7 +10,7 @@ import { useAuthSession } from '~/lib/auth-client';
 
 definePageMeta({
   layout: 'app-shell',
-  navigationSection: 'instructions',
+  layoutProps: { title: 'app.instructions', navigationSection: 'instructions' },
   key: route => route.path,
 });
 

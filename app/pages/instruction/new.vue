@@ -8,8 +8,7 @@ import { saveErrorMessageKey } from '~/lib/editor/save-feedback';
 
 definePageMeta({
   layout: 'app-shell',
-  navigationSection: 'instructions',
-  shellTitle: 'newInstruction',
+  layoutProps: { title: 'app.newInstruction', navigationSection: 'instructions' },
 });
 
 const router = useRouter();

@@ -3,6 +3,7 @@ import { getSharingGroupErrorMessage } from '~/lib/sharing-groups';
 
 definePageMeta({
   layout: 'app-shell',
+  layoutProps: { title: 'sharingGroups.createTitle' },
 });
 
 const { t } = useI18n();

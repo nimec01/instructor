@@ -4,6 +4,7 @@ import { getSharingGroupErrorMessage } from '~/lib/sharing-groups';
 
 definePageMeta({
   layout: 'app-shell',
+  layoutProps: { title: 'sharingGroups.title' },
 });
 
 interface GroupDeletionImpact {

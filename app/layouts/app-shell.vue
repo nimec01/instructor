@@ -6,6 +6,11 @@ import IconMenu2 from '~icons/tabler/menu-2';
 import IconUsersGroup from '~icons/tabler/users-group';
 import { useAuthSession } from '~/lib/auth-client';
 
+const props = defineProps<{
+  title?: string;
+  navigationSection?: 'instructions';
+}>();
+
 const { t } = useI18n();
 const localePath = useLocalePath();
 const route = useRoute();
@@ -13,19 +18,10 @@ const route = useRoute();
 const instructionsPath = computed(() => localePath('/instructions'));
 const sharingGroupsPath = computed(() => localePath('/groups'));
 const isInstructionsPage = computed(() => route.path === instructionsPath.value);
-const isInstructionsSection = computed(() => route.meta.navigationSection === 'instructions');
+const isInstructionsSection = computed(() => props.navigationSection === 'instructions');
 const isSharingGroupsPage = computed(
   () => route.path === sharingGroupsPath.value || route.path.startsWith(`${sharingGroupsPath.value}/`),
 );
-const pageTitle = computed(() => {
-  if (route.meta.shellTitle === 'newInstruction')
-    return t('app.newInstruction');
-  if (route.meta.shellTitle === 'editInstruction')
-    return t('app.editInstruction');
-  return isInstructionsSection.value
-    ? t('app.instructions')
-    : t('app.sharingGroups');
-});
 
 const { data: authConfig } = await useFetch('/api/auth/config', {
   key: 'auth-config',
@@ -104,7 +100,7 @@ onUnmounted(() => {
             <IconMenu2 class="h-5 w-5" />
           </button>
           <h1 class="truncate text-lg font-bold sm:text-xl pl-2">
-            {{ pageTitle }}
+            {{ props.title ? t(props.title) : undefined }}
           </h1>
         </div>
         <div class="navbar-end w-auto flex-wrap gap-2">

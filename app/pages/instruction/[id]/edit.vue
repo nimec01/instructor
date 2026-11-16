@@ -11,8 +11,7 @@ import { saveErrorMessageKey } from '~/lib/editor/save-feedback';
 
 definePageMeta({
   layout: 'app-shell',
-  navigationSection: 'instructions',
-  shellTitle: 'editInstruction',
+  layoutProps: { title: 'app.editInstruction', navigationSection: 'instructions' },
 });
 
 const route = useRoute();
