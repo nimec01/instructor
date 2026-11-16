@@ -53,7 +53,7 @@ steps:
 test('confirms before discarding unsaved changes in the new editor', async ({ page }) => {
   await page.goto('/');
   await page.waitForLoadState('networkidle');
-  await page.getByRole('link', { name: 'New Instruction' }).click();
+  await page.getByRole('main').getByRole('link', { name: 'Create Instruction' }).click();
   await page.waitForLoadState('networkidle');
   await page.getByRole('tab', { name: 'YAML' }).click();
   await expect(page.getByRole('textbox', { name: 'YAML' })).toBeVisible();

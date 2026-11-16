@@ -12,7 +12,7 @@ test('provides persistent desktop navigation in account-free mode', async ({ pag
   await expect(instructionsLink).toHaveAttribute('aria-current', 'page');
   await expect(navigation.getByRole('link')).toHaveCount(1);
   await expect(navigation.getByRole('link', { name: 'Sharing Groups' })).toHaveCount(0);
-  await expect(page.getByRole('banner').getByRole('link', { name: 'New Instruction' })).toBeVisible();
+  await expect(page.getByRole('main').getByRole('link', { name: 'Create Instruction' })).toBeVisible();
 
   await page.getByRole('banner').getByRole('button', { name: 'Collapse sidebar' }).click();
   await expect(instructionsLink).toBeVisible();
