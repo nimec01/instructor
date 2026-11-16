@@ -164,7 +164,7 @@ onUnmounted(() => {
                 </span>
               </NuxtLink>
             </li>
-            <li>
+            <li v-if="session?.user">
               <NuxtLink
                 :to="sharingGroupsPath"
                 :aria-label="t('app.sharingGroups')"
