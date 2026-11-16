@@ -136,8 +136,8 @@ onUnmounted(() => {
         class="min-h-full border-r border-base-300 bg-base-200 lg:h-full"
         :class="sidebarCollapsed ? 'w-64 lg:w-16' : 'w-64 lg:w-64'"
       >
-        <div class="h-16 p-2">
-          <NuxtLink :to="localePath('/')" type="button" class="btn btn-ghost h-full w-full" :class="sidebarCollapsed ? 'px-0!' : ''">
+        <div class="h-16 p-2 border-b border-base-300">
+          <NuxtLink :to="localePath('/')" type="button" class="flex items-center justify-center gap-1 h-full w-full" :class="sidebarCollapsed ? 'px-0!' : ''">
             <img src="/logo.png" class="aspect-square h-10">
             <span class="text-2xl font-black" :class="sidebarCollapsed ? 'lg:hidden' : ''">Instructor</span>
           </NuxtLink>
@@ -151,7 +151,7 @@ onUnmounted(() => {
                 :aria-current="isInstructionsSection ? 'page' : undefined"
                 class="flex items-center gap-3"
                 :class="[
-                  { 'menu-active bg-primary text-primary-content': isInstructionsSection, 'lg:justify-center': sidebarCollapsed },
+                  { 'menu-active shadow-none bg-primary text-primary-content': isInstructionsSection, 'lg:justify-center': sidebarCollapsed },
                   sidebarCollapsed ? 'lg:tooltip lg:tooltip-right' : '',
                 ]"
                 :data-tip="t('app.instructionOverview')"
@@ -171,7 +171,7 @@ onUnmounted(() => {
                 :aria-current="isSharingGroupsPage ? 'page' : undefined"
                 class="flex items-center gap-3"
                 :class="[
-                  { 'menu-active bg-primary text-primary-content': isSharingGroupsPage, 'lg:justify-center': sidebarCollapsed },
+                  { 'menu-active shadow-none bg-primary text-primary-content': isSharingGroupsPage, 'lg:justify-center': sidebarCollapsed },
                   sidebarCollapsed ? 'lg:tooltip lg:tooltip-right' : '',
                 ]"
                 :data-tip="t('app.sharingGroups')"
