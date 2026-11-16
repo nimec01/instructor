@@ -38,8 +38,6 @@ const filteredGroups = computed(() => {
   return groups.value.filter(group => group.name.toLowerCase().includes(query));
 });
 
-const hasActiveSearch = computed(() => searchQuery.value.trim().length > 0);
-
 function clearSearch() {
   searchQuery.value = '';
 }
@@ -118,7 +116,7 @@ onUnmounted(() => window.removeEventListener('popstate', handlePopState));
       <div v-else-if="error" role="alert" class="alert alert-error">
         {{ t('sharingGroups.loadError') }}
       </div>
-      <p v-else-if="groups.length === 0 && !hasActiveSearch" class="text-base-content/70">
+      <p v-else-if="groups.length === 0" class="text-base-content/70">
         {{ t('sharingGroups.empty') }}
       </p>
       <div v-else-if="filteredGroups.length === 0" class="hero py-12">
