@@ -33,8 +33,8 @@ test('bootstraps the first administrator and supports username sign-in and sign-
   });
   expect(registrationResponse.status()).toBe(403);
 
-  await page.getByRole('button', { name: 'Account menu' }).click();
-  await page.getByRole('navigation', { name: 'Account menu' })
+  await page.locator('button[popovertarget="account-controls-popover"]').click();
+  await page.locator('#account-controls-popover')
     .getByRole('button', { name: 'Sign out' })
     .click();
   await expect(page).toHaveURL(/\/login$/);
@@ -43,5 +43,5 @@ test('bootstraps the first administrator and supports username sign-in and sign-
   await page.getByLabel('Password', { exact: true }).fill(password);
   await page.getByRole('button', { name: 'Sign in' }).click();
   await expect(page).toHaveURL('/instructions');
-  await expect(page.getByRole('button', { name: 'Account menu' })).toContainText(username.slice(0, 2).toUpperCase());
+  await expect(page.locator('button[popovertarget="account-controls-popover"]')).toContainText(username.slice(0, 2).toUpperCase());
 });

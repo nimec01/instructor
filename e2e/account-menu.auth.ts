@@ -29,16 +29,16 @@ test('shows account actions for signed-out, regular, and administrator visitors'
     const signedOutPage = await signedOutContext.newPage();
     await signedOutPage.goto('/de/instructions', { waitUntil: 'networkidle' });
 
-    const signedOutToggle = signedOutPage.getByRole('button', { name: 'Kontomenü' });
+    const signedOutToggle = signedOutPage.locator('button[popovertarget="account-controls-popover"]');
     await expect(signedOutToggle).toBeVisible();
     await expect(signedOutToggle.locator('svg')).toBeVisible();
     await signedOutToggle.focus();
     await signedOutPage.keyboard.press('Enter');
 
-    const signedOutMenu = signedOutPage.getByRole('navigation', { name: 'Kontomenü' });
-    await expect(signedOutToggle).toHaveAttribute('aria-expanded', 'true');
+    const signedOutMenu = signedOutPage.locator('#account-controls-popover');
+    await expect(signedOutMenu).toBeVisible();
     await expect(signedOutMenu.getByRole('link', { name: 'Anmelden' })).toHaveAttribute('href', '/de/login');
-    await expect(signedOutMenu.getByRole('link', { name: 'Konto erstellen' })).toHaveAttribute('href', '/de/register');
+    await expect(signedOutMenu.getByRole('link', { name: 'Konto erstellen' })).toHaveCount(0);
     await expect(signedOutMenu.getByRole('link', { name: 'Kontoeinstellungen' })).toHaveCount(0);
     await expect(signedOutMenu.getByRole('link', { name: 'Administrator-Einstellungen' })).toHaveCount(0);
 
@@ -54,23 +54,25 @@ test('shows account actions for signed-out, regular, and administrator visitors'
     expect(signInUrl.pathname).toBe('/de/login');
     expect(signInUrl.searchParams.get('redirectTo')).toBe('/de/account');
     await signedOutPage.goto('/de/instructions?redirectTo=%2Fde%2Faccount', { waitUntil: 'networkidle' });
-    await signedOutPage.getByRole('button', { name: 'Kontomenü' }).click();
-    const redirectedAccountMenu = signedOutPage.getByRole('navigation', { name: 'Kontomenü' });
+    await signedOutPage.locator('button[popovertarget="account-controls-popover"]').click();
+    const redirectedAccountMenu = signedOutPage.locator('#account-controls-popover');
     const signInHref = await redirectedAccountMenu.getByRole('link', { name: 'Anmelden' }).getAttribute('href');
     expect(signInHref).not.toBeNull();
     expect(new URL(signInHref ?? '', signedOutPage.url()).searchParams.get('redirectTo')).toBe('/de/account');
-    const registerHref = await redirectedAccountMenu.getByRole('link', { name: 'Konto erstellen' }).getAttribute('href');
-    expect(registerHref).not.toBeNull();
-    expect(new URL(registerHref ?? '', signedOutPage.url()).searchParams.get('redirectTo')).toBe('/de/account');
+    await redirectedAccountMenu.getByRole('link', { name: 'Anmelden' }).click();
+    await expect(signedOutPage).toHaveURL(/\/de\/login\?redirectTo=\/de\/account$/);
+    await expect(signedOutPage.getByRole('link', { name: 'Konto erstellen' })).toHaveAttribute('href', '/de/register');
+    await signedOutPage.getByRole('link', { name: 'Konto erstellen' }).click();
+    await expect(signedOutPage).toHaveURL('/de/register');
 
     await registerUser(adminContext, `menuadmin_${suffix}`, true);
     const adminPage = await adminContext.newPage();
     await adminPage.goto('/de/instructions', { waitUntil: 'networkidle' });
 
-    const adminToggle = adminPage.getByRole('button', { name: 'Kontomenü' });
+    const adminToggle = adminPage.locator('button[popovertarget="account-controls-popover"]');
     await expect(adminToggle).toContainText('ME');
     await adminToggle.click();
-    const adminMenu = adminPage.getByRole('navigation', { name: 'Kontomenü' });
+    const adminMenu = adminPage.locator('#account-controls-popover');
     await expect(adminMenu.getByRole('link', { name: 'Kontoeinstellungen' })).toHaveAttribute('href', '/de/account');
     await expect(adminMenu.getByRole('link', { name: 'Administrator-Einstellungen' })).toHaveAttribute('href', '/de/admin');
     await expect(adminMenu.getByRole('button', { name: 'Abmelden' })).toBeVisible();
@@ -81,10 +83,10 @@ test('shows account actions for signed-out, regular, and administrator visitors'
     const userPage = await userContext.newPage();
     await userPage.goto('/de/instructions', { waitUntil: 'networkidle' });
 
-    const userToggle = userPage.getByRole('button', { name: 'Kontomenü' });
+    const userToggle = userPage.locator('button[popovertarget="account-controls-popover"]');
     await expect(userToggle).toContainText('ME');
     await userToggle.click();
-    const userMenu = userPage.getByRole('navigation', { name: 'Kontomenü' });
+    const userMenu = userPage.locator('#account-controls-popover');
     await expect(userMenu.getByRole('link', { name: 'Kontoeinstellungen' })).toHaveAttribute('href', '/de/account');
     await expect(userMenu.getByRole('link', { name: 'Administrator-Einstellungen' })).toHaveCount(0);
     await expect(userMenu.getByRole('button', { name: 'Abmelden' })).toBeVisible();
@@ -109,9 +111,9 @@ test('omits account creation when registration is unavailable', async ({ browser
     await registerUser(adminContext, `menuadmin_${suffix}`, true);
     const signedOutPage = await signedOutContext.newPage();
     await signedOutPage.goto('/instructions', { waitUntil: 'networkidle' });
-    await signedOutPage.getByRole('button', { name: 'Account menu' }).click();
+    await signedOutPage.locator('button[popovertarget="account-controls-popover"]').click();
 
-    const menu = signedOutPage.getByRole('navigation', { name: 'Account menu' });
+    const menu = signedOutPage.locator('#account-controls-popover');
     await expect(menu.getByRole('link', { name: 'Sign in' })).toBeVisible();
     await expect(menu.getByRole('link', { name: 'Create account' })).toHaveCount(0);
     await expect(menu.getByRole('link', { name: 'Account settings' })).toHaveCount(0);

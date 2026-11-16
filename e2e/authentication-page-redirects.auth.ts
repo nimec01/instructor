@@ -79,8 +79,8 @@ test('redirects signed-in users from authentication pages', async ({ browser }) 
     }
     expect(hydrationWarnings).toEqual([]);
 
-    await page.getByRole('button', { name: /Account menu|Kontomenü/ }).click();
-    await page.getByRole('navigation', { name: /Account menu|Kontomenü/ })
+    await page.locator('button[popovertarget="account-controls-popover"]').click();
+    await page.locator('#account-controls-popover')
       .getByRole('button', { name: /Sign out|Abmelden/ })
       .click();
     await expect(page).toHaveURL(/\/(?:de\/)?login$/);

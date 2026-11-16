@@ -1,4 +1,8 @@
 <script setup lang="ts">
+import IconLogin from '~icons/tabler/login-2';
+import IconLogout from '~icons/tabler/logout-2';
+import IconSettings from '~icons/tabler/settings';
+import IconShield from '~icons/tabler/shield-lock';
 import IconUser from '~icons/tabler/user';
 import { getAuthErrorMessage } from '~/lib/auth';
 
@@ -26,9 +30,6 @@ const { data: session } = await useFetch<{
   immediate: authConfig.value?.enabled ?? false,
 });
 
-const menuRoot = ref<HTMLDivElement>();
-const menuToggle = ref<HTMLButtonElement>();
-const menuOpen = ref(false);
 const signOutError = ref('');
 const linkCallbackError = ref('');
 const usernamePrefix = computed(() => session.value?.user.username.slice(0, 2).toUpperCase() ?? '');
@@ -38,18 +39,6 @@ const signInPath = computed(() => localePath({
     ...(authenticationRedirect.value && { redirectTo: authenticationRedirect.value }),
   },
 }));
-const createAccountPath = computed(() => {
-  const path = authConfig.value?.usernamePasswordEnabled
-    ? '/register'
-    : '/login';
-  return localePath({
-    path,
-    query: {
-      ...(authenticationRedirect.value && { redirectTo: authenticationRedirect.value }),
-      ...(!authConfig.value?.usernamePasswordEnabled && { createAccount: '1' }),
-    },
-  });
-});
 
 if (route.path.split('/').filter(Boolean).at(-1) !== 'account'
   && typeof route.query.error === 'string'
@@ -57,34 +46,7 @@ if (route.path.split('/').filter(Boolean).at(-1) !== 'account'
   linkCallbackError.value = t('auth.providerLinkError');
 }
 
-function closeMenu() {
-  menuOpen.value = false;
-}
-
-function handleOutsidePointerDown(event: PointerEvent) {
-  if (menuOpen.value && event.target instanceof Node && !menuRoot.value?.contains(event.target))
-    closeMenu();
-}
-
-function handleKeydown(event: KeyboardEvent) {
-  if (event.key === 'Escape' && menuOpen.value) {
-    closeMenu();
-    menuToggle.value?.focus();
-  }
-}
-
-onMounted(() => {
-  document.addEventListener('pointerdown', handleOutsidePointerDown);
-  window.addEventListener('keydown', handleKeydown);
-});
-
-onUnmounted(() => {
-  document.removeEventListener('pointerdown', handleOutsidePointerDown);
-  window.removeEventListener('keydown', handleKeydown);
-});
-
 async function signOut() {
-  closeMenu();
   signOutError.value = '';
   try {
     await $fetch('/api/auth/sign-out', {
@@ -100,21 +62,8 @@ async function signOut() {
 </script>
 
 <template>
-  <div
-    v-if="authConfig?.enabled && (authConfig.usernamePasswordEnabled || authConfig.oidcProviders?.length)"
-    ref="menuRoot"
-    class="dropdown dropdown-end"
-    :class="{ 'dropdown-open': menuOpen }"
-  >
-    <button
-      ref="menuToggle"
-      type="button"
-      class="btn btn-ghost btn-circle"
-      :aria-label="t('app.accountMenu')"
-      :aria-expanded="menuOpen"
-      aria-controls="account-menu"
-      @click="menuOpen = !menuOpen"
-    >
+  <template v-if="authConfig?.enabled && (authConfig.usernamePasswordEnabled || authConfig.oidcProviders?.length)">
+    <button class="btn btn-ghost btn-circle" popovertarget="account-controls-popover" style="anchor-name:--account-controls-anchor">
       <div v-if="session?.user" class="avatar avatar-placeholder">
         <div class="grid h-8 w-8 place-items-center rounded-full bg-neutral text-sm font-semibold text-neutral-content">
           {{ usernamePrefix }}
@@ -122,47 +71,44 @@ async function signOut() {
       </div>
       <IconUser v-else aria-hidden="true" class="h-5 w-5" />
     </button>
-
-    <nav
-      v-if="menuOpen"
-      id="account-menu"
-      :aria-label="t('app.accountMenu')"
-      class="dropdown-content z-50 mt-2 w-56 rounded-box border border-base-300 bg-base-100 p-2 shadow-lg"
-    >
-      <ul class="menu menu-sm">
+    <div id="account-controls-popover" class="dropdown dropdown-end mt-5 menu bg-base-200 rounded-box z-1 p-2 shadow-md border border-base-300" popover style="position-anchor:--account-controls-anchor">
+      <ul class="menu p-0 gap-1">
         <li v-if="session?.user?.role === 'admin'">
-          <NuxtLink :to="localePath('/admin')" @click="closeMenu">
+          <NuxtLink :to="localePath('/admin')">
+            <IconShield />
             {{ t('adminSettings.title') }}
           </NuxtLink>
         </li>
         <li v-if="session?.user">
-          <NuxtLink :to="localePath('/account')" @click="closeMenu">
+          <NuxtLink :to="localePath('/account')">
+            <IconSettings />
             {{ t('accountSettings.title') }}
           </NuxtLink>
         </li>
         <li v-if="!session?.user">
-          <NuxtLink :to="signInPath" @click="closeMenu">
+          <NuxtLink :to="signInPath">
+            <IconLogin />
             {{ t('auth.signIn') }}
-          </NuxtLink>
-        </li>
-        <li v-if="!session?.user && authConfig.registrationAvailable">
-          <NuxtLink :to="createAccountPath" @click="closeMenu">
-            {{ t('auth.createAccount') }}
           </NuxtLink>
         </li>
         <li v-if="session?.user">
           <button type="button" @click="signOut">
+            <IconLogout />
             {{ t('auth.signOut') }}
           </button>
         </li>
       </ul>
-    </nav>
 
-    <span v-if="signOutError" role="alert" class="absolute right-0 top-full z-50 mt-2 w-64 text-sm text-error">
-      {{ signOutError }}
-    </span>
-    <span v-if="linkCallbackError" role="alert" class="absolute right-0 top-full z-50 mt-2 w-64 text-sm text-error">
-      {{ linkCallbackError }}
-    </span>
-  </div>
+      <div v-if="signOutError" role="alert" class="alert alert-error">
+        <span>
+          {{ signOutError }}
+        </span>
+      </div>
+      <div v-if="linkCallbackError" role="alert" class="alert alert-error">
+        <span>
+          {{ linkCallbackError }}
+        </span>
+      </div>
+    </div>
+  </template>
 </template>
