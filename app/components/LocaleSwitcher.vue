@@ -11,7 +11,7 @@ const menuRef = ref<HTMLUListElement>();
     <IconLanguage class="h-4 w-4" />
     <span class="uppercase">{{ locale }}</span>
   </button>
-  <ul id="language-switch-popover" ref="menuRef" class="dropdown dropdown-end flex flex-col gap-1 mt-5 menu bg-base-200 rounded-box z-1 p-2 shadow-md border border-base-300" popover style="position-anchor:--language-switch-anchor">
+  <ul id="language-switch-popover" ref="menuRef" class="dropdown dropdown-end open:flex flex-col gap-1 mt-5 menu bg-base-200 rounded-box z-1 p-2 shadow-md border border-base-300" popover style="position-anchor:--language-switch-anchor">
     <li v-for="item in locales" :key="item.code">
       <SwitchLocalePathLink
         :locale="item.code"
