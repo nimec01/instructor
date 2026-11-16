@@ -240,9 +240,6 @@ test('navigates to Sharing Groups from the narrow-screen drawer when signed in',
 });
 
 test('provides return navigation from Sharing Group pages', async ({ page }) => {
-  await page.goto('/groups');
-  await expect(page.getByRole('link', { name: 'Back to Instructions' })).toHaveAttribute('href', '/instructions');
-
   await page.goto('/groups/new');
   await expect(page.getByRole('link', { name: 'Back to Sharing Groups' })).toHaveAttribute('href', '/groups');
 

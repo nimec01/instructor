@@ -78,20 +78,6 @@ onUnmounted(() => window.removeEventListener('popstate', handlePopState));
 <template>
   <div class="bg-base-100">
     <main id="main-content" class="p-6">
-      <header class="mb-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <div class="flex flex-col gap-3 sm:flex-row sm:items-center">
-          <NuxtLink :to="localePath('/instructions')" class="btn btn-ghost btn-sm">
-            {{ t('app.backToInstructions') }}
-          </NuxtLink>
-          <h1 class="text-2xl font-bold">
-            {{ t('sharingGroups.title') }}
-          </h1>
-        </div>
-        <NuxtLink :to="localePath('/groups/new')" class="btn">
-          {{ t('sharingGroups.create') }}
-        </NuxtLink>
-      </header>
-
       <div v-if="groups.length > 0" class="mb-4 flex flex-col gap-2 sm:flex-row">
         <div class="relative flex-1">
           <IconSearch class="absolute left-2.5 top-1/2 h-4 w-4 -translate-y-1/2 opacity-50" />
@@ -108,6 +94,9 @@ onUnmounted(() => window.removeEventListener('popstate', handlePopState));
             class="input input-sm input-bordered w-full"
           >
         </div>
+        <NuxtLink :to="localePath('/groups/new')" class="btn btn-sm btn-primary">
+          {{ t('sharingGroups.create') }}
+        </NuxtLink>
       </div>
 
       <div v-if="status === 'pending'" class="flex justify-center py-12">
@@ -116,9 +105,18 @@ onUnmounted(() => window.removeEventListener('popstate', handlePopState));
       <div v-else-if="error" role="alert" class="alert alert-error">
         {{ t('sharingGroups.loadError') }}
       </div>
-      <p v-else-if="groups.length === 0" class="text-base-content/70">
-        {{ t('sharingGroups.empty') }}
-      </p>
+      <div v-else-if="groups.length === 0" class="hero py-12">
+        <div class="hero-content text-center">
+          <div class="max-w-md">
+            <p class="py-4 text-base-content/70">
+              {{ t('sharingGroups.empty') }}
+            </p>
+            <NuxtLink :to="localePath('/groups/new')" class="btn btn-primary">
+              {{ t('sharingGroups.create') }}
+            </NuxtLink>
+          </div>
+        </div>
+      </div>
       <div v-else-if="filteredGroups.length === 0" class="hero py-12">
         <div class="hero-content text-center">
           <div class="max-w-md">
