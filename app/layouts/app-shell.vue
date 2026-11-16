@@ -17,7 +17,6 @@ const route = useRoute();
 
 const instructionsPath = computed(() => localePath('/instructions'));
 const sharingGroupsPath = computed(() => localePath('/groups'));
-const isInstructionsPage = computed(() => route.path === instructionsPath.value);
 const isInstructionsSection = computed(() => props.navigationSection === 'instructions');
 const isSharingGroupsPage = computed(
   () => route.path === sharingGroupsPath.value || route.path.startsWith(`${sharingGroupsPath.value}/`),
@@ -28,10 +27,6 @@ const { data: authConfig } = await useFetch('/api/auth/config', {
 });
 
 const { data: session } = await useAuthSession(authConfig.value?.enabled ?? false);
-
-const canCreateInstruction = computed(
-  () => !authConfig.value?.enabled || Boolean(session.value?.user),
-);
 
 const sidebarCollapsed = ref(false);
 const mobileDrawerOpen = ref(false);
@@ -104,13 +99,6 @@ onUnmounted(() => {
           </h1>
         </div>
         <div class="navbar-end w-auto flex-wrap gap-2">
-          <NuxtLink
-            v-if="isInstructionsPage && canCreateInstruction"
-            :to="localePath('/instruction/new')"
-            class="btn btn-primary btn-sm"
-          >
-            {{ t('app.newInstruction') }}
-          </NuxtLink>
           <LocaleSwitcher />
           <AccountControls />
         </div>

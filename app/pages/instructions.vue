@@ -243,6 +243,10 @@ function canDuplicate(summary: InstructionSummary): boolean {
             {{ t(durationLabels[range]) }}
           </option>
         </select>
+
+        <NuxtLink :to="localePath('/instruction/new')" class="btn btn-sm btn-primary">
+          {{ t('app.createInstruction') }}
+        </NuxtLink>
       </div>
 
       <!-- Tag filter -->
