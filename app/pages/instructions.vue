@@ -223,7 +223,7 @@ function canDuplicate(summary: InstructionSummary): boolean {
             type="text"
             autocomplete="off"
             :placeholder="t('home.searchPlaceholder')"
-            class="input input-sm input-bordered pl-8 w-full"
+            class="input input-sm input-bordered w-full"
           >
         </div>
 
