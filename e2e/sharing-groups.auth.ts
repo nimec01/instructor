@@ -44,6 +44,19 @@ test('creates and administers Sharing Groups with separate membership and Instru
 
     const page = await ownerContext.newPage();
     const groupName = `E2E Sharing Group ${suffix}`;
+    await page.goto('/instructions', { waitUntil: 'networkidle' });
+    const navigation = page.getByRole('navigation', { name: 'Primary navigation' });
+    const groupsLink = navigation.getByRole('link', { name: 'Sharing Groups' });
+    await expect(navigation.getByRole('link')).toHaveCount(2);
+    await groupsLink.click();
+    await expect(page).toHaveURL('/groups');
+    await expect(groupsLink).toHaveAttribute('aria-current', 'page');
+    await page.goto('/de/instructions', { waitUntil: 'networkidle' });
+    const germanNavigation = page.getByRole('navigation', { name: 'Hauptnavigation' });
+    const germanGroupsLink = germanNavigation.getByRole('link', { name: 'Freigabegruppen' });
+    await germanGroupsLink.click();
+    await expect(page).toHaveURL('/de/groups');
+    await expect(germanGroupsLink).toHaveAttribute('aria-current', 'page');
     await page.goto('/groups', { waitUntil: 'networkidle' });
     await page.getByRole('link', { name: 'Create group' }).click();
     await expect(page).toHaveURL('/groups/new');
@@ -202,6 +215,27 @@ test('creates and administers Sharing Groups with separate membership and Instru
     await managerContext.close();
     await requesterContext.close();
     await memberContext.close();
+  }
+});
+
+test('navigates to Sharing Groups from the narrow-screen drawer when signed in', async ({ browser }) => {
+  const suffix = Date.now();
+  const context = await browser.newContext();
+
+  try {
+    await registerUser(context, 'shell_user', 'Shell User', suffix, true);
+    const page = await context.newPage();
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto('/instructions', { waitUntil: 'networkidle' });
+
+    const navigation = page.getByRole('navigation', { name: 'Primary navigation' });
+    const openButton = page.getByRole('button', { name: 'Open navigation menu' });
+    await openButton.click();
+    await navigation.getByRole('link', { name: 'Sharing Groups' }).click();
+    await expect(page).toHaveURL('/groups');
+    await expect(navigation).toBeHidden();
+  } finally {
+    await context.close();
   }
 });
 
