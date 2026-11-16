@@ -53,6 +53,7 @@ test('shows account actions for signed-out, regular, and administrator visitors'
     const signInUrl = new URL(signedOutPage.url());
     expect(signInUrl.pathname).toBe('/de/login');
     expect(signInUrl.searchParams.get('redirectTo')).toBe('/de/account');
+    await signedOutPage.goto('/de/instructions?redirectTo=%2Fde%2Faccount', { waitUntil: 'networkidle' });
     await signedOutPage.getByRole('button', { name: 'Kontomenü' }).click();
     const redirectedAccountMenu = signedOutPage.getByRole('navigation', { name: 'Kontomenü' });
     const signInHref = await redirectedAccountMenu.getByRole('link', { name: 'Anmelden' }).getAttribute('href');

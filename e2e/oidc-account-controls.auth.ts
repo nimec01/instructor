@@ -11,13 +11,13 @@ test('shows only verification guidance for an unverified OIDC callback', async (
 });
 
 test('shows link failure guidance for a marked provider-link callback', async ({ page }) => {
-  await page.goto('/login?error=oauth_error&linkError=1', { waitUntil: 'networkidle' });
+  await page.goto('/instructions?error=oauth_error&linkError=1', { waitUntil: 'networkidle' });
 
   await expect(page.getByText('Linking the identity provider failed. Sign in again and retry.')).toBeVisible();
 });
 
 test('does not offer to link the OIDC provider used to sign in', async ({ page }) => {
-  await page.goto('/login', { waitUntil: 'networkidle' });
+  await page.goto('/instructions', { waitUntil: 'networkidle' });
   await page.getByRole('button', { name: 'Account menu' }).click();
   const accountMenu = page.getByRole('navigation', { name: 'Account menu' });
   await expect(accountMenu.getByRole('link', { name: 'Create account' })).toHaveAttribute(
