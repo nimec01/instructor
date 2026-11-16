@@ -7,3 +7,7 @@ await navigateTo({
   query: route.query,
 }, { redirectCode: 302 });
 </script>
+
+<template>
+  <div />
+</template>
