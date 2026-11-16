@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { getOidcVerificationMessage, getSignInErrorMessage } from '~/lib/auth';
+import { useAuthSession } from '~/lib/auth-client';
 import { getSafeAuthenticationRedirectPath } from '~/lib/authentication-routes';
 
 const { t } = useI18n();
@@ -14,6 +15,7 @@ useHead({
 const { data: authConfig, error: authConfigError } = await useFetch('/api/auth/config', {
   key: 'auth-config',
 });
+const { refresh: refreshSession } = await useAuthSession(authConfig.value?.enabled ?? false);
 
 const username = ref('');
 const password = ref('');
@@ -56,7 +58,7 @@ async function signIn() {
         })}`,
       },
     });
-    await refreshNuxtData('auth-session');
+    await refreshSession();
     await navigateTo(postSignInPath.value);
   } catch (error) {
     errorMessage.value = getSignInErrorMessage(error, key => t(key));

@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import type { UserDeletionImpact } from '~/lib/user-deletion';
 import { getAuthErrorMessage } from '~/lib/auth';
+import { useAuthSession } from '~/lib/auth-client';
 
 interface AdminUser {
   id: string;
@@ -20,7 +21,7 @@ const deletionImpact = ref<UserDeletionImpact | null>(null);
 const { data: users, error, refresh } = await useFetch<AdminUser[]>('/api/admin/users', {
   default: () => [],
 });
-const { data: session } = await useFetch<{ user: { id: string } } | null>('/api/auth/get-session');
+const { data: session, refresh: refreshSession } = await useAuthSession();
 
 useHead({
   title: t('adminUsers.title'),
@@ -74,7 +75,7 @@ async function deleteUser() {
     });
     deletionImpact.value = null;
     if (deletingSelf) {
-      await refreshNuxtData('auth-session');
+      await refreshSession();
       await navigateTo(localePath('/login'));
     } else {
       await refresh();

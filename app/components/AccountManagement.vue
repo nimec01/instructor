@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import type { UserDeletionImpact } from '~/lib/user-deletion';
 import { getAuthErrorMessage } from '~/lib/auth';
+import { authClient, useAuthSession } from '~/lib/auth-client';
 
 const { t } = useI18n();
 const route = useRoute();
@@ -10,20 +11,18 @@ const { data: authConfig } = await useFetch('/api/auth/config', {
   key: 'auth-config',
 });
 
-const { data: session } = await useFetch<{
-  user: {
-    id: string;
-  };
-} | null>('/api/auth/get-session', {
-  key: 'auth-session',
-});
+const { data: session, refresh: refreshSession } = await useAuthSession(authConfig.value?.enabled ?? false);
 
 const {
   data: linkedAccounts,
   error: linkedAccountsError,
   refresh: refreshLinkedAccounts,
-} = await useFetch<Array<{ providerId: string }>>('/api/auth/list-accounts', {
-  key: 'auth-linked-accounts',
+} = await useAsyncData('auth-linked-accounts', async () => {
+  const { data, error } = await authClient.listAccounts();
+  if (error)
+    throw error;
+  return data;
+}, {
   immediate: false,
 });
 
@@ -83,7 +82,7 @@ async function deleteAccount() {
   try {
     await $fetch('/api/account', { method: 'DELETE' });
     deletionImpact.value = null;
-    await refreshNuxtData('auth-session');
+    await refreshSession();
     await navigateTo(localePath('/login'));
   } catch (error) {
     deletionError.value = getAuthErrorMessage(error, t('accountDeletion.deleteError'));

@@ -5,6 +5,7 @@ import IconSettings from '~icons/tabler/settings';
 import IconShield from '~icons/tabler/shield-lock';
 import IconUser from '~icons/tabler/user';
 import { getAuthErrorMessage } from '~/lib/auth';
+import { useAuthSession } from '~/lib/auth-client';
 
 const { t } = useI18n();
 const localePath = useLocalePath();
@@ -19,20 +20,11 @@ const { data: authConfig } = await useFetch('/api/auth/config', {
   key: 'auth-config',
 });
 
-const { data: session } = await useFetch<{
-  user: {
-    name: string;
-    username: string;
-    role?: string;
-  };
-} | null>('/api/auth/get-session', {
-  key: 'auth-session',
-  immediate: authConfig.value?.enabled ?? false,
-});
+const { data: session, refresh: refreshSession } = await useAuthSession(authConfig.value?.enabled ?? false);
 
 const signOutError = ref('');
 const linkCallbackError = ref('');
-const usernamePrefix = computed(() => session.value?.user.username.slice(0, 2).toUpperCase() ?? '');
+const usernamePrefix = computed(() => session.value?.user.username?.slice(0, 2).toUpperCase() ?? '');
 const signInPath = computed(() => localePath({
   path: '/login',
   query: {
@@ -53,7 +45,7 @@ async function signOut() {
       method: 'POST',
       body: {},
     });
-    await refreshNuxtData('auth-session');
+    await refreshSession();
     await navigateTo(localePath('/login'));
   } catch (error) {
     signOutError.value = getAuthErrorMessage(error, t('auth.unexpectedError'));

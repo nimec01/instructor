@@ -4,6 +4,7 @@ import IconLayoutSidebarLeftCollapse from '~icons/tabler/layout-sidebar-left-col
 import IconLayoutSidebarLeftExpand from '~icons/tabler/layout-sidebar-left-expand';
 import IconMenu2 from '~icons/tabler/menu-2';
 import IconUsersGroup from '~icons/tabler/users-group';
+import { useAuthSession } from '~/lib/auth-client';
 
 const { t } = useI18n();
 const localePath = useLocalePath();
@@ -30,10 +31,7 @@ const { data: authConfig } = await useFetch('/api/auth/config', {
   key: 'auth-config',
 });
 
-const { data: session } = await useFetch<{ user: { id: string; role?: string } } | null>('/api/auth/get-session', {
-  key: 'auth-session',
-  immediate: authConfig.value?.enabled ?? false,
-});
+const { data: session } = await useAuthSession(authConfig.value?.enabled ?? false);
 
 const canCreateInstruction = computed(
   () => !authConfig.value?.enabled || Boolean(session.value?.user),

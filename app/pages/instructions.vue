@@ -6,6 +6,7 @@ import IconPencil from '~icons/tabler/pencil';
 import IconPlayerPlay from '~icons/tabler/player-play';
 import IconSearch from '~icons/tabler/search';
 import { buildSummaries, DURATION_RANGES, filterSummaries } from '~/composables/use-instructions';
+import { useAuthSession } from '~/lib/auth-client';
 
 definePageMeta({
   layout: 'app-shell',
@@ -26,10 +27,7 @@ const { data: authConfig } = await useFetch('/api/auth/config', {
   key: 'auth-config',
 });
 
-const { data: session } = await useFetch<{ user: { id: string; role?: string } } | null>('/api/auth/get-session', {
-  key: 'auth-session',
-  immediate: authConfig.value?.enabled ?? false,
-});
+const { data: session } = await useAuthSession(authConfig.value?.enabled ?? false);
 
 const canCreateInstruction = computed(
   () => !authConfig.value?.enabled || Boolean(session.value?.user),

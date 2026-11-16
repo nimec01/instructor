@@ -1,8 +1,10 @@
 <script setup lang="ts">
+import { useAuthSession } from '~/lib/auth-client';
+
 const { t } = useI18n();
 const localePath = useLocalePath();
 
-const { data: session, error } = await useFetch<{ user: { role?: string } } | null>('/api/auth/get-session');
+const { data: session, error } = await useAuthSession();
 if (error.value)
   throw error.value;
 if (session.value?.user.role !== 'admin')

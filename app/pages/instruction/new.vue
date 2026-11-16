@@ -3,6 +3,7 @@ import { computed, ref } from 'vue';
 import IconArrowLeft from '~icons/tabler/arrow-left';
 import IconDeviceFloppy from '~icons/tabler/device-floppy';
 import { useEditor } from '~/composables/use-editor';
+import { useAuthSession } from '~/lib/auth-client';
 import { saveErrorMessageKey } from '~/lib/editor/save-feedback';
 
 definePageMeta({
@@ -20,10 +21,7 @@ const { data: authConfig } = await useFetch('/api/auth/config', {
   key: 'auth-config',
 });
 
-const { data: session } = await useFetch<{ user: { id: string } } | null>('/api/auth/get-session', {
-  key: 'auth-session',
-  immediate: authConfig.value?.enabled ?? false,
-});
+const { data: session } = await useAuthSession(authConfig.value?.enabled ?? false);
 
 const requiresSignIn = computed(
   () => Boolean(authConfig.value?.enabled && !session.value?.user),

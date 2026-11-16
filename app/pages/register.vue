@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { getAuthErrorMessage } from '~/lib/auth';
+import { useAuthSession } from '~/lib/auth-client';
 
 const { t } = useI18n();
 const localePath = useLocalePath();
@@ -11,6 +12,7 @@ useHead({
 const { data: authConfig } = await useFetch('/api/auth/config', {
   key: 'auth-config',
 });
+const { refresh: refreshSession } = await useAuthSession(authConfig.value?.enabled ?? false);
 
 const username = ref('');
 const email = ref('');
@@ -52,7 +54,7 @@ async function register() {
     if (authConfig.value?.emailVerificationRequired) {
       successMessage.value = t('auth.verificationSent');
     } else {
-      await refreshNuxtData('auth-session');
+      await refreshSession();
       await navigateTo(localePath('/instructions'));
     }
   } catch (error) {

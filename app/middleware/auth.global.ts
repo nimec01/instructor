@@ -1,3 +1,4 @@
+import { useAuthSession } from '~/lib/auth-client';
 import { getAuthenticationPage } from '~/lib/authentication-routes';
 
 export default defineNuxtRouteMiddleware(async (to) => {
@@ -27,9 +28,7 @@ export default defineNuxtRouteMiddleware(async (to) => {
     return;
 
   if (authenticationPage === 'login' || authenticationPage === 'register') {
-    const { data: session, error: sessionError } = await useFetch<{ user: { id: string } } | null>('/api/auth/get-session', {
-      key: 'auth-session',
-    });
+    const { data: session, error: sessionError } = await useAuthSession();
     if (sessionError.value)
       throw sessionError.value;
     if (session.value?.user)
@@ -38,9 +37,7 @@ export default defineNuxtRouteMiddleware(async (to) => {
   }
 
   if (isAccountPage) {
-    const { data: session, error: sessionError } = await useFetch<{ user: { id: string } } | null>('/api/auth/get-session', {
-      key: 'auth-session',
-    });
+    const { data: session, error: sessionError } = await useAuthSession();
     if (sessionError.value)
       throw sessionError.value;
     if (session.value?.user)
@@ -55,9 +52,7 @@ export default defineNuxtRouteMiddleware(async (to) => {
   if (!authConfig.value.required)
     return;
 
-  const { data: session, error: sessionError } = await useFetch<{ user: { id: string } } | null>('/api/auth/get-session', {
-    key: 'auth-session',
-  });
+  const { data: session, error: sessionError } = await useAuthSession();
   if (sessionError.value)
     throw sessionError.value;
   if (session.value?.user)
