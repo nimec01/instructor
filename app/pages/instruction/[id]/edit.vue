@@ -407,6 +407,20 @@ useHead({
             <p class="text-sm text-base-content/70">
               {{ t('editor.sharingDescription') }}
             </p>
+            <fieldset v-if="canManageReferencePermission" class="fieldset rounded-box border border-base-300 p-4">
+              <label class="label cursor-pointer justify-start gap-3">
+                <input
+                  type="checkbox"
+                  class="checkbox"
+                  :checked="editor.allowReference.value"
+                  @change="editor.updateAllowReference(($event.target as HTMLInputElement).checked)"
+                >
+                <span>{{ t('editor.allowReference') }}</span>
+              </label>
+              <p class="text-sm text-base-content/70">
+                {{ t('editor.allowReferenceDescription') }}
+              </p>
+            </fieldset>
 
             <div class="grid gap-4 sm:grid-cols-2">
               <fieldset class="fieldset rounded-box border border-base-300 p-4">
@@ -508,9 +522,6 @@ useHead({
           :editor="editor"
           :is-new="false"
           :exclude-id="id"
-          :allow-reference="editor.allowReference.value"
-          :can-manage-reference-permission="canManageReferencePermission"
-          @update:allow-reference="editor.updateAllowReference($event)"
           @update:preview-urls="editor.mediaPreviewUrls.value = $event"
         />
       </div>

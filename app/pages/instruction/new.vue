@@ -36,7 +36,7 @@ function handleBack() {
 
 async function handleSave() {
   saveError.value = null;
-  const result = await editor.save(null, editor.allowReference.value);
+  const result = await editor.save(null);
   if (result.ok) {
     router.push(localePath(`/instruction/${result.data.id}`));
     return;
@@ -91,9 +91,6 @@ useHead({
         <InstructionAuthoring
           :editor="editor"
           :is-new="true"
-          :allow-reference="editor.allowReference.value"
-          :can-manage-reference-permission="true"
-          @update:allow-reference="editor.updateAllowReference($event)"
           @update:preview-urls="editor.mediaPreviewUrls.value = $event"
         />
       </div>

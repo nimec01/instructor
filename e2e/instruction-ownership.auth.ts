@@ -58,6 +58,7 @@ test('only an instruction owner can list, read, edit, or delete a private instru
     expect(otherSignup.status(), await otherSignup.text()).toBe(200);
 
     await page.goto('/instruction/new', { waitUntil: 'networkidle' });
+    await expect(page.getByRole('checkbox', { name: 'Allow others to reference this instruction' })).toHaveCount(0);
     await page.getByLabel('Name').fill(instructionName);
     await page.getByLabel('Text').fill(originalStep);
 

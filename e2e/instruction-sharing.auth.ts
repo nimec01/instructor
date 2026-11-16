@@ -58,6 +58,7 @@ test('public Instructions are listed for anonymous visitors and remain view-only
     await expect(ownerPage.getByRole('heading', { name: 'Sharing' })).toHaveCount(0);
     await sharingToggle.click();
     await expect(sharingToggle).toHaveAttribute('aria-expanded', 'true');
+    await expect(ownerPage.getByRole('checkbox', { name: 'Allow others to reference this instruction' })).toBeVisible();
     const publicAudience = ownerPage.locator('fieldset').filter({
       has: ownerPage.getByText('Public', { exact: true }),
     });
@@ -333,6 +334,7 @@ test('nested instruction references require view and owner permission', async ({
     const referencePermission = ownerPage.getByRole('checkbox', {
       name: 'Allow others to reference this instruction',
     });
+    await ownerPage.getByRole('button', { name: 'Sharing options' }).click();
     await expect(referencePermission).not.toBeChecked();
     await referencePermission.check();
     const enablePermission = ownerPage.waitForResponse(response =>
@@ -381,6 +383,7 @@ test('nested instruction references require view and owner permission', async ({
     const revokePermission = ownerPage.getByRole('checkbox', {
       name: 'Allow others to reference this instruction',
     });
+    await ownerPage.getByRole('button', { name: 'Sharing options' }).click();
     await expect(revokePermission).toBeChecked();
     await revokePermission.uncheck();
     const revokeResponse = ownerPage.waitForResponse(response =>
