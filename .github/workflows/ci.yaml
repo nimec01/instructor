@@ -27,7 +27,7 @@ on:
       - 'LICENSE.*'
       - opencode.jsonc
       - skills-lock.json
-    branches-ignore: 
+    branches-ignore:
       - changeset-release/main
 
 concurrency:
