@@ -270,7 +270,7 @@ async function deleteGroup() {
             </ul>
 
             <form v-if="group.memberRole === 'owner' || group.memberRole === 'manager'" class="flex flex-col gap-3 border-t border-base-300 pt-4 sm:flex-row sm:items-end" @submit.prevent="addMember">
-              <fieldset class="fieldset min-w-56 flex-1">
+              <fieldset class="fieldset min-w-56 flex-1 py-0">
                 <label for="member-username" class="fieldset-legend">{{ t('sharingGroups.username') }}</label>
                 <input id="member-username" v-model="username" class="input w-full" required>
               </fieldset>
