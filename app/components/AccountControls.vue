@@ -84,7 +84,7 @@ async function signOut() {
           </NuxtLink>
         </li>
         <li v-if="session?.user">
-          <button type="button" @click="signOut">
+          <button type="button" class="hover:bg-error/50" @click="signOut">
             <IconLogout />
             {{ t('auth.signOut') }}
           </button>
