@@ -15,6 +15,7 @@ RUN pnpm build
 WORKDIR /app/.output/server
 
 RUN pnpm install --prod \
+  --config.strict-dep-builds=false \
   --config.node-linker=hoisted \
   --config.package-import-method=copy \
   --config.store-dir=/app/.output/server/.pnpm-store
