@@ -3,6 +3,8 @@ name: Add changeset to Renovate updates
 on:
   pull_request:
     types: [opened, synchronize, labeled]
+    branches-ignore: 
+      - changeset-release/main
 
 jobs:
   renovate:
