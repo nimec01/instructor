@@ -1,5 +1,11 @@
 # nuxt-app
 
+## 0.4.1
+
+### Patch Changes
+
+- 4670bb0: Allow production Docker install to skip disallowed dependency builds
+
 ## 0.4.0
 
 ### Minor Changes

@@ -1,7 +1,7 @@
 {
   "name": "instructor",
   "type": "module",
-  "version": "0.4.0",
+  "version": "0.4.1",
   "private": true,
   "packageManager": "pnpm@12.17.0",
   "description": "Playable instructions",
