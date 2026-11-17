@@ -1,5 +1,11 @@
 # nuxt-app
 
+## 0.4.2
+
+### Patch Changes
+
+- d2622cc: Reduce production Docker image to runtime dependencies
+
 ## 0.4.1
 
 ### Patch Changes
