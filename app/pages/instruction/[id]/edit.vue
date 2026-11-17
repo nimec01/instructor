@@ -415,7 +415,7 @@ useHead({
                   :checked="editor.allowReference.value"
                   @change="editor.updateAllowReference(($event.target as HTMLInputElement).checked)"
                 >
-                <span>{{ t('editor.allowReference') }}</span>
+                <span class="whitespace-normal">{{ t('editor.allowReference') }}</span>
               </label>
               <p class="text-sm text-base-content/70">
                 {{ t('editor.allowReferenceDescription') }}
