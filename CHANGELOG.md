@@ -1,5 +1,59 @@
 # nuxt-app
 
+## 0.4.0
+
+### Minor Changes
+
+- d87a2ef: Show the current step timer in the playback tab title.
+- 193123d: Schedule sync_end nested work alongside parent playback
+- 601e8da: Add User suspension and safe deletion lifecycle controls
+- 6616587: Add independent public and all-registered-User sharing grants for Instructions.
+- 4254d9e: Add administrator settings hub
+- 4845de1: Allow Instruction owners to grant actions to Sharing Groups
+- 358f8eb: Add host-configured OIDC sign-in and identity linking
+- 70c67be: Add owner-controlled permission checks for nested instruction references.
+- ae3db27: Add optional username/password accounts with guarded first-user administrator setup.
+- 5c9b144: Resume saved playthroughs only when the instruction and its cascading timestamp are unchanged.
+- 1f58b43: Add an OIDC email verification policy that allows sign-in without requiring verification.
+- 134ece8: Safely delete referenced instructions while retaining tombstones and warning their owners about affected references.
+- 8a6e4fd: Align the sharing-group directory with the instruction overview
+- 0d2b19d: Add the responsive application shell for Instructions and Sharing Groups
+- eb78e47: Add Sharing Groups with configurable membership, discovery, and join requests.
+- f2955b1: Validate verification email delivery and SMTP configuration
+- a7ba415: Run playback from structured instruction records instead of stored YAML.
+- cc5a71a: Clarify localized, account-neutral sign-in errors
+- 4a2af88: Move reference access into sharing options
+- e5d12d0: Persist instructions as structured database records and generate YAML exports
+- a942335: Add self-service account deletion
+- 167224f: Make Instructions private to their owners
+
+### Patch Changes
+
+- f1fe1e2: Validate nested instruction references and keep playback colors stable
+- bcbf68d: Add account settings page with provider management and account deletion.
+- b2b8fc1: Drop the legacy YAML database column without migrating its contents
+- a16d5ae: Warn operators when first-account registration is blocked by missing bootstrap configuration.
+- 9283bf4: Point administrator subpage back links to the administrator settings hub.
+- bca8727: Add state-aware account menu to the app shell
+- c8478a9: Support optional tools and ingredients in pre-check
+- 616cc8d: Reject duplicate explicit step IDs while preserving positional fallback IDs
+- 5b59b07: Allow incomplete wizard drafts to switch between views
+- d249eb4: Require matching password confirmation when creating an account.
+- 7dce7c6: Add an optional application-wide authentication gate for pages and API requests.
+- 84f4aaf: Explain OIDC email verification requirement
+- 888583e: Move sidebar controls to the navbar and layer the sidebar above it
+- 84b1d96: Enforce nested, media, and duplication access rules
+- cd81204: Move the Instruction overview to `/instructions` with locale-aware redirects from the root path.
+- 5c9b2d4: Show account controls instead of the sign-in link for signed-in non-admin users.
+- 9688760: Defer linked-account loading until after hydration to avoid signed-in landing mismatches.
+- 518f6ab: Hide the sharing groups link in the sidebar when no user is logged in.
+- 820e1e3: Add a back link to playback errors
+- d35a27e: Show localized confirmation and guidance after email verification.
+- d34c325: Keep instruction workflows on structured data.
+- 0b9c175: Redirect signed-in users away from login and registration pages.
+- af6cef6: Hide already linked OIDC providers from account controls
+- c7033b6: Enforce contiguous concurrent groups and run branch timers in parallel
+
 ## 0.3.0
 
 ### Minor Changes
