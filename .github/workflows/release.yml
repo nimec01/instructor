@@ -20,6 +20,7 @@ jobs:
   release:
     name: Release
     runs-on: ubuntu-latest
+    if: ${{ github.event.workflow_run.conclusion == 'success' }}
     outputs:
       publishedPackages: ${{ steps.changesets.outputs.published-packages }}
     steps:
