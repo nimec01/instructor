@@ -312,7 +312,7 @@ function canDuplicate(summary: InstructionSummary): boolean {
       </div>
 
       <!-- Instruction list -->
-      <div v-else class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+      <div v-else class="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
         <div
           v-for="summary in summaries"
           :key="summary.id"

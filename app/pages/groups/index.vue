@@ -132,7 +132,7 @@ onUnmounted(() => window.removeEventListener('popstate', handlePopState));
           </div>
         </div>
       </div>
-      <ul v-else class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+      <ul v-else class="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
         <li v-for="group in filteredGroups" :key="group.id" class="card card-border bg-base-200">
           <div class="card-body">
             <h2 class="card-title">
