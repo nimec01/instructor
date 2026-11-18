@@ -6,9 +6,9 @@ import { join } from 'node:path';
 import { CreateBucketCommand, S3Client } from '@aws-sdk/client-s3';
 import { S3MockContainer } from '@testcontainers/s3mock';
 import { Events, OAuth2Server } from 'oauth2-mock-server';
-import { createInstruction } from '../app/lib/instruction-store/service';
-import { createReadyDatabase } from '../server/db/client';
-import { createDrizzleRepository } from '../server/db/drizzle-repository';
+import { createInstruction } from '../../app/lib/instruction-store/service';
+import { createReadyDatabase } from '../../server/db/client';
+import { createDrizzleRepository } from '../../server/db/drizzle-repository';
 
 const bucket = 'instructor-e2e';
 const accessKeyId = 'instructor-e2e-access-key';
@@ -222,7 +222,7 @@ function parseArguments(args: string[]) {
 }
 
 function printUsage() {
-  process.stdout.write(`Usage: pnpm exec tsx e2e/run-e2e.ts [--suite <name> | --auth-only] [-- <Playwright options>]
+  process.stdout.write(`Usage: pnpm exec tsx e2e/setup/run-e2e.ts [--suite <name> | --auth-only] [-- <Playwright options>]
 
 With no suite selector, runs the core and all authentication suites.
 --auth-only runs all authentication suites without the core suite.
@@ -336,7 +336,7 @@ async function runPlaywright(
     'playwright',
     'test',
     '--config',
-    'e2e/config/playwright.config.ts',
+    'e2e/setup/playwright.config.ts',
   ];
 
   if (profile.passWithNoTests)

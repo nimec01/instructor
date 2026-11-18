@@ -59,7 +59,7 @@ CI runs build first — `pnpm typecheck` depends on `.nuxt/` output from build o
 ## Test-file changes
 
 - For an independent feature, add tests in a new test file. For a subfeature of an existing feature, you may add focused test cases to the relevant existing test file, but leave all existing test cases unchanged.
-- Do not modify existing test helpers, fixtures, or configs (e.g. `vitest.config.ts`, `e2e/config/playwright.config.ts`) to add test coverage. Create new support files when needed.
+- Do not modify existing test helpers, fixtures, or configs (e.g. `vitest.config.ts`, `e2e/setup/playwright.config.ts`) to add test coverage. Create new support files when needed.
 - Never change, weaken, skip, or delete tests just to make them pass. If a test fails, fix the implementation, not the test.
 - The only exception is an intentional breaking implementation change that directly causes an existing test failure or makes a specific expectation invalid. Confirm the failure is actually due to the implementation change, then make only the necessary update to the affected expectation or existing test support. Do not use this exception for unrelated failures.
 - Explicitly tell the user which existing test artifacts changed and why.
