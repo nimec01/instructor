@@ -42,7 +42,7 @@ test('a signed-in non-admin sees account controls instead of the sign-in link', 
     adminUsername = await registerUser(adminContext, 'account_admin', suffix, true);
     const username = await registerUser(userContext, 'account_user', suffix);
     const signInResponse = await userContext.request.post('/api/auth/sign-in/username', {
-      headers: { Origin: 'http://localhost:3000' },
+      headers: { Origin: 'http://localhost:6767' },
       data: { username, password: 'a-safe-e2e-password' },
     });
     expect(signInResponse.status(), await signInResponse.text()).toBe(200);

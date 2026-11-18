@@ -10,15 +10,15 @@ export default defineConfig({
   },
 
   use: {
-    baseURL: 'http://localhost:3000',
+    baseURL: 'http://localhost:6767',
     browserName: 'chromium',
     headless: true,
     trace: 'retain-on-failure',
   },
 
   webServer: {
-    command: 'pnpm dev',
-    url: 'http://localhost:3000',
+    command: 'pnpm dev --port 6767',
+    url: 'http://localhost:6767',
     timeout: 120_000,
     reuseExistingServer: !process.env.CI,
   },

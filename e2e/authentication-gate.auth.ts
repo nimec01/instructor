@@ -59,7 +59,7 @@ test('requires authentication for application requests while preserving login an
     await expect(page).toHaveURL('/login');
 
     const bootstrapResponse = await context.request.post('/api/auth/sign-up/email', {
-      headers: { origin: 'http://localhost:3000' },
+      headers: { origin: 'http://localhost:6767' },
       data: {
         bootstrapToken: 'e2e-bootstrap-token',
         email: 'gate-admin@example.test',

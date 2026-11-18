@@ -26,7 +26,7 @@ async function runAuthE2e() {
         NUXT_AUTH_EMAIL_VERIFICATION_REQUIRED: 'false',
         NUXT_AUTH_OIDC_PROVIDERS: '[]',
         NUXT_AUTH_BOOTSTRAP_TOKEN: 'e2e-bootstrap-token',
-        NUXT_AUTH_BASE_URL: 'http://localhost:3000',
+        NUXT_AUTH_BASE_URL: 'http://localhost:6767',
         NUXT_AUTH_SECRET: 'e2e-secret-with-at-least-thirty-two-characters',
       },
       stdio: 'inherit',
