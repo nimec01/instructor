@@ -1,12 +1,6 @@
 import { getAuthenticationLandingPath, getAuthenticationPage } from '~/lib/authentication-routes';
+import { isPublicInfrastructurePath } from '../utils/authentication-gate';
 import { getRequestUserId } from '../utils/repository';
-
-const publicAssetPaths = new Set([
-  '/favicon.ico',
-  '/favicon-16x16.png',
-  '/favicon-32x32.png',
-  '/apple-touch-icon.png',
-]);
 
 export default defineEventHandler(async (event) => {
   const configuration = useRuntimeConfig(event).auth;
@@ -45,16 +39,3 @@ export default defineEventHandler(async (event) => {
 
   return sendRedirect(event, '/login', 302);
 });
-
-function isPublicInfrastructurePath(pathname: string): boolean {
-  if (pathname === '/api/auth' || pathname.startsWith('/api/auth/'))
-    return true;
-
-  if (pathname === '/_nuxt' || pathname.startsWith('/_nuxt/'))
-    return true;
-
-  if (publicAssetPaths.has(pathname))
-    return true;
-
-  return false;
-}
