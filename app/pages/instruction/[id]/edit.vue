@@ -407,7 +407,7 @@ useHead({
             <p class="text-sm text-base-content/70">
               {{ t('editor.sharingDescription') }}
             </p>
-            <fieldset v-if="canManageReferencePermission" class="fieldset rounded-box border border-base-300 p-4">
+            <fieldset v-if="canManageReferencePermission" class="fieldset rounded-box border border-base-300 p-4 bg-base-100">
               <label class="label cursor-pointer justify-start gap-3">
                 <input
                   type="checkbox"
@@ -423,7 +423,7 @@ useHead({
             </fieldset>
 
             <div class="grid gap-4 sm:grid-cols-2">
-              <fieldset class="fieldset rounded-box border border-base-300 p-4">
+              <fieldset class="fieldset rounded-box border border-base-300 p-4 bg-base-100">
                 <legend class="fieldset-legend">
                   {{ t('editor.publicAudience') }}
                 </legend>
@@ -441,7 +441,7 @@ useHead({
                 </label>
               </fieldset>
 
-              <fieldset class="fieldset rounded-box border border-base-300 p-4">
+              <fieldset class="fieldset rounded-box border border-base-300 p-4 bg-base-100">
                 <legend class="fieldset-legend">
                   {{ t('editor.registeredUsersAudience') }}
                 </legend>
@@ -468,7 +468,7 @@ useHead({
               <fieldset
                 v-for="group in sharingGroups"
                 :key="group.id"
-                class="fieldset rounded-box border border-base-300 p-4"
+                class="fieldset rounded-box border border-base-300 p-4 bg-base-100"
               >
                 <legend class="fieldset-legend">
                   {{ group.name }}
