@@ -3,7 +3,7 @@
     "instructions": "Instructions",
     "newInstruction": "New Instruction",
     "editInstruction": "Edit Instruction",
-    "editTitle": "Edit: {id}",
+    "editTitle": "Edit: {name}",
     "createInstruction": "Create Instruction",
     "back": "Back",
     "save": "Save",

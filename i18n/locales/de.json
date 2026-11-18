@@ -3,7 +3,7 @@
     "instructions": "Anleitungen",
     "newInstruction": "Neue Anleitung",
     "editInstruction": "Anleitung bearbeiten",
-    "editTitle": "Bearbeiten: {id}",
+    "editTitle": "Bearbeiten: {name}",
     "createInstruction": "Anleitung erstellen",
     "back": "Zur\u00fcck",
     "save": "Speichern",

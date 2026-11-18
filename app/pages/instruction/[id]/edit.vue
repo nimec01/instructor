@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import type { InstructionPermissions } from '~/lib/instruction-store/types';
+import type { InstructionRecord } from '~/lib/instruction-store/types';
 import type { SharingGroupSummary } from '~/lib/sharing-groups';
 import { computed, onMounted, ref, watch } from 'vue';
 import IconArrowLeft from '~icons/tabler/arrow-left';
@@ -8,6 +8,10 @@ import IconDeviceFloppy from '~icons/tabler/device-floppy';
 import IconTrash from '~icons/tabler/trash';
 import { useEditor } from '~/composables/use-editor';
 import { saveErrorMessageKey } from '~/lib/editor/save-feedback';
+
+type EditInstructionRecord = Pick<InstructionRecord, 'instruction' | 'yaml' | 'allowReference' | 'permissions'> & {
+  inUse?: boolean;
+};
 
 definePageMeta({
   layout: 'app-shell',
@@ -30,6 +34,7 @@ const duplicateNestedWarningCount = computed(() => {
 });
 
 const loading = ref(true);
+const instructionName = ref('');
 const fetchError = ref<string | null>(null);
 const saveError = ref<string | null>(null);
 const canEdit = ref(true);
@@ -86,13 +91,8 @@ function handleBack() {
 
 onMounted(async () => {
   try {
-    const record = await $fetch<{
-      id: string;
-      yaml: string;
-      allowReference?: boolean;
-      inUse?: boolean;
-      permissions?: InstructionPermissions;
-    }>(`/api/instructions/${id.value}`);
+    const record = await $fetch<EditInstructionRecord>(`/api/instructions/${id.value}`);
+    instructionName.value = record.instruction.name;
     instructionInUse.value = record.inUse ?? record.permissions?.inUse ?? false;
     if (record.permissions) {
       canEdit.value = record.permissions.edit;
@@ -311,7 +311,7 @@ async function handleDelete() {
 }
 
 useHead({
-  title: computed(() => t('app.editTitle', { id: id.value })),
+  title: computed(() => t('app.editTitle', { name: instructionName.value || id.value })),
 });
 </script>
 
