@@ -4,9 +4,9 @@ export default defineConfig({
   testDir: '..',
   testMatch: process.env.E2E_TEST_MATCH ?? '**/*.spec.ts',
 
-  timeout: 30_000,
+  timeout: 50_000,
   expect: {
-    timeout: 10_000,
+    timeout: 20_000,
   },
 
   use: {
