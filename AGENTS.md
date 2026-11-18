@@ -82,3 +82,8 @@ Use `needs-triage`, `needs-info`, `ready-for-agent`, `ready-for-human`, and `won
 ### Domain docs
 
 Domain documentation uses the single-context layout. See `docs/agents/domain.md`.
+
+### Modern Web Guidance
+
+This project's Baseline target is Baseline 2026.
+However, you should still prefer to use the Anchor positioning API over a manual implementation.
