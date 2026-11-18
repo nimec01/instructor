@@ -39,10 +39,11 @@ async function runAccountSettingsE2e() {
       'playwright',
       'test',
       '--config',
-      'e2e/config/playwright.account-settings.config.ts',
+      'e2e/config/playwright.config.ts',
     ], {
       env: {
         ...process.env,
+        E2E_TEST_MATCH: 'account-settings.auth.ts',
         CI: process.env.CI || 'true',
         DATABASE_URL: `file:${join(testDataDirectory, 'local.db')}`,
         NUXT_AUTH_REQUIRED: 'false',

@@ -48,6 +48,7 @@ async function runE2e() {
     ], {
       env: {
         ...process.env,
+        E2E_TEST_MATCH: '**/*.spec.ts',
         // Avoid reusing a server that does not have this run's storage config.
         CI: process.env.CI || 'true',
         DATABASE_URL: `file:${join(testDataDirectory, 'local.db')}`,

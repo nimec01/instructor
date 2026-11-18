@@ -29,11 +29,12 @@ async function runOwnershipE2e() {
       'playwright',
       'test',
       '--config',
-      'e2e/config/playwright.ownership.config.ts',
+      'e2e/config/playwright.config.ts',
       ...process.argv.slice(2),
     ], {
       env: {
         ...process.env,
+        E2E_TEST_MATCH: 'instruction-ownership.auth.ts',
         CI: process.env.CI || 'true',
         DATABASE_URL: databasePath,
         NUXT_AUTH_REQUIRED: 'false',

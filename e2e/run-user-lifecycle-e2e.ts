@@ -12,11 +12,12 @@ async function runUserLifecycleE2e() {
       'playwright',
       'test',
       '--config',
-      'e2e/config/playwright.user-lifecycle.config.ts',
+      'e2e/config/playwright.config.ts',
       ...process.argv.slice(2),
     ], {
       env: {
         ...process.env,
+        E2E_TEST_MATCH: 'user-lifecycle.auth.ts',
         CI: process.env.CI || 'true',
         DATABASE_URL: `file:${join(testDataDirectory, 'local.db')}`,
         NUXT_AUTH_REQUIRED: 'false',

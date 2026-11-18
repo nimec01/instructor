@@ -39,10 +39,11 @@ async function runOidcAccountControlsE2e() {
       'playwright',
       'test',
       '--config',
-      'e2e/config/playwright.oidc-account-controls.config.ts',
+      'e2e/config/playwright.config.ts',
     ], {
       env: {
         ...process.env,
+        E2E_TEST_MATCH: 'oidc-account-controls.auth.ts',
         CI: process.env.CI || 'true',
         DATABASE_URL: `file:${join(testDataDirectory, 'local.db')}`,
         NUXT_AUTH_REQUIRED: 'false',

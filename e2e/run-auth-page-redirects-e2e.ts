@@ -12,10 +12,11 @@ async function runAuthenticationPageRedirectsE2e(required: boolean): Promise<num
       'playwright',
       'test',
       '--config',
-      'e2e/config/playwright.auth-page-redirects.config.ts',
+      'e2e/config/playwright.config.ts',
     ], {
       env: {
         ...process.env,
+        E2E_TEST_MATCH: 'authentication-page-redirects.auth.ts',
         CI: process.env.CI || 'true',
         DATABASE_URL: `file:${join(testDataDirectory, 'local.db')}`,
         NUXT_AUTH_REQUIRED: String(required),

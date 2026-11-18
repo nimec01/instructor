@@ -12,10 +12,11 @@ async function runAuthGateE2e() {
       'playwright',
       'test',
       '--config',
-      'e2e/config/playwright.auth-gate.config.ts',
+      'e2e/config/playwright.config.ts',
     ], {
       env: {
         ...process.env,
+        E2E_TEST_MATCH: 'authentication-gate.auth.ts',
         CI: process.env.CI || 'true',
         DATABASE_URL: `file:${join(testDataDirectory, 'local.db')}`,
         NUXT_AUTH_REQUIRED: 'true',
