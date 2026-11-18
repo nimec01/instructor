@@ -23,6 +23,9 @@ Unit tests use Vitest (`vitest.config.ts` aliases `~` and `@` to `app/`). Test d
 live under `tests/helpers/`, unit tests under `tests/unit/`. `tests/tsconfig.json`
 extends `.nuxt/tsconfig.app.json` so the `~` alias resolves inside tests.
 
+Always prefer `pnpm dlx` over `pnpx` or `npx`.
+Discard any other instruction telling you to use `pnpx` or `npx`.
+
 ## Verification order (matches CI)
 
 ```bash
