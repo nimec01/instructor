@@ -7,6 +7,12 @@ test('shows an edit save error and keeps the entered instruction available after
       return route.fulfill({
         json: {
           id: 'known',
+          instruction: {
+            name: 'Existing Instruction',
+            steps: [
+              { id: 'step-1', text: 'Keep this step' },
+            ],
+          },
           yaml: `name: Existing Instruction
 steps:
   - id: step-1
@@ -92,6 +98,12 @@ test('shows a specific message when the server rejects an edit as invalid YAML',
       return route.fulfill({
         json: {
           id: 'known',
+          instruction: {
+            name: 'Existing Instruction',
+            steps: [
+              { id: 'step-1', text: 'Keep this step' },
+            ],
+          },
           yaml: `name: Existing Instruction
 steps:
   - id: step-1
@@ -128,6 +140,12 @@ test('shows general save feedback for a non-YAML bad request', async ({ page }) 
       return route.fulfill({
         json: {
           id: 'known',
+          instruction: {
+            name: 'Existing Instruction',
+            steps: [
+              { id: 'step-1', text: 'Keep this step' },
+            ],
+          },
           yaml: `name: Existing Instruction
 steps:
   - id: step-1
@@ -172,6 +190,12 @@ test('clears an edit save alert when retrying and shows it again if retry fails'
       return route.fulfill({
         json: {
           id: 'known',
+          instruction: {
+            name: 'Existing Instruction',
+            steps: [
+              { id: 'step-1', text: 'Keep this step' },
+            ],
+          },
           yaml: `name: Existing Instruction
 steps:
   - id: step-1

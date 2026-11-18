@@ -12,7 +12,11 @@ export function useEditor(existingYaml?: string) {
   const errors = ref<string[]>([]);
   const saving = ref(false);
   const saved = ref(false);
-  const hasUnsavedChanges = ref(false);
+  const hasUnsavedInstructionChanges = ref(false);
+  const hasUnsavedReferencePermissionChanges = ref(false);
+  const hasUnsavedChanges = computed(() => (
+    hasUnsavedInstructionChanges.value || hasUnsavedReferencePermissionChanges.value
+  ));
   const allowReference = ref(false);
   const draftId = ref(uuidv7());
   const mediaPreviewUrls = ref<Record<string, string>>({});
@@ -30,7 +34,7 @@ export function useEditor(existingYaml?: string) {
   function applyWizardTemplate(template: 'recipe' | 'chore') {
     wizardState.value = applyTemplate(template);
     errors.value = [];
-    hasUnsavedChanges.value = true;
+    hasUnsavedInstructionChanges.value = true;
   }
 
   function switchToYaml() {
@@ -75,7 +79,7 @@ export function useEditor(existingYaml?: string) {
       wizardState.value = input;
     }
     errors.value = [];
-    hasUnsavedChanges.value = true;
+    hasUnsavedInstructionChanges.value = true;
   }
 
   function addWizardStep() {
@@ -95,16 +99,21 @@ export function useEditor(existingYaml?: string) {
   function updateYamlText(text: string) {
     yamlText.value = text;
     errors.value = [];
-    hasUnsavedChanges.value = true;
+    hasUnsavedInstructionChanges.value = true;
   }
 
   function updateAllowReference(allowed: boolean) {
     allowReference.value = allowed;
-    hasUnsavedChanges.value = true;
+    hasUnsavedReferencePermissionChanges.value = true;
+  }
+
+  function markReferencePermissionClean() {
+    hasUnsavedReferencePermissionChanges.value = false;
   }
 
   function markClean() {
-    hasUnsavedChanges.value = false;
+    hasUnsavedInstructionChanges.value = false;
+    markReferencePermissionClean();
   }
 
   function validateYaml() {
@@ -184,6 +193,7 @@ export function useEditor(existingYaml?: string) {
     removeWizardStep,
     updateYamlText,
     updateAllowReference,
+    markReferencePermissionClean,
     validateYaml,
     clearErrors,
     markClean,

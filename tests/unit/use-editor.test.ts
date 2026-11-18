@@ -12,6 +12,19 @@ describe('useEditor', () => {
     expect(editor.hasUnsavedChanges.value).toBe(true);
   });
 
+  it('cleans saved reference permission without clearing unsaved instruction changes', () => {
+    const editor = useEditor();
+
+    editor.updateAllowReference(true);
+    editor.markReferencePermissionClean();
+    expect(editor.hasUnsavedChanges.value).toBe(false);
+
+    editor.updateYamlText('name: Draft\nsteps:\n  - text: Draft step\n');
+    editor.updateAllowReference(false);
+    editor.markReferencePermissionClean();
+    expect(editor.hasUnsavedChanges.value).toBe(true);
+  });
+
   it('switches a recipe template to YAML without an ingredients validation error', () => {
     const editor = useEditor();
     editor.applyWizardTemplate('recipe');

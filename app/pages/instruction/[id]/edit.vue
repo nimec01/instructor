@@ -57,6 +57,14 @@ interface InstructionAudienceGrants {
   groups: Record<string, AudienceActions>;
 }
 
+interface InstructionSharingPatch extends Partial<InstructionAudienceGrants> {
+  allowReference?: boolean;
+}
+
+interface SavedInstructionSharing extends InstructionAudienceGrants {
+  allowReference: boolean;
+}
+
 function emptySharing(): InstructionAudienceGrants {
   return {
     public: { view: false, edit: false, duplicate: false },
@@ -70,10 +78,11 @@ const originalSharing = ref<InstructionAudienceGrants>(emptySharing());
 const sharingGroups = ref<SharingGroupSummary[]>([]);
 const sharingError = ref<string | null>(null);
 const savingSharing = ref(false);
-const pendingSharingPatch = ref<Partial<InstructionAudienceGrants> | null>(null);
+const pendingSharingPatch = ref<InstructionSharingPatch | null>(null);
 const sharingNestedWarningCount = ref(0);
 const grantableNestedInstructionCount = ref(0);
 const ungrantableNestedInstructionCount = ref(0);
+const originalAllowReference = ref(false);
 
 const editor = useEditor();
 useUnsavedChangesGuard(editor.hasUnsavedChanges, t('app.unsavedChangesWarning'));
@@ -101,7 +110,8 @@ onMounted(async () => {
       canManageSharing.value = record.permissions.manageSharing;
       canManageReferencePermission.value = record.permissions.manageSharing;
     }
-    editor.allowReference.value = record.allowReference ?? false;
+    originalAllowReference.value = record.allowReference ?? false;
+    editor.allowReference.value = originalAllowReference.value;
     if (!canEdit.value) {
       fetchError.value = t('editor.noEditPermission');
       return;
@@ -173,11 +183,18 @@ function changedAudienceGrants(): Partial<InstructionAudienceGrants> {
   return changed;
 }
 
-async function applySharing(patch: Partial<InstructionAudienceGrants>, includeNestedInstructions: boolean) {
+function changedSharingPatch(): InstructionSharingPatch {
+  const changed: InstructionSharingPatch = changedAudienceGrants();
+  if (editor.allowReference.value !== originalAllowReference.value)
+    changed.allowReference = editor.allowReference.value;
+  return changed;
+}
+
+async function applySharing(patch: InstructionSharingPatch, includeNestedInstructions: boolean) {
   sharingError.value = null;
   savingSharing.value = true;
   try {
-    const saved = await $fetch<InstructionAudienceGrants>(`/api/instructions/${id.value}/sharing`, {
+    const saved = await $fetch<SavedInstructionSharing>(`/api/instructions/${id.value}/sharing`, {
       method: 'PATCH',
       body: {
         ...patch,
@@ -188,6 +205,9 @@ async function applySharing(patch: Partial<InstructionAudienceGrants>, includeNe
     });
     sharing.value = structuredClone(saved);
     originalSharing.value = structuredClone(saved);
+    originalAllowReference.value = saved.allowReference;
+    editor.allowReference.value = saved.allowReference;
+    editor.markReferencePermissionClean();
     pendingSharingPatch.value = null;
     sharingNestedWarningCount.value = 0;
     grantableNestedInstructionCount.value = 0;
@@ -212,9 +232,15 @@ async function saveSharing() {
   sharingNestedWarningCount.value = 0;
   grantableNestedInstructionCount.value = 0;
   ungrantableNestedInstructionCount.value = 0;
-  const changed = changedAudienceGrants();
+  const changed = changedSharingPatch();
   if (Object.keys(changed).length === 0)
     return;
+
+  const changedGrants = changedAudienceGrants();
+  if (Object.keys(changedGrants).length === 0) {
+    await applySharing(changed, false);
+    return;
+  }
 
   savingSharing.value = true;
   try {
@@ -224,7 +250,7 @@ async function saveSharing() {
       ungrantableNestedInstructionCount: number;
     }>(`/api/instructions/${id.value}/sharing-check`, {
       method: 'POST',
-      body: changed,
+      body: changedGrants,
     });
     if (preview.inaccessibleNestedInstructionCount > 0) {
       pendingSharingPatch.value = changed;
@@ -511,7 +537,7 @@ useHead({
               </div>
             </div>
             <div class="card-actions justify-end">
-              <button class="btn" :disabled="savingSharing || Boolean(pendingSharingPatch) || Object.keys(changedAudienceGrants()).length === 0" @click="saveSharing">
+              <button class="btn" :disabled="savingSharing || Boolean(pendingSharingPatch) || Object.keys(changedSharingPatch()).length === 0" @click="saveSharing">
                 <span v-if="savingSharing" class="loading loading-spinner loading-xs" />
                 {{ t('editor.saveSharing') }}
               </button>

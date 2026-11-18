@@ -1,5 +1,7 @@
 import { inArray } from 'drizzle-orm';
+import { updateInstruction } from '~/lib/instruction-store/service';
 import { sharingGroupsTable } from '../../../db/schema';
+import { instructionErrorMessage } from '../../../utils/instruction-error';
 import { planNestedInstructionAccess } from '../../../utils/instruction-nesting';
 import { parseAudienceGrantPatch, patchInstructionAudienceGrantsForInstructions } from '../../../utils/instruction-sharing';
 import { getBaseRepository, getRepository, getSharedDatabase, requireInstructionOwner } from '../../../utils/repository';
@@ -22,14 +24,22 @@ export default defineEventHandler(async (event) => {
   const includeNestedInstructions = bodyValues?.includeNestedInstructions === true;
   if (bodyValues?.includeNestedInstructions !== undefined && typeof bodyValues.includeNestedInstructions !== 'boolean')
     throw createError({ statusCode: 400, statusMessage: 'Invalid audience grant update' });
-  const patch = parseAudienceGrantPatch(bodyValues
-    ? Object.fromEntries(Object.entries(bodyValues).filter(([key]) => key !== 'includeNestedInstructions'))
-    : body);
-  if (!patch)
+  const hasAllowReference = Boolean(bodyValues && Object.hasOwn(bodyValues, 'allowReference'));
+  const allowReference = bodyValues?.allowReference;
+  if (hasAllowReference && typeof allowReference !== 'boolean')
+    throw createError({ statusCode: 400, statusMessage: 'Invalid audience grant update' });
+  const audienceValues = bodyValues
+    ? Object.fromEntries(Object.entries(bodyValues).filter(([key]) => key !== 'includeNestedInstructions' && key !== 'allowReference'))
+    : body;
+  const hasAudienceValues = Boolean(audienceValues && typeof audienceValues === 'object' && Object.keys(audienceValues).length > 0);
+  const patch = hasAudienceValues
+    ? parseAudienceGrantPatch(audienceValues)
+    : null;
+  if ((hasAudienceValues && !patch) || (!patch && !hasAllowReference) || (includeNestedInstructions && !patch))
     throw createError({ statusCode: 400, statusMessage: 'Invalid audience grant update' });
 
   const ready = await getSharedDatabase();
-  const groupIds = Object.keys(patch.groups ?? {});
+  const groupIds = Object.keys(patch?.groups ?? {});
   if (groupIds.length > 0) {
     const existingGroupIds = new Set<string>();
     for (let offset = 0; offset < groupIds.length; offset += 500) {
@@ -44,21 +54,46 @@ export default defineEventHandler(async (event) => {
       throw createError({ statusCode: 400, statusMessage: 'Sharing Group not found' });
   }
 
-  const updates = [
-    { instructionId: id, patch },
-  ];
-  if (includeNestedInstructions) {
-    const nestedAccessPlan = await planNestedInstructionAccess(
-      instruction.instruction,
-      ownerId,
-      patch,
-      await getBaseRepository(event),
-      ready.database,
-    );
-    updates.push(...nestedAccessPlan.updates);
+  if (patch) {
+    const updates = [
+      { instructionId: id, patch },
+    ];
+    if (includeNestedInstructions) {
+      const nestedAccessPlan = await planNestedInstructionAccess(
+        instruction.instruction,
+        ownerId,
+        patch,
+        await getBaseRepository(event),
+        ready.database,
+      );
+      updates.push(...nestedAccessPlan.updates);
+    }
+
+    await patchInstructionAudienceGrantsForInstructions(ready.database, updates);
   }
 
-  await patchInstructionAudienceGrantsForInstructions(ready.database, updates);
+  if (hasAllowReference) {
+    const result = await updateInstruction(repository, id, {
+      yaml: instruction.yaml,
+      allowReference: allowReference === true,
+    });
+    if (!result.ok) {
+      throw createError({
+        statusCode: result.error.code === 'not_found'
+          ? 404
+          : result.error.code === 'reference_permission_denied'
+            ? 403
+            : 400,
+        statusMessage: instructionErrorMessage(result.error.code),
+        data: { code: result.error.code },
+      });
+    }
+    instruction.allowReference = result.data.allowReference;
+  }
+
   const grants = await loadInstructionAudienceGrants(ready.database, [id]);
-  return grants.get(id) ?? emptyInstructionAudienceGrants();
+  return {
+    ...(grants.get(id) ?? emptyInstructionAudienceGrants()),
+    allowReference: instruction.allowReference ?? false,
+  };
 });
