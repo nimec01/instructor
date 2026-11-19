@@ -3,6 +3,7 @@ import { defineConfig, devices } from '@playwright/test';
 export default defineConfig({
   testDir: '..',
   testMatch: process.env.E2E_TEST_MATCH ?? '**/*.spec.ts',
+  outputDir: process.env.E2E_OUTPUT_DIR ?? 'test-results',
 
   timeout: 50_000,
   expect: {

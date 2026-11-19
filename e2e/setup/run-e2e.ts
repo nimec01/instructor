@@ -1,6 +1,6 @@
 import type { StartedS3MockContainer } from '@testcontainers/s3mock';
 import { spawn } from 'node:child_process';
-import { mkdtemp, rm } from 'node:fs/promises';
+import { mkdir, mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { CreateBucketCommand, S3Client } from '@aws-sdk/client-s3';
@@ -375,7 +375,9 @@ async function runSuiteVariant(
   name: SuiteName,
   profile: SuiteProfile,
   authOptions: AuthOptions,
+  label: string,
   playwrightArgs: string[],
+  artifactRunDirectory: string,
 ): Promise<number> {
   const testDataDirectory = await mkdtemp(join(tmpdir(), `instructor-${name}-e2e-`));
   const databasePath = `file:${join(testDataDirectory, 'local.db')}`;
@@ -413,6 +415,7 @@ async function runSuiteVariant(
       ...process.env,
       CI: process.env.CI || 'true',
       DATABASE_URL: databasePath,
+      E2E_OUTPUT_DIR: join(artifactRunDirectory, name, label),
       E2E_TEST_MATCH: profile.testMatch,
     };
 
@@ -462,7 +465,7 @@ async function runSuiteVariant(
   }
 }
 
-async function runSuite(name: SuiteName, playwrightArgs: string[]): Promise<number> {
+async function runSuite(name: SuiteName, playwrightArgs: string[], artifactRunDirectory: string): Promise<number> {
   const profile = suiteProfiles[name];
   const variants = profile.variants
     ?? [
@@ -477,7 +480,7 @@ async function runSuite(name: SuiteName, playwrightArgs: string[]): Promise<numb
     const authOptions: AuthOptions = {};
     if (profile.auth !== false)
       Object.assign(authOptions, profile.auth, variant.auth);
-    const exitCode = await runSuiteVariant(name, profile, authOptions, playwrightArgs);
+    const exitCode = await runSuiteVariant(name, profile, authOptions, variant.label, playwrightArgs, artifactRunDirectory);
     if (exitCode !== 0)
       return exitCode;
   }
@@ -508,11 +511,14 @@ async function main() {
     selectedSuites = authSuiteNames;
   else
     selectedSuites = ['core', ...authSuiteNames];
+  const artifactRoot = join(process.cwd(), 'test-results');
+  await mkdir(artifactRoot, { recursive: true });
+  const artifactRunDirectory = await mkdtemp(join(artifactRoot, 'run-'));
   const failedSuites: SuiteName[] = [];
 
   for (const name of selectedSuites) {
     try {
-      if (await runSuite(name, options.playwrightArgs) !== 0)
+      if (await runSuite(name, options.playwrightArgs, artifactRunDirectory) !== 0)
         failedSuites.push(name);
     } catch (error) {
       console.error(`Failed to run E2E suite "${name}":`, error);
