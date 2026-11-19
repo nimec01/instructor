@@ -215,6 +215,9 @@ steps:
 
     await expect(drawer).toBeVisible();
     await expect(drawer.getByRole('heading', { name: 'Steps' })).toBeVisible();
+    const drawerPanel = drawer.locator(':scope > div').last();
+    await expect(drawerPanel).toHaveCSS('width', '390px');
+    await expect(drawerPanel).toHaveCSS('height', '844px');
     await expect(drawer.getByRole('button', { name: 'Close', exact: true }).last()).toBeFocused();
     await page.keyboard.press('Escape');
     await expect(drawer).not.toBeVisible();

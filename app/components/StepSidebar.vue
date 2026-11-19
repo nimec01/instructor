@@ -12,7 +12,6 @@ const props = defineProps<{
   session: PlaybackSession | undefined;
   lateSyncStartStepIds: string[];
   originColorClass: (originInstructionId: string) => string;
-  mobile: boolean;
 }>();
 
 const emit = defineEmits<{
@@ -57,33 +56,22 @@ function isCurrent(stepId: string): boolean {
 
 <template>
   <aside
-    class="shrink-0 overflow-y-auto p-3 space-y-1"
-    :class="[
-      mobile ? 'h-full w-full bg-base-100 border-r-0' : 'w-64 hidden border-r border-base-300 sm:block',
-    ]"
+    class="h-full w-full shrink-0 overflow-y-auto p-3 space-y-1"
   >
-    <div
-      v-if="mobile"
-      class="mb-3 flex items-center justify-between"
-    >
+    <div class="mb-3 flex items-center justify-between">
       <h2 id="playback-mobile-sidebar-title" class="text-xs font-semibold uppercase text-base-content/50">
         {{ t('playback.steps') }}
       </h2>
       <button
+        id="playback-mobile-sidebar-close"
+        data-drawer-close
         type="button"
-        class="btn btn-ghost btn-xs"
+        class="btn btn-ghost btn-xs sm:hidden"
         :aria-label="t('app.close')"
-        :autofocus="mobile"
         @click="emit('close')"
       >
         <IconX class="h-4 w-4" />
       </button>
-    </div>
-    <div
-      v-else
-      class="mb-3 text-xs font-semibold uppercase text-base-content/50"
-    >
-      {{ t('playback.steps') }}
     </div>
 
     <button
