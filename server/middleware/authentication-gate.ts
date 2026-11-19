@@ -3,10 +3,10 @@ import { isPublicInfrastructurePath } from '../utils/authentication-gate';
 import { getRequestUserId } from '../utils/repository';
 
 export default defineEventHandler(async (event) => {
-  const configuration = useRuntimeConfig(event).auth;
+  const authConfiguration = useRuntimeConfig(event).auth;
   const pathname = getRequestURL(event).pathname;
   const authenticationPage = getAuthenticationPage(pathname);
-  if (!configuration.enabled) {
+  if (!authConfiguration.enabled) {
     if (authenticationPage)
       return sendRedirect(event, getAuthenticationLandingPath(pathname), 302);
     return;
@@ -15,19 +15,22 @@ export default defineEventHandler(async (event) => {
   if (authenticationPage === 'verify-email')
     return;
 
+  let requestUserId;
+
   if (authenticationPage === 'login' || authenticationPage === 'register') {
-    if (await getRequestUserId(event))
+    requestUserId = await getRequestUserId(event);
+    if (requestUserId)
       return sendRedirect(event, getAuthenticationLandingPath(pathname), 302);
     return;
   }
 
-  if (!configuration.required)
+  if (!authConfiguration.required)
     return;
 
   if (isPublicInfrastructurePath(pathname))
     return;
 
-  if (await getRequestUserId(event))
+  if (requestUserId ?? await getRequestUserId(event))
     return;
 
   if (pathname === '/api' || pathname.startsWith('/api/')) {
