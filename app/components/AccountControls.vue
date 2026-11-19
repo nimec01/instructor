@@ -55,7 +55,12 @@ async function signOut() {
 
 <template>
   <template v-if="authConfig?.enabled && (authConfig.usernamePasswordEnabled || authConfig.oidcProviders?.length)">
-    <button class="btn btn-ghost btn-circle" popovertarget="account-controls-popover" style="anchor-name:--account-controls-anchor">
+    <button
+      class="btn btn-ghost btn-circle"
+      :aria-label="t('app.accountMenu')"
+      popovertarget="account-controls-popover"
+      style="anchor-name:--account-controls-anchor"
+    >
       <div v-if="session?.user" class="avatar avatar-placeholder">
         <div class="grid h-8 w-8 place-items-center rounded-full bg-neutral text-sm font-semibold text-neutral-content">
           {{ usernamePrefix }}

@@ -66,8 +66,16 @@ function isCurrent(stepId: string): boolean {
       v-if="mobile"
       class="mb-3 flex items-center justify-between"
     >
-      <span class="text-xs font-semibold uppercase text-base-content/50">{{ t('playback.steps') }}</span>
-      <button class="btn btn-ghost btn-xs" :aria-label="t('app.close')" @click="emit('close')">
+      <h2 id="playback-mobile-sidebar-title" class="text-xs font-semibold uppercase text-base-content/50">
+        {{ t('playback.steps') }}
+      </h2>
+      <button
+        type="button"
+        class="btn btn-ghost btn-xs"
+        :aria-label="t('app.close')"
+        :autofocus="mobile"
+        @click="emit('close')"
+      >
         <IconX class="h-4 w-4" />
       </button>
     </div>

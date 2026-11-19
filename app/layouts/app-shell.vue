@@ -120,7 +120,7 @@ onUnmounted(() => {
       >
         <div class="h-16 p-2 border-b border-base-300">
           <NuxtLink :to="localePath('/')" type="button" class="flex items-center justify-center gap-1 h-full w-full" :class="sidebarCollapsed ? 'px-0!' : ''">
-            <img src="/logo.png" class="aspect-square h-10">
+            <img src="/logo.png" alt="" width="40" height="40" class="aspect-square h-10">
             <span class="text-2xl font-black" :class="sidebarCollapsed ? 'lg:hidden' : ''">Instructor</span>
           </NuxtLink>
         </div>

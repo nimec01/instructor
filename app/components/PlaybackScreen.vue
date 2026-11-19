@@ -64,11 +64,23 @@ const resumeInvalidationReason = computed(() => playbackResumeInvalidationReason
 useHead({ title: documentTitle });
 
 const showSidebar = ref(false);
+const mobileSidebarDialog = ref<HTMLDialogElement | null>(null);
 const helpModal = ref<{ showModal: () => void; closeModal: () => void } | null>(null);
 const mediaUrls = ref<Record<string, string>>({});
 const mediaError = ref<string | null>(null);
 let mediaRequestId = 0;
 const failedMediaUrls = new Map<string, string>();
+
+watch(showSidebar, (isOpen) => {
+  const dialog = mobileSidebarDialog.value;
+  if (!dialog)
+    return;
+
+  if (isOpen && !dialog.open)
+    dialog.showModal();
+  else if (!isOpen && dialog.open)
+    dialog.close();
+}, { flush: 'post' });
 
 function completeCurrentStep() {
   if (currentStep.value) {
@@ -279,7 +291,9 @@ function refreshMedia(instructionId: string, assetId: string) {
         <div class="flex items-center gap-1">
           <button
             class="btn btn-ghost btn-sm"
-            title="{{ t('playback.keyboardShortcutsTooltip') }}"
+            type="button"
+            :aria-label="t('playback.keyboardShortcutsTooltip')"
+            :title="t('playback.keyboardShortcutsTooltip')"
             @click="helpModal?.showModal()"
           >
             ?
@@ -287,6 +301,8 @@ function refreshMedia(instructionId: string, assetId: string) {
           <button
             class="btn btn-ghost btn-sm sm:hidden"
             :aria-label="t('playback.steps')"
+            aria-controls="playback-mobile-sidebar"
+            :aria-expanded="showSidebar"
             @click="showSidebar = !showSidebar"
           >
             <IconMenu2 class="h-4 w-4" />
@@ -306,21 +322,31 @@ function refreshMedia(instructionId: string, assetId: string) {
         />
 
         <!-- Sidebar (mobile overlay) -->
-        <div
-          v-if="showSidebar"
-          class="fixed inset-0 z-40 bg-black/50 sm:hidden"
-          @click="showSidebar = false"
+        <dialog
+          id="playback-mobile-sidebar"
+          ref="mobileSidebarDialog"
+          aria-labelledby="playback-mobile-sidebar-title"
+          class="fixed inset-0 z-40 m-0 h-dvh w-screen max-w-none overflow-hidden border-0 bg-transparent p-0 overscroll-contain sm:hidden"
+          @close="showSidebar = false"
         >
-          <StepSidebar
-            :steps="props.plan.flatSteps"
-            :session="session"
-            :late-sync-start-step-ids="lateSyncStartStepIds"
-            :origin-color-class="originColorClass"
-            :mobile="true"
-            @navigate="navigateToStep"
-            @close="showSidebar = false"
+          <button
+            type="button"
+            class="absolute inset-0 h-full w-full bg-black/50"
+            :aria-label="t('app.close')"
+            @click="showSidebar = false"
           />
-        </div>
+          <div class="relative h-full w-80 max-w-[85vw] bg-base-100">
+            <StepSidebar
+              :steps="props.plan.flatSteps"
+              :session="session"
+              :late-sync-start-step-ids="lateSyncStartStepIds"
+              :origin-color-class="originColorClass"
+              :mobile="true"
+              @navigate="navigateToStep"
+              @close="showSidebar = false"
+            />
+          </div>
+        </dialog>
 
         <!-- Main area -->
         <div class="flex flex-1 flex-col overflow-y-auto p-4 sm:p-6">

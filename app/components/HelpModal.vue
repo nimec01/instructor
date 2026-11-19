@@ -18,9 +18,9 @@ defineExpose({ showModal, closeModal });
 </script>
 
 <template>
-  <dialog ref="dialogRef" class="modal">
+  <dialog ref="dialogRef" aria-labelledby="keyboard-shortcuts-title" class="modal">
     <div class="modal-box">
-      <h3 class="text-lg font-bold">
+      <h3 id="keyboard-shortcuts-title" class="text-lg font-bold">
         {{ t('playback.keyboardShortcuts') }}
       </h3>
       <p class="py-2 text-sm text-base-content/60">

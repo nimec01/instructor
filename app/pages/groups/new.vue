@@ -47,9 +47,9 @@ async function createGroup() {
       </NuxtLink>
       <section class="card card-border bg-base-200">
         <div class="card-body">
-          <h1 class="card-title">
+          <h2 class="card-title">
             {{ t('sharingGroups.createTitle') }}
-          </h1>
+          </h2>
 
           <div v-if="errorMessage" role="alert" class="alert alert-error">
             {{ errorMessage }}
@@ -61,6 +61,8 @@ async function createGroup() {
               <input
                 id="group-name"
                 v-model="name"
+                name="name"
+                autocomplete="off"
                 class="input w-full"
                 maxlength="100"
                 required
@@ -71,6 +73,8 @@ async function createGroup() {
               <textarea
                 id="group-description"
                 v-model="description"
+                name="description"
+                autocomplete="off"
                 class="textarea w-full"
                 maxlength="500"
                 rows="4"

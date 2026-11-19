@@ -408,7 +408,7 @@ useHead({
         <div v-if="duplicateNestedWarningCount" role="status" class="alert alert-warning">
           <span>{{ t('editor.duplicateNestedAccessWarning', { count: duplicateNestedWarningCount }) }}</span>
         </div>
-        <div v-if="duplicateError" class="alert alert-error">
+        <div v-if="duplicateError" role="status" aria-live="polite" class="alert alert-error">
           <span>{{ duplicateError }}</span>
         </div>
         <button
@@ -554,9 +554,9 @@ useHead({
     </main>
 
     <!-- Delete confirmation -->
-    <dialog ref="deleteModal" class="modal">
+    <dialog ref="deleteModal" aria-labelledby="delete-instruction-title" class="modal">
       <div class="modal-box">
-        <h3 class="text-lg font-bold">
+        <h3 id="delete-instruction-title" class="text-lg font-bold">
           {{ t('app.deleteDialogTitle') }}
         </h3>
         <p class="py-4">
@@ -572,7 +572,7 @@ useHead({
 
         <div class="modal-action">
           <form method="dialog">
-            <button class="btn" :disabled="deleting">
+            <button class="btn" :disabled="deleting" autofocus>
               {{ t('app.cancel') }}
             </button>
           </form>

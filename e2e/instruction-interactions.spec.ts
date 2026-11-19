@@ -191,3 +191,41 @@ steps:
     await page.request.delete(`/api/instructions/${instruction.id}`);
   }
 });
+
+test('opens the playback steps drawer as an accessible modal on narrow screens', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  const response = await page.request.post('/api/instructions', {
+    data: {
+      yaml: `name: Mobile Playback Drawer Test
+steps:
+  - text: First step
+`,
+    },
+  });
+  const instruction = await response.json() as { id: string };
+
+  try {
+    await page.goto(`/instruction/${instruction.id}`, { waitUntil: 'networkidle' });
+    await page.getByRole('button', { name: 'Start' }).click();
+
+    const trigger = page.getByRole('button', { name: 'Steps' });
+    const drawer = page.getByRole('dialog', { name: 'Steps' });
+    await expect(trigger).toHaveAttribute('aria-expanded', 'false');
+    await trigger.click();
+
+    await expect(drawer).toBeVisible();
+    await expect(drawer.getByRole('heading', { name: 'Steps' })).toBeVisible();
+    await expect(drawer.getByRole('button', { name: 'Close', exact: true }).last()).toBeFocused();
+    await page.keyboard.press('Escape');
+    await expect(drawer).not.toBeVisible();
+    await expect(trigger).toHaveAttribute('aria-expanded', 'false');
+    await expect(trigger).toBeFocused();
+
+    await trigger.click();
+    await page.mouse.click(375, 400);
+    await expect(drawer).not.toBeVisible();
+    await expect(trigger).toBeFocused();
+  } finally {
+    await page.request.delete(`/api/instructions/${instruction.id}`);
+  }
+});

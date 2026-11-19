@@ -190,9 +190,9 @@ async function deleteGroup() {
     </div>
     <template v-else-if="group">
       <header class="space-y-2">
-        <h1 class="text-2xl font-bold">
+        <h2 class="text-2xl font-bold">
           {{ group.name }}
-        </h1>
+        </h2>
         <p class="text-base-content/70">
           {{ group.description }}
         </p>
@@ -272,7 +272,7 @@ async function deleteGroup() {
             <form v-if="group.memberRole === 'owner' || group.memberRole === 'manager'" class="flex flex-col gap-3 border-t border-base-300 pt-4 sm:flex-row sm:items-end" @submit.prevent="addMember">
               <fieldset class="fieldset min-w-56 flex-1 py-0">
                 <label for="member-username" class="fieldset-legend">{{ t('sharingGroups.username') }}</label>
-                <input id="member-username" v-model="username" class="input w-full" required>
+                <input id="member-username" v-model="username" name="username" type="text" autocomplete="off" class="input w-full" required>
               </fieldset>
               <button type="submit" class="btn" :disabled="saving">
                 {{ t('sharingGroups.addMember') }}
@@ -310,18 +310,18 @@ async function deleteGroup() {
             <form class="space-y-4" @submit.prevent="saveSettings">
               <fieldset class="fieldset">
                 <label for="settings-name" class="fieldset-legend">{{ t('sharingGroups.groupName') }}</label>
-                <input id="settings-name" v-model="name" class="input w-full" maxlength="100" required>
+                <input id="settings-name" v-model="name" name="name" autocomplete="off" class="input w-full" maxlength="100" required>
               </fieldset>
               <fieldset class="fieldset">
                 <label for="settings-description" class="fieldset-legend">{{ t('sharingGroups.description') }}</label>
-                <textarea id="settings-description" v-model="description" class="textarea w-full" maxlength="500" rows="3" />
+                <textarea id="settings-description" v-model="description" name="description" autocomplete="off" class="textarea w-full" maxlength="500" rows="3" />
               </fieldset>
               <label class="flex flex-col gap-2 sm:flex-row sm:items-center">
-                <input v-model="directoryVisible" type="checkbox" class="checkbox">
+                <input v-model="directoryVisible" name="directoryVisible" type="checkbox" class="checkbox">
                 <span>{{ t('sharingGroups.directoryVisible') }}</span>
               </label>
               <label class="flex flex-col gap-2 sm:flex-row sm:items-center">
-                <input v-model="joinRequestsEnabled" type="checkbox" class="checkbox">
+                <input v-model="joinRequestsEnabled" name="joinRequestsEnabled" type="checkbox" class="checkbox">
                 <span>{{ t('sharingGroups.joinRequestsEnabled') }}</span>
               </label>
               <button type="submit" class="btn" :disabled="saving">
@@ -347,7 +347,7 @@ async function deleteGroup() {
             <form class="flex flex-col gap-3 sm:flex-row sm:items-end" @submit.prevent="transferOwnership">
               <fieldset class="fieldset min-w-56 flex-1">
                 <label for="new-owner" class="fieldset-legend">{{ t('sharingGroups.transferTo') }}</label>
-                <select id="new-owner" v-model="newOwnerId" class="select w-full" required>
+                <select id="new-owner" v-model="newOwnerId" name="ownerUserId" autocomplete="off" class="select w-full" required>
                   <option value="" disabled>
                     {{ t('sharingGroups.transferTo') }}
                   </option>

@@ -265,7 +265,7 @@ function canDuplicate(summary: InstructionSummary): boolean {
         </button>
       </div>
 
-      <div v-if="duplicateError" class="alert alert-error mb-4">
+      <div v-if="duplicateError" role="status" aria-live="polite" class="alert alert-error mb-4">
         <span>{{ duplicateError }}</span>
       </div>
 
