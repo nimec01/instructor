@@ -345,7 +345,7 @@ async function deleteGroup() {
               {{ t('sharingGroups.transferOwnership') }}
             </h2>
             <form class="flex flex-col gap-3 sm:flex-row sm:items-end" @submit.prevent="transferOwnership">
-              <fieldset class="fieldset min-w-56 flex-1">
+              <fieldset class="fieldset min-w-56 py-0 flex-1">
                 <label for="new-owner" class="fieldset-legend">{{ t('sharingGroups.transferTo') }}</label>
                 <select id="new-owner" v-model="newOwnerId" name="ownerUserId" autocomplete="off" class="select w-full" required>
                   <option value="" disabled>
