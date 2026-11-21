@@ -1,5 +1,16 @@
 # nuxt-app
 
+## 0.4.3
+
+### Patch Changes
+
+- aab22ae: Save reference permission changes alongside sharing settings
+- 868db39: Allow locale message requests through the auth gate
+- d69f3bd: Use instruction names in edit page titles
+- a5da2e2: Use DaisyUI's responsive drawer for playback steps
+- d26f80a: Improve accessibility and form semantics
+- 25312d3: Fix some german translations
+
 ## 0.4.2
 
 ### Patch Changes
