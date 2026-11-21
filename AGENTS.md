@@ -71,6 +71,10 @@ CI runs build first — `pnpm typecheck` depends on `.nuxt/` output from build o
 - GitHub MCP server is connected (`opencode.jsonc`) - available for GitHub platform features
 - There are also skills available.
 
+## Reporting
+
+When reporting information to me, be extremely concise and sacrifice grammar for the sake of concision.
+
 ## Agent skills
 
 ### Issue tracker
