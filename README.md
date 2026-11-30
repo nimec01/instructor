@@ -24,6 +24,12 @@ tracking, and support for concurrent tasks.
 - **Accessibility support** with a localized skip-to-content link, labeled
   editor controls, and screen-reader progress feedback.
 
+> [!WARNING]
+> This project is a work in progress. Breaking changes can happen at any time, and the application hasn't been optimized yet. 
+
+> [!NOTE]
+> This project made use of AI coding agents.
+
 ## Getting started
 
 ```shell
